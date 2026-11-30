@@ -208,6 +208,7 @@ SERVER_METHODS: tuple[str, ...] = (
     "runtime/read",
     "session/agent/update",
     "session/approvalPolicy/update",
+    "session/aside",
     "session/backgroundProcess/output",
     "session/backgroundProcess/stop",
     "session/compact",
@@ -2824,6 +2825,19 @@ class SessionLogReadParams(ProtocolModel):
 
 class SessionLogReadResponse(ProtocolModel):
     log: SessionLogSummary
+
+
+class SessionAsideParams(ProtocolModel):
+    """A side question: answered outside the session's turn, with no tools."""
+
+    session_id: str
+    question: str
+    message_id: str | None = None
+
+
+class SessionAsideResponse(ProtocolModel):
+    # None when the model could not be reached or has no credential.
+    answer: str | None = None
 
 
 class ContextCategoryId(StrEnum):

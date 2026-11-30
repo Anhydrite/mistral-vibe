@@ -267,6 +267,7 @@ from vibe.app_server._loop_prompt import (
 from vibe.app_server._mcp_auth import MCPAuthenticationService
 from vibe.app_server._model import ProtocolModel, validate_backend_wire, validate_wire
 from vibe.app_server._model_catalog_service import ModelCatalogKey, ModelCatalogService
+from vibe.app_server._aside import AsideContext, AsideService
 from vibe.app_server._narration import NarrationContext, NarrationService
 from vibe.app_server._open_sessions import OpenSessions
 from vibe.app_server._org_config_service import OrgConfigKey, OrgConfigService
@@ -750,6 +751,8 @@ from vibe.app_server.protocol import (
     SessionLeaseHolder,
     SessionListParams,
     SessionListResponse,
+    SessionAsideParams,
+    SessionAsideResponse,
     SessionLogReadParams,
     SessionLogReadResponse,
     SessionMarkAsSeenParams,
@@ -9124,6 +9127,17 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
                 credentials=self._context.provider_credentials,
             )
         )
+        self._aside = AsideService(
+            lambda: AsideContext(
+                config=self._context.config_orchestrator.config,
+                model=self._session_model,
+                history=self._read_history_entries,
+                launch_context=self._launch_context,
+                parent_session_id=self._session.parent_session_id,
+                user_plan=self._user_plan,
+                credentials=self._context.provider_credentials,
+            )
+        )
         self._image_describer = SessionImageDescriber(
             lambda: self._context.config_orchestrator.config,
             notice=lambda message: self._publish_notice(message),
@@ -10587,6 +10601,12 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             case "session/rewind":
                 response = await self._rewind(
                     validate_wire(SessionRewindParams, raw_params)
+                )
+            case "session/aside":
+                params = validate_wire(SessionAsideParams, raw_params)
+                self._require_session(params.session_id)
+                response = SessionAsideResponse(
+                    answer=await self._aside.answer(params)
                 )
             case "session/log/read":
                 params = validate_wire(SessionLogReadParams, raw_params)

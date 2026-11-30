@@ -110,7 +110,7 @@ pub(super) fn dispatch(
                 crate::goal::choose(app, client);
             }
         }
-        MouseTarget::BottomApp => bottom_app_event(app, event, |_, _| {}),
+        MouseTarget::BottomApp | MouseTarget::Btw => bottom_app_event(app, event, |_, _| {}),
         MouseTarget::Trust => crate::trust_folders::handle_mouse(app, event),
         MouseTarget::JumpToBottom => {
             if matches!(event.kind, MouseEventKind::Down(MouseButton::Left)) {

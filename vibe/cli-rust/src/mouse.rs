@@ -76,6 +76,8 @@ pub enum MouseTarget {
     Config,
     ConfigEditor,
     ReleaseNotes,
+    /// The `/btw` modal: drags select its text, the wheel scrolls its answer.
+    Btw,
     Trust,
     BottomBar,
     Rail,
@@ -270,6 +272,7 @@ fn handle_wheel(app: &mut App, event: MouseEvent) -> bool {
         MouseTarget::Transcript | MouseTarget::JumpToBottom | MouseTarget::StickyPrompt => {
             scroll_chat(app, up, MOUSE_SCROLL_STEP)
         }
+        MouseTarget::Btw => crate::btw::scroll(app, up, MOUSE_SCROLL_STEP),
         MouseTarget::Composer => scroll_input(app, up),
         MouseTarget::Completion => completion_manager::wheel(app, !up, MOUSE_SCROLL_STEP as usize),
         MouseTarget::ThemePicker => theme_picker::navigate(app, !up),

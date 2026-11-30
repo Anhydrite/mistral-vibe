@@ -180,7 +180,8 @@ fn handle_input_event(
                 | Focus::ThemePicker
                 | Focus::LogLevelPicker
                 | Focus::ThinkingPicker
-                | Focus::ContextApp => {}
+                | Focus::ContextApp
+                | Focus::Btw => {}
                 Focus::RailWindow => {
                     crate::tasks_panel::paste(app, &text);
                 }
@@ -289,6 +290,7 @@ pub(crate) fn dispatch_key(
         Focus::TrustedFolders => crate::trusted_folders::handle_key(app, client, key),
         Focus::Skills => crate::skills_browser::handle_key(app, client, key),
         Focus::ContextApp => crate::context_app::handle_key(app, key),
+        Focus::Btw => crate::btw::handle_key(app, key),
         Focus::McpOAuth => input::handle_mcp_oauth_key(app, client, key),
         Focus::ConnectorAuth => input::handle_connector_auth_key(app, client, key),
         Focus::Rewind => crate::rewind::handle_key(app, client, key),

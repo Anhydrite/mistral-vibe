@@ -35,6 +35,7 @@ class UtilityPrompt(Prompt):
     PROJECT_CONTEXT = auto()
     SESSION_TITLE = auto()
     TURN_SUMMARY = auto()
+    SIDE_QUESTION = auto()
     VISION_DESCRIBE = auto()
     WORKTREE_NAME = auto()
 

@@ -112,6 +112,7 @@ pub(super) fn apply_command(app: &mut App, client: &Arc<Client>, command: Comman
             crate::commands::compact::settle_compact(app);
             local::settle_compact_status(&mut app.view.transcript, &status_id, Some(&error));
         }
+        CommandEvent::Btw(event) => crate::btw::apply(app, *event),
         CommandEvent::RetryStarted => {}
         CommandEvent::RetryFailed { error } => {
             // No turn/completed will arrive; clear the busy state.

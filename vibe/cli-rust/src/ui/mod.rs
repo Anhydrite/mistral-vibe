@@ -10,6 +10,7 @@ mod bottom_bar_parts;
 pub mod braille_renderer;
 pub mod branch_app;
 pub(crate) mod browser_box;
+pub mod btw;
 pub mod chat_input;
 pub mod code_preview;
 pub mod completion_popup;
@@ -167,6 +168,10 @@ fn draw_session_screen(app: &mut App, f: &mut Frame, area: ratatui::layout::Rect
         Focus::ReleaseNotes => {
             draw_base(app, f, area);
             release_notes::draw(app, f, area);
+        }
+        Focus::Btw => {
+            draw_base(app, f, area);
+            btw::draw(app, f, area);
         }
         // The composer, the rail and the windows it opens in the composer's place.
         _ => draw_base(app, f, area),

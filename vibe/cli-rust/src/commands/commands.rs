@@ -97,6 +97,7 @@ const COMMANDS: &[Command] = &[
     cmd(&["/model"], "Select active model", false),
     cmd(&["/thinking"], "Select thinking level", false).args("[level]"),
     cmd(&["/reload"], "Reload configuration, agent instructions, and skills from disk", false),
+    cmd(&["/btw"], "Ask a side question without touching this conversation: answered in a modal, with no tools, while the agent keeps working", true).args("<question>"),
     cmd(&["/clear", "/new"], "Start a new conversation. Optionally pass a prompt to seed it.", false).args("[prompt]").drops_queue(),
     cmd(&["/copy"], "Copy the last agent message to the clipboard", true),
     cmd(&["/raw"], "Show agent messages as raw Markdown for easier copying", true).args("[on|off]"),

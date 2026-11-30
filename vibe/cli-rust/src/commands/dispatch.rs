@@ -76,6 +76,7 @@ pub(super) fn run_command(
             let args = command_args(value);
             super::retry::start_retry(app, client, args);
         }
+        "/btw" => crate::btw::ask(app, client, command_args(value)),
         "/whoami" => whoami(app, client),
         "/data-retention" => add_text(app, DATA_RETENTION_MESSAGE),
         "/stress" => {

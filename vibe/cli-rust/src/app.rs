@@ -888,6 +888,8 @@ pub struct App {
     pub skills_browser: crate::skills_browser::State,
     /// The `/context` bottom app.
     pub context_app: crate::context_app::State,
+    /// The `/btw` side-question modal.
+    pub btw: crate::btw::State,
     pub mcp_oauth: MCPOAuthApp,
     pub connector_auth: ConnectorAuthApp,
     /// The pre-session workspace-trust gate.

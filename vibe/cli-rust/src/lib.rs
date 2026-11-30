@@ -9,6 +9,7 @@ pub mod artifacts_modal;
 pub mod audio_player;
 pub mod background_work;
 pub mod branch_app;
+pub mod btw;
 pub mod channels;
 pub mod chat_input;
 pub mod cli;

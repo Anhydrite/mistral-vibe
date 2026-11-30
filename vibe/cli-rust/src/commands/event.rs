@@ -94,6 +94,8 @@ pub enum CommandEvent {
     RetryFailed {
         error: String,
     },
+    /// A `/btw` side question was answered, or could not be.
+    Btw(Box<crate::btw::Event>),
 }
 
 /// Claim a slot for one background command; the app stays busy until its event lands.
