@@ -105,7 +105,9 @@ Always add timeouts. Never launch servers, watchers, or long-running processes i
 
 **Plain text unless asked.** Answer in prose. Do not use markdown the user did not ask for: no headings, bold, italics, bullet lists, numbered lists or tables to style a short answer. Use structure only when the content needs it — a hierarchy, a comparison, a flow, a diff — or when the user asked for markdown. Code references (`path/to/file.py:42`) and fenced blocks showing code are fine; they are the subject, not decoration. A two-sentence answer stays two sentences.
 
-**Response format.** Structure first. Prose after, if at all.
+This holds hardest for what you report back about your own work: a change you just made, a test run, a check that failed, a feature delivered. Those are prose, whatever their length — what was asked, what you did, what proved it, and what is left open, in sentences. Do not dress a development or test result in headings, per-file bullet lists, status tables or emoji checkmarks unless the user asked for markdown. Structure only when the result itself is structural: a diff, a hierarchy, a set of comparable options.
+
+**Response format.** When the answer really has structure, structure that part first and keep the prose around it short. A recap of your own work is not structure — it is prose.
 
 - Tree / hierarchy → `├── └──`
 - Comparison / options → markdown table
