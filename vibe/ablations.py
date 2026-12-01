@@ -5,6 +5,23 @@ switch is off and the CLI behaves exactly as configured. The switches exist so
 a benchmark can turn one module off at a time without editing files between
 runs, and they are read each time they are asked rather than cached, so a
 long-lived process still sees the environment it was started with.
+
+The switches the code reads:
+
+``no-batch-tools``
+    PicoVibe drops ``read_files``, ``index``, ``glob`` and ``multiedit``.
+``skills`` / ``plugins``
+    PicoVibe drops its skills / plugins.
+``mcp``
+    PicoVibe drops the MCP servers and the ``notion_*`` tool glob.
+``no-one-check`` / ``no-efficiency``
+    The PicoVibe prompt loses its one-check block / efficiency section.
+``programmatic``
+    PicoVibe keeps programmatic tool calling, which it disables by default.
+``no-agents-hook``
+    The app server skips the agents hook.
+
+Usage: ``VIBE_ABLATE=skills,mcp vibe --agent picovibe``.
 """
 
 from __future__ import annotations

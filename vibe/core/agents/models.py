@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -177,35 +178,54 @@ DEFAULT = AgentProfile(
     AgentSafety.NEUTRAL,
 )
 
-# The lean agent the benchmark runs: the PicoVibe prompt, eight tools, no
-# skills, plugins, MCP, connectors, subagents or background processes. It is a
-# profile of its own so that plain ``vibe`` keeps every stock feature, and
-# selecting it (``--agent picovibe``) is what trades them for a smaller prompt.
+
+def _picovibe_overrides(off: Callable[[str], bool]) -> dict[str, Any]:
+    """The PicoVibe profile's overrides, given the ablation switch to read.
+
+    Every module a benchmark may want to weigh has its own switch, and each is
+    off only when that switch is named, so an unablated run keeps them all and
+    one run can drop one module at a time.
+    """
+    return {
+        "system_prompt_id": "picovibe",
+        "enabled_tools": [
+            "bash",
+            "read_file",
+            "write_file",
+            "edit",
+            "webfetch",
+            "websearch",
+            *(
+                []
+                if off("no-batch-tools")
+                else ["read_files", "index", "glob", "multiedit"]
+            ),
+            "skill",
+            # Named only while MCP is on: a glob nothing can satisfy would
+            # advertise an empty tool group to the model.
+            *([] if off("mcp") else ["notion_*"]),
+        ],
+        "disabled_skills": ["*"] if off("skills") else [],
+        "disabled_plugins": ["*"] if off("plugins") else [],
+        "enable_subagents": False,
+        "enable_background_processes": False,
+        "enable_connectors": False,
+        "enable_mcp": not off("mcp"),
+    }
+
+
+# The lean agent the benchmark runs: the PicoVibe prompt, the core tool surface,
+# no connectors, subagents or background processes. It is a profile of its own so
+# that plain ``vibe`` keeps every stock feature, and selecting it
+# (``--agent picovibe``) is what trades them for a smaller prompt. Skills,
+# plugins and MCP servers are on here; ``VIBE_ABLATE`` names the ones a run
+# drops (see ``vibe.ablations``).
 PICOVIBE = AgentProfile(
     "picovibe",
     "PicoVibe",
     "Compact instructions and the core tool surface",
     AgentSafety.NEUTRAL,
-    overrides={
-        "system_prompt_id": "picovibe",
-        "enabled_tools": [
-            "bash", "read_file", "write_file", "edit",
-            "webfetch", "websearch",
-            *(
-                []
-                if ablated("no-batch-tools")
-                else ["read_files", "index", "glob", "multiedit"]
-            ),
-            "skill",
-            "notion_*",
-        ],
-        "disabled_skills": [],
-        "disabled_plugins": [],
-        "enable_subagents": False,
-        "enable_background_processes": False,
-        "enable_connectors": False,
-        "enable_mcp": True,
-    },
+    overrides=_picovibe_overrides(ablated),
 )
 
 ASK = AgentProfile(
