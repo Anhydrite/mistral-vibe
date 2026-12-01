@@ -110,6 +110,9 @@ class RustProvidedToolDefinition(RustProtocolModel):
     input_schema: JsonSchema = Field(default_factory=dict)
     output_schema: JsonSchema | None = None
     exposure: Literal["programmatic", "direct", "direct_and_programmatic"]
+    # The function name a direct tool takes in the model's flat tool list; absent
+    # means ``name``. It never changes the stable tool id.
+    direct_name: str | None = None
 
 
 class RustConnectorToolGroupMetadata(RustProtocolModel):

@@ -3,8 +3,8 @@
 The route snapshots they come from are Host-level, so one Session's resolve can
 outlive it into another Session's capabilities. Core refuses a capability set
 that names a programmatic-only tool while programmatic tool calling is off, so a
-Session without `run_typescript` -- the PicoVibe agent profile, for one -- must not
-receive them.
+Session without `run_typescript` -- the PicoVibe agent profile, for one -- gets
+no connector group, and reaches its MCP servers through direct tools instead.
 """
 
 from __future__ import annotations
@@ -45,6 +45,11 @@ from mistralai_vibe_local_harness.vibe._host import (
     _core_config,
     _integration_capability_update,
     _merge_integration_capabilities,
+)
+from mistralai_vibe_local_harness.vibe._mcp_models import (
+    MCPRouteSnapshot,
+    MCPToolDescriptor,
+    MCPToolGroup,
 )
 from mistralai_vibe_local_harness.vibe._runtime import DurableSessionRuntime
 from mistralai_vibe_local_harness.vibe._runtime_config import LocalRuntimeAdapterConfig
@@ -90,6 +95,34 @@ _CONNECTORS = ConnectorRouteSnapshot(
 )
 
 
+_MCP = MCPRouteSnapshot(
+    catalog_revision="catalog-1",
+    route_revision="routes-1",
+    groups=(
+        MCPToolGroup(
+            name="mcp_notion",
+            description="Tools provided by MCP server notion.",
+            tools=(
+                MCPToolDescriptor(
+                    server_name="notion",
+                    remote_name="notion-search",
+                    group_name="mcp_notion",
+                    programmatic_name="notion_search",
+                    display_name="notion_notion_search",
+                    description="Search Notion pages",
+                    input_schema={"type": "object"},
+                    output_schema=None,
+                    annotations=None,
+                    enabled=True,
+                ),
+            ),
+        ),
+    ),
+    routes={},
+    sources=(),
+)
+
+
 def _group_names(capabilities: RustHarnessCapabilitySet) -> list[str]:
     return [group.name for group in capabilities.tool_groups]
 
@@ -103,6 +136,37 @@ def test_a_session_with_programmatic_calling_gets_the_connector_groups() -> None
     )
 
     assert _group_names(merged) == ["ui", "connector_web_search"]
+
+
+def test_a_session_with_programmatic_calling_gets_the_mcp_groups() -> None:
+    merged = _merge_integration_capabilities(
+        _BASE,
+        offers_programmatic_tools=True,
+        mcp_snapshot=_MCP,
+        connector_snapshot=None,
+    )
+
+    assert _group_names(merged) == ["ui", "mcp_notion"]
+    tool = merged.tool_groups[1].tools[0]
+    assert tool.exposure == "programmatic"
+    assert tool.direct_name is None
+
+
+def test_a_session_without_programmatic_calling_reaches_mcp_through_direct_tools() -> (
+    None
+):
+    merged = _merge_integration_capabilities(
+        _BASE,
+        offers_programmatic_tools=False,
+        mcp_snapshot=_MCP,
+        connector_snapshot=None,
+    )
+
+    assert _group_names(merged) == ["ui", "mcp_notion"]
+    tool = merged.tool_groups[1].tools[0]
+    assert tool.exposure == "direct"
+    assert tool.name == "notion_search"
+    assert tool.direct_name == "notion_notion_search"
 
 
 def test_a_session_without_programmatic_calling_keeps_its_own_groups_only() -> None:

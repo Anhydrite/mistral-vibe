@@ -5798,14 +5798,15 @@ def _integration_tool_groups(
     mcp_snapshot: MCPRouteSnapshot | None,
     connector_snapshot: ConnectorRouteSnapshot | None,
 ) -> list[RustToolGroupDefinition]:
-    # MCP and connector tools are reachable only through `run_typescript`, and
-    # Core refuses a Session whose capabilities name one while programmatic tool
-    # calling is off. The snapshots are Host-level, so they outlive the Session
-    # that resolved them: an agent profile that turns `run_typescript` off would
-    # otherwise fail to open a Session beside a default one that resolved
-    # connectors. The Session's own settings decide, so they drop out here.
-    if not offers_programmatic_tools:
-        return list(base.tool_groups)
+    # MCP and connector tools are reachable through `run_typescript`, and Core
+    # refuses a Session whose capabilities name a programmatic-only tool while
+    # programmatic tool calling is off. The snapshots are Host-level, so they
+    # outlive the Session that resolved them: an agent profile that turns
+    # `run_typescript` off must not receive connector groups, which are
+    # programmatic-only and carry a connector id. Its own settings decide.
+    # MCP tools are published to it as direct tools instead: without
+    # `run_typescript` there is no other way for the model to call them, and
+    # dropping them left every configured MCP server silently tool-less.
     mcp_groups = (
         [
             RustToolGroupDefinition(
@@ -5817,7 +5818,15 @@ def _integration_tool_groups(
                         description=tool.description,
                         input_schema=tool.input_schema,
                         output_schema=tool.output_schema,
-                        exposure="programmatic",
+                        exposure=(
+                            "programmatic" if offers_programmatic_tools else "direct"
+                        ),
+                        # The display name is the catalogue-unique identifier, so
+                        # two servers listing the same remote name keep distinct
+                        # entries in the model's flat tool list.
+                        direct_name=(
+                            None if offers_programmatic_tools else tool.display_name
+                        ),
                     )
                     for tool in group.tools
                 ],
@@ -5845,7 +5854,7 @@ def _integration_tool_groups(
             )
             for group in connector_snapshot.groups
         ]
-        if connector_snapshot is not None
+        if connector_snapshot is not None and offers_programmatic_tools
         else []
     )
     return [*base.tool_groups, *mcp_groups, *connector_groups]
