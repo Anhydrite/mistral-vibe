@@ -181,8 +181,25 @@ fn draw_option(app: &App, f: &mut Frame, area: Rect, row: Row, marks: Marks) {
             f.buffer_mut().set_string(hint_x, y, hint, dim);
         }
         Row::Model(m) => {
-            let label = app.model_picker.models[m].display_name.as_str();
+            let option = &app.model_picker.models[m];
+            let label = option.display_name.as_str();
             f.buffer_mut().set_string(x + 2, y, label, name_style);
+            draw_provider(f, area, label, option.provider.as_deref(), dim);
         }
     }
+}
+
+/// The model's provider, right-aligned on its row, when it fits beside the label.
+fn draw_provider(f: &mut Frame, area: Rect, label: &str, provider: Option<&str>, style: Style) {
+    let Some(provider) = provider.filter(|it| !it.is_empty()) else {
+        return;
+    };
+    use unicode_width::UnicodeWidthStr;
+    let width = provider.width() as u16;
+    let start = (area.x + area.width).saturating_sub(width);
+    if start < area.x + 2 + label.width() as u16 + 2 {
+        return;
+    }
+    f.buffer_mut()
+        .set_stringn(start, area.y, provider, width as usize, style);
 }

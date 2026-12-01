@@ -18,6 +18,7 @@ pub enum Kind {
     Question,
     Voice,
     Branch,
+    ProviderToken,
     ProxySetup,
     Theme,
     Model,

@@ -1568,6 +1568,11 @@ session's model.
   - `max_goal_token_budget` in `config.toml` caps the budget a goal may set,
     and a goal set without a budget gets that one.
 - `/proxy-setup` - Configure proxy and SSL certificate settings
+- `/opencode` - Store the OpenCode Go API token (`OPENCODE_API_KEY`). Opens a box
+  showing the stored token's last four characters, with a bullet-masked input:
+  `Enter` saves it (in the OS keyring, else `~/.vibe/.env`), `Esc` cancels, and
+  saving an empty draft clears the stored token. Pick an `opencode-go` model
+  with `/model` afterwards.
 - `/agent` - List the agents; `/agent <name>` switches the session to one
 - `/leanstall` - Install the Lean 4 agent (leanstral)
 - `/unleanstall` - Uninstall the Lean 4 agent

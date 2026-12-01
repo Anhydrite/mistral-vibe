@@ -83,6 +83,7 @@ pub mod plugins;
 pub mod pointer;
 pub mod post_ready;
 pub mod program_status;
+pub mod provider_token;
 pub mod proxy_setup;
 pub mod question_app;
 pub mod question_input;

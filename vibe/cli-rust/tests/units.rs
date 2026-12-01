@@ -387,6 +387,8 @@ mod plugins_detail;
 mod pointer_shape;
 #[path = "units/provider_auth.rs"]
 mod provider_auth;
+#[path = "units/provider_token.rs"]
+mod provider_token;
 #[path = "units/proxy_setup.rs"]
 mod proxy_setup;
 #[path = "units/question_app.rs"]

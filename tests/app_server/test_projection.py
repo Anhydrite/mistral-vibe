@@ -313,6 +313,27 @@ def test_snapshot_session_cost_never_negative_when_cached_exceeds_prompt() -> No
     assert snapshot.session_cost == pytest.approx(0.01)
 
 
+def test_each_model_view_names_the_provider_that_serves_it() -> None:
+    from vibe.core.config import ModelConfig
+
+    config = build_test_vibe_config(
+        models=[
+            ModelConfig(name="alpha", provider="mistral", alias="alpha"),
+            ModelConfig(name="glm-5.3", provider="opencode-go", alias="glm-5.3"),
+        ],
+        active_model="alpha",
+    )
+
+    view = project_config_view(config)
+
+    assert [(model.alias, model.provider) for model in view.models] == [
+        ("alpha", "mistral"),
+        ("glm-5.3", "opencode-go"),
+    ]
+    serialized = view.model_dump(mode="json", by_alias=True)
+    assert serialized["models"][1]["provider"] == "opencode-go"
+
+
 def test_model_config_view_defaults_thinking_levels_for_older_clients() -> None:
     # A payload from an older server lacks thinkingLevels; the view's default
     # keeps such clients rendering the five (ADR 0014).
@@ -329,6 +350,7 @@ def test_model_config_view_defaults_thinking_levels_for_older_clients() -> None:
     assert list(view.thinking_levels) == list(DEFAULT_THINKING_LEVELS)
     assert view.auto_compact_threshold is None
     assert view.source is None
+    assert view.provider is None
 
 
 def _mistral_model(alias: str) -> dict[str, str]:

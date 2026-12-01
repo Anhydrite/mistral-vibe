@@ -2,7 +2,7 @@
 
 use crossterm::event::KeyCode;
 use serde_json::{json, Value};
-use vibe_rs::app::App;
+use vibe_rs::app::{App, ModelOption};
 use vibe_rs::config_write::Scope;
 use vibe_rs::model_picker::{self, Row};
 use vibe_rs::thinking_picker::{self, ModelPick};
@@ -434,4 +434,42 @@ async fn reopening_during_a_check_keeps_the_label_until_both_answer() {
     assert_eq!(app.model_picker.checks_in_flight, 1);
     model_picker::apply_event(&mut app, model_picker::Event::Checked);
     assert_eq!(app.model_picker.checks_in_flight, 0);
+}
+
+#[test]
+fn a_model_row_shows_its_provider_at_the_right() {
+    let mut app = App::default();
+    app.model_picker.models = vec![ModelOption {
+        alias: "glm-5.3".into(),
+        display_name: "GLM-5.3".into(),
+        provider: Some("opencode-go".into()),
+        ..Default::default()
+    }];
+    model_picker::open(&mut app, &stub());
+
+    let buffer = redraw(&mut app);
+    let y = app.model_picker.list.rows_of(1).next().unwrap().y;
+    let line = row(&buffer, y);
+
+    assert!(line.contains("GLM-5.3"));
+    let inside = line.trim_end().trim_end_matches('│');
+    assert!(inside.trim_end().ends_with("opencode-go"), "{line:?}");
+}
+
+#[test]
+fn a_model_row_without_a_provider_ends_at_its_name() {
+    let mut app = App::default();
+    app.model_picker.models = vec![ModelOption {
+        alias: "old".into(),
+        display_name: "Old".into(),
+        ..Default::default()
+    }];
+    model_picker::open(&mut app, &stub());
+
+    let buffer = redraw(&mut app);
+    let y = app.model_picker.list.rows_of(1).next().unwrap().y;
+
+    let line = row(&buffer, y);
+    let inside = line.trim_end().trim_end_matches('│');
+    assert!(inside.trim_end().ends_with("Old"), "{line:?}");
 }

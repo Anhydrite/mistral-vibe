@@ -31,6 +31,8 @@ class ModelConfigView(ProtocolModel):
     thinking: ThinkingLevel
     supports_images: bool
     display_name: str
+    # The provider serving the model; None from an older server (ADR 0014).
+    provider: str | None = None
     # None when the model's window is unknown; defaulted so older clients
     # tolerate the field's absence (ADR 0014).
     max_context_length: int | None = None

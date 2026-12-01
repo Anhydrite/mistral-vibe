@@ -41,6 +41,8 @@ pub enum CommandEvent {
         previous_enabled: bool,
         enabling_audio: bool,
     },
+    /// The `/opencode` token read, or why it failed.
+    ProviderToken(Result<crate::provider_token::ReadView, String>),
     /// The `/proxy-setup` settings read, or why it failed.
     ProxySettings(Result<crate::server::proto_proxy::ProxySettingsView, String>),
     /// The post-ready account and identity reads asked under `model`, for the banner and `/whoami`.

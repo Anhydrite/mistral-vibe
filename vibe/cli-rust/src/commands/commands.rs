@@ -116,6 +116,7 @@ const COMMANDS: &[Command] = &[
     cmd(&["/context"], "Show what fills the context window (system prompt, skills, conversation)", true),
     cmd(&["/whoami"], "Display the Mistral signed-in user, workspace, and plan", true),
     cmd(&["/proxy-setup"], "Configure proxy and SSL certificate settings", true).after_jobs(),
+    cmd(&["/opencode"], "Set the OpenCode Go API token", true),
     cmd(&["/cd"], "Move this session to another folder, keeping the conversation", false).args("[path]"),
     cmd(&["/resume", "/continue"], "Open the Sessions page to resume a saved session", false).drops_queue(),
     cmd(&["/sessions"], "Open the Sessions page: every session, grouped by project (or press ← on an empty prompt)", true),

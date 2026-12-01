@@ -291,6 +291,7 @@ fn model_option(model: crate::server::ModelView) -> Option<ModelOption> {
     };
     Some(ModelOption {
         display_name: model.display_name.unwrap_or_else(|| model.alias.clone()),
+        provider: model.provider,
         alias: model.alias,
         thinking: model.thinking.unwrap_or_default(),
         thinking_levels,

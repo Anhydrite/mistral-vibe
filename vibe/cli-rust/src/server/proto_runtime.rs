@@ -137,6 +137,9 @@ pub struct ModelView {
     pub display_name: Option<String>,
     pub thinking: Option<String>,
     pub supports_images: Option<bool>,
+    /// The provider serving the model; absent from an older server (ADR 0014).
+    #[serde(default)]
+    pub provider: Option<String>,
     #[serde(deserialize_with = "crate::utils::json::lenient")]
     pub thinking_levels: Vec<String>,
     /// What the user's plan lacks to run the model; present only on a model

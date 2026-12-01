@@ -149,6 +149,7 @@ from vibe.app_server._admin_config import (
 )
 from vibe.app_server._agents_md_hooks import register_access_roots
 from vibe.app_server._approval_permissions import approval_grant_permissions
+from vibe.app_server._aside import AsideContext, AsideService
 from vibe.app_server._auto_approve_option import resolve_start_auto_approve
 from vibe.app_server._cached_layers import oidc_tenant_unresolved
 from vibe.app_server._client_provided_tools import ClientToolCaller, ClientToolExecutor
@@ -267,7 +268,6 @@ from vibe.app_server._loop_prompt import (
 from vibe.app_server._mcp_auth import MCPAuthenticationService
 from vibe.app_server._model import ProtocolModel, validate_backend_wire, validate_wire
 from vibe.app_server._model_catalog_service import ModelCatalogKey, ModelCatalogService
-from vibe.app_server._aside import AsideContext, AsideService
 from vibe.app_server._narration import NarrationContext, NarrationService
 from vibe.app_server._open_sessions import OpenSessions
 from vibe.app_server._org_config_service import OrgConfigKey, OrgConfigService
@@ -314,6 +314,7 @@ from vibe.app_server._provided_tools import (
     resolved_max_todos,
 )
 from vibe.app_server._provider_auth import read_provider_auth
+from vibe.app_server._provider_token import provider_by_name, read_token, write_token
 from vibe.app_server._pull_request_cache import Read, ReadFailure, pull_request_cache
 from vibe.app_server._registry_skill_sync import PickRestore, RegistrySkillSync
 from vibe.app_server._remote_follower import FollowedValue, RemoteFollower
@@ -723,6 +724,9 @@ from vibe.app_server.protocol import (
     ProtocolErrorCode,
     ProviderAuthReadParams,
     ProviderAuthReadResponse,
+    ProviderTokenReadParams,
+    ProviderTokenReadResponse,
+    ProviderTokenWriteParams,
     PublicSessionArtifact,
     RuntimeMutationResponse,
     RuntimeMutationStatus,
@@ -733,6 +737,8 @@ from vibe.app_server.protocol import (
     ServerWarningParams,
     SessionArchiveParams,
     SessionArchiveResponse,
+    SessionAsideParams,
+    SessionAsideResponse,
     SessionCompactParams,
     SessionCompactResponse,
     SessionContentBlock,
@@ -751,8 +757,6 @@ from vibe.app_server.protocol import (
     SessionLeaseHolder,
     SessionListParams,
     SessionListResponse,
-    SessionAsideParams,
-    SessionAsideResponse,
     SessionLogReadParams,
     SessionLogReadResponse,
     SessionMarkAsSeenParams,
@@ -863,7 +867,12 @@ from vibe.core.agents.models import (
     ApprovalPolicyName,
     BuiltinAgentName,
 )
-from vibe.core.config import MCPServer, MissingAPIKeyError, VibeConfigSchema
+from vibe.core.config import (
+    MCPServer,
+    MissingAPIKeyError,
+    ProviderConfig,
+    VibeConfigSchema,
+)
 from vibe.core.config._setting_keys import UnusedConfigKeysError
 from vibe.core.config.admin_config import AdminConfigApplyResult, AdminConfigOutcome
 from vibe.core.config.builder import InvalidConfigError
@@ -10043,6 +10052,17 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
                         self._context.config_orchestrator.config
                     )
                 )
+            case "providerAuth/token/read":
+                token_read = validate_wire(ProviderTokenReadParams, raw_params)
+                self._require_session(token_read.session_id)
+                provider = self._token_provider(token_read.provider)
+                return ProviderTokenReadResponse(token=read_token(provider))
+            case "providerAuth/token/write":
+                token_write = validate_wire(ProviderTokenWriteParams, raw_params)
+                self._require_session(token_write.session_id)
+                provider = self._token_provider(token_write.provider)
+                await asyncio.to_thread(write_token, provider, token_write.token)
+                return EmptyResponse()
         raise method_not_found(method)
 
     @property
@@ -10605,9 +10625,7 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             case "session/aside":
                 params = validate_wire(SessionAsideParams, raw_params)
                 self._require_session(params.session_id)
-                response = SessionAsideResponse(
-                    answer=await self._aside.answer(params)
-                )
+                response = SessionAsideResponse(answer=await self._aside.answer(params))
             case "session/log/read":
                 params = validate_wire(SessionLogReadParams, raw_params)
                 self._require_session(params.session_id)
@@ -12609,6 +12627,15 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
         return ConfigFieldsReadResponse(
             fields=fields, targets=config_write_targets(orchestrator)
         )
+
+    def _token_provider(self, name: str) -> ProviderConfig:
+        try:
+            providers = self._context.config_orchestrator.config.providers
+            return provider_by_name(providers, name)
+        except ValueError as exc:
+            raise SessionBackendError(
+                ProtocolErrorCode.INVALID_PARAMS, str(exc)
+            ) from exc
 
     async def _write_proxy_settings(self, params: ConfigProxyWriteParams) -> None:
         def write() -> None:

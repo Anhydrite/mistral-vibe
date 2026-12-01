@@ -565,6 +565,8 @@ pub struct Agents {
 pub struct ModelOption {
     pub alias: String,
     pub display_name: String,
+    /// The provider the model is served from, when the server names it.
+    pub provider: Option<String>,
     /// The model's configured thinking level and the levels it offers.
     pub thinking: String,
     pub thinking_levels: Vec<String>,
@@ -856,6 +858,7 @@ pub struct App {
     pub voice: Voice,
     pub voice_app: crate::voice_app::VoiceApp,
     pub branch_app: crate::branch_app::BranchApp,
+    pub provider_token: crate::provider_token::ProviderTokenApp,
     pub proxy_setup: crate::proxy_setup::ProxySetupApp,
     pub config_screen: ConfigScreen,
     pub release_notes: crate::release_notes::State,

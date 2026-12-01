@@ -43,6 +43,7 @@
       "config": {
         "activeModel": {
           "name": "mistral-vibe-cli",
+          "provider": "mistral",
           "alias": "mistral-medium-3.5",
           "thinking": "medium",
           "supportsImages": true,
@@ -75,6 +76,7 @@
         "models": [
           {
             "name": "mistral-vibe-cli",
+            "provider": "mistral",
             "alias": "mistral-medium-3.5",
             "thinking": "medium",
             "supportsImages": true,
@@ -83,6 +85,7 @@
           },
           {
             "name": "devstral-small-latest",
+            "provider": "mistral",
             "alias": "devstral-small",
             "thinking": "off",
             "supportsImages": false,
@@ -282,6 +285,7 @@
         "config": {
           "activeModel": {
             "name": "mistral-vibe-cli",
+            "provider": "mistral",
             "alias": "mistral-medium-3.5",
             "thinking": "medium",
             "supportsImages": true,
@@ -314,6 +318,7 @@
           "models": [
             {
               "name": "mistral-vibe-cli",
+              "provider": "mistral",
               "alias": "mistral-medium-3.5",
               "thinking": "medium",
               "supportsImages": true,
@@ -322,6 +327,7 @@
             },
             {
               "name": "devstral-small-latest",
+              "provider": "mistral",
               "alias": "devstral-small",
               "thinking": "off",
               "supportsImages": false,
@@ -639,6 +645,7 @@
             "mistral-medium-3.5": {
               "name": "mistral-vibe-cli",
               "provider": "mistral",
+              "provider": "mistral",
               "alias": "mistral-medium-3.5",
               "display_name": "mistral-medium-3.5",
               "temperature": 1.0,
@@ -651,6 +658,7 @@
             },
             "devstral-small": {
               "name": "devstral-small-latest",
+              "provider": "mistral",
               "provider": "mistral",
               "alias": "devstral-small",
               "display_name": "devstral-small",
@@ -674,6 +682,7 @@
                 "mistral-medium-3.5": {
                   "name": "mistral-vibe-cli",
                   "provider": "mistral",
+                  "provider": "mistral",
                   "alias": "mistral-medium-3.5",
                   "display_name": "mistral-medium-3.5",
                   "temperature": 1.0,
@@ -686,6 +695,7 @@
                 },
                 "devstral-small": {
                   "name": "devstral-small-latest",
+                  "provider": "mistral",
                   "provider": "mistral",
                   "alias": "devstral-small",
                   "display_name": "devstral-small",
@@ -803,6 +813,7 @@
             {
               "name": "voxtral-mini-transcribe-realtime-2602",
               "provider": "mistral",
+              "provider": "mistral",
               "alias": "voxtral-realtime",
               "sample_rate": 16000,
               "encoding": "pcm_s16le",
@@ -820,6 +831,7 @@
               "value": [
                 {
                   "name": "voxtral-mini-transcribe-realtime-2602",
+                  "provider": "mistral",
                   "provider": "mistral",
                   "alias": "voxtral-realtime",
                   "sample_rate": 16000,
@@ -885,6 +897,7 @@
             {
               "name": "voxtral-mini-tts-latest",
               "provider": "mistral",
+              "provider": "mistral",
               "alias": "voxtral-tts",
               "voice": "gb_jane_neutral",
               "response_format": "wav"
@@ -900,6 +913,7 @@
               "value": [
                 {
                   "name": "voxtral-mini-tts-latest",
+                  "provider": "mistral",
                   "provider": "mistral",
                   "alias": "voxtral-tts",
                   "voice": "gb_jane_neutral",
@@ -1788,6 +1802,7 @@
         "config": {
           "activeModel": {
             "name": "mistral-vibe-cli",
+            "provider": "mistral",
             "alias": "mistral-medium-3.5",
             "thinking": "medium",
             "supportsImages": true,
@@ -1820,6 +1835,7 @@
           "models": [
             {
               "name": "mistral-vibe-cli",
+              "provider": "mistral",
               "alias": "mistral-medium-3.5",
               "thinking": "medium",
               "supportsImages": true,
@@ -1828,6 +1844,7 @@
             },
             {
               "name": "devstral-small-latest",
+              "provider": "mistral",
               "alias": "devstral-small",
               "thinking": "off",
               "supportsImages": false,

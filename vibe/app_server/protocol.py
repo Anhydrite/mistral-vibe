@@ -186,6 +186,8 @@ SERVER_METHODS: tuple[str, ...] = (
     "plugins/read",
     "plugin_catalog/read",
     "providerAuth/read",
+    "providerAuth/token/read",
+    "providerAuth/token/write",
     "projectLinks/inspectRoot",
     "projectLinks/list",
     "projectLinks/resolveRoot",
@@ -1855,6 +1857,31 @@ class ConfigProxyReadResponse(ProtocolModel):
 class ConfigProxyWriteParams(ProtocolModel):
     session_id: str
     changes: dict[str, str | None]
+
+
+class ProviderTokenReadParams(ProtocolModel):
+    session_id: str
+    # The config provider name, e.g. ``opencode-go``.
+    provider: str
+
+
+class ProviderTokenView(ProtocolModel):
+    provider: str
+    env_var: str
+    env_file_path: str
+    # The last four characters of the stored token; None when it is unset.
+    masked: str | None = None
+
+
+class ProviderTokenReadResponse(ProtocolModel):
+    token: ProviderTokenView
+
+
+class ProviderTokenWriteParams(ProtocolModel):
+    session_id: str
+    provider: str
+    # None clears the stored token.
+    token: str | None = None
 
 
 class AgentsListParams(ProtocolModel):

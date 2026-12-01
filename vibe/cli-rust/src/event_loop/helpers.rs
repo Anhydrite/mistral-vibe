@@ -64,6 +64,7 @@ pub(super) fn apply_command(app: &mut App, client: &Arc<Client>, command: Comman
         } => {
             crate::voice_app::apply_saved(app, &runtime, previous_enabled, enabling_audio);
         }
+        CommandEvent::ProviderToken(result) => crate::provider_token::apply_read(app, result),
         CommandEvent::ProxySettings(result) => crate::proxy_setup::apply_read(app, result),
         CommandEvent::PostReady { model, reads } => {
             let plan = reads

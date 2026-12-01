@@ -49,6 +49,7 @@ pub mod narrator;
 pub mod notice;
 pub mod plugins;
 pub mod pr_row;
+pub mod provider_token;
 pub mod proxy_setup;
 pub mod pulse;
 pub mod question_app;
@@ -143,6 +144,7 @@ fn draw_session_screen(app: &mut App, f: &mut Frame, area: ratatui::layout::Rect
         Focus::Question => question_app::draw(app, f, area),
         Focus::VoiceApp => voice_app::draw(app, f, area),
         Focus::BranchApp => branch_app::draw(app, f, area),
+        Focus::ProviderToken => provider_token::draw(app, f, area),
         Focus::ProxySetup => proxy_setup::draw(app, f, area),
         Focus::SessionsPage => sessions_page::draw(app, f, area),
         Focus::Storage => storage_panel::draw(app, f, area),

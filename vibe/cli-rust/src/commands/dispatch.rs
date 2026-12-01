@@ -30,6 +30,7 @@ pub(super) fn run_command(
         "/release-notes" | "/whatsnew" => crate::release_notes::open(app),
         "/voice" => crate::voice_app::open(app),
         "/proxy-setup" => crate::proxy_setup::open(app, client),
+        "/opencode" => crate::provider_token::open(app, client),
         "/theme" => theme_picker::open(app),
         "/model" => model_picker::open(app, client),
         "/thinking" => super::thinking::command(app, client, command_args(value)),

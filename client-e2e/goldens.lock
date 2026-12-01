@@ -947,7 +947,7 @@ mcp/mcp_wheel_scroll 3cf23b038cda
 
 mcp/mcp_wrap_scroll 10f50bb7d007
 
-model/model e40c509658ad
+model/model 41ecd8216649
 
 model/model_border 694e55c4937d
 
@@ -985,11 +985,11 @@ model/model_enter_chain 7a38f0f5f4a6
 
 model/model_enter_session_chain 9ea34f3d4c9a
 
-model/model_hover 106e9930d503
+model/model_hover c283d25d8541
 
 model/model_locked_hidden e9725673bee3
 
-model/model_nav 61a708c97c8a
+model/model_nav 70221ed94abb
 
 model/model_pick_then_prompt 3342428c7337
 
@@ -997,7 +997,7 @@ model/model_pick_while_busy 765e0e43d789
 
 model/model_pinned_pick 694e55c4937d
 
-model/model_search 8cc4e124c468
+model/model_search b285150f2ffc
 
 model/model_search_empty c1e9e0e4a437
 
@@ -1148,6 +1148,12 @@ plugins/reload_deferred aeec0b5b871b
 plugins/reload_error aeec0b5b871b
 
 plugins/wide_glyphs 5d728781dca6
+
+provider_token/open 23dc07a21579
+
+provider_token/typed ada1e9d38a0b
+
+provider_token/unset 090f27cc7dcb
 
 proxy_setup/busy ab6462603d41
 

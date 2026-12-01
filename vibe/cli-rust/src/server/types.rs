@@ -91,6 +91,10 @@ pub mod method {
     pub const CONFIG_MODEL_WRITE: &str = "config/model/write";
     /// Re-read config and runtime after a change.
     pub const CONFIG_RELOAD: &str = "config/reload";
+    /// Read the `/opencode` provider token, masked.
+    pub const PROVIDER_TOKEN_READ: &str = "providerAuth/token/read";
+    /// Store or clear the `/opencode` provider token.
+    pub const PROVIDER_TOKEN_WRITE: &str = "providerAuth/token/write";
     /// Read the proxy variables `/proxy-setup` edits.
     pub const CONFIG_PROXY_READ: &str = "config/proxy/read";
     /// Persist the changed proxy variables.

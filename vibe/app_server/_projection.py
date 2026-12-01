@@ -256,6 +256,7 @@ def _project_model_config(
         thinking=thinking,
         supports_images=model.supports_images is True,
         display_name=model.display_name or model.alias,
+        provider=model.provider,
         max_context_length=model.max_context_length,
         auto_compact_threshold=compaction_threshold,
         image_delivery=image_delivery,
