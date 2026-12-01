@@ -168,6 +168,11 @@ exclude = [
     "**/__pycache__/**",
     "**/*.pyc",
     "vibe/cli-rust/**",
+    # A prebuilt native left in the source tree is a development artifact.
+    # Maturin compiles the extension itself; including a stale copy either
+    # overwrites the freshly built one or aborts the build with "overwrote an
+    # existing tracked file".
+    "mistralai_vibe_local_harness/_native.*",
 ]
 features = ["extension-module"]
 
