@@ -429,6 +429,7 @@ def _classifier_completion_config(
         emits_finish_reason=route.emits_finish_reason,
         tool_result_images=route.tool_result_images,
         extra_headers=dict(route.extra_headers),
+        session_id_header=route.session_id_header,
         project_id=route.project_id,
         region=route.region,
     )

@@ -1015,8 +1015,21 @@ async def test_a_provider_only_override_of_a_missing_model_waits_for_the_model(
     config_dir: Path,
 ) -> None:
     # A field-only write can persist provider alone; with no name the entry
-    # cannot validate once its model disappears, so it warns and waits.
-    _write_user_config(config_dir, active_model="", models={_GLM: {"provider": "zai"}})
+    # cannot validate once its model disappears, so it warns and waits. The
+    # override points at a configured provider: an unknown one is left out
+    # once the config has another runnable model, rather than loaded dead.
+    _write_user_config(
+        config_dir,
+        active_model="",
+        models={_GLM: {"provider": "zai"}},
+        providers=[
+            {
+                "name": "zai",
+                "api_base": "https://api.z.ai/v1",
+                "api_key_env_var": "ZAI_API_KEY",
+            }
+        ],
+    )
 
     orchestrator = await build_default_orchestrator()
 

@@ -77,3 +77,68 @@ async def test_session_requests_keep_a_user_agent_set_in_extra_headers(
     assert [
         value for name, value in headers.items() if name.lower() == "user-agent"
     ] == ["my-gateway-client"]
+
+
+def _use_opencode_go(config_dir: Path) -> None:
+    config_file = config_dir / "config.toml"
+    config = tomllib.loads(config_file.read_text(encoding="utf-8"))
+    config["active_model"] = "deepseek-v4.1-flash"
+    config_file.write_text(tomli_w.dumps(config), encoding="utf-8")
+
+
+@pytest.mark.asyncio
+async def test_opencode_go_requests_carry_the_conversation_id(
+    tmp_path: Path,
+    config_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    process_services: ProcessServices,
+) -> None:
+    _use_opencode_go(config_dir)
+    monkeypatch.setenv("OPENCODE_API_KEY", "test-key")
+
+    process = runtime_module.HarnessProcess(services=process_services)
+    try:
+        context = await process.build_unified_session_context(
+            SessionOptions(cwd=str(tmp_path))
+        )
+        source = context.derive(UnifiedSessionSettings())
+        forked = context.derive(UnifiedSessionSettings())
+        unrelated = context.derive(UnifiedSessionSettings())
+    finally:
+        await process.close()
+
+    source.completion_affinity.bind(lambda: "session-source")
+    # A fork shares its root's conversation id, so the gateway keeps routing and
+    # caching the family together.
+    forked.completion_affinity.bind(lambda: "session-source")
+    unrelated.completion_affinity.bind(lambda: "session-unrelated")
+
+    assert (
+        source.adapter_config.request_headers()["x-opencode-session"]
+        == "session-source"
+    )
+    assert (
+        forked.adapter_config.request_headers()["x-opencode-session"]
+        == "session-source"
+    )
+    assert (
+        unrelated.adapter_config.request_headers()["x-opencode-session"]
+        == "session-unrelated"
+    )
+
+
+@pytest.mark.asyncio
+async def test_opencode_go_requests_without_a_session_keep_one_process_id(
+    tmp_path: Path,
+    config_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    process_services: ProcessServices,
+) -> None:
+    _use_opencode_go(config_dir)
+    monkeypatch.setenv("OPENCODE_API_KEY", "test-key")
+
+    first = await _session_request_headers(tmp_path, process_services)
+    second = await _session_request_headers(tmp_path, process_services)
+
+    assert first["x-opencode-session"] == second["x-opencode-session"]
+    assert first["x-opencode-session"].startswith("vibe-")

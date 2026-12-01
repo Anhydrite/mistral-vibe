@@ -322,15 +322,33 @@ def test_subagent_limits_reject_non_positive_values(setting: dict[str, object]) 
         VibeConfigSchema.model_validate(setting)
 
 
+def test_opencode_go_is_a_built_in_openai_compatible_provider() -> None:
+    from vibe.core.config import DEFAULT_PROVIDERS
+    from vibe.core.types import Backend
+
+    provider = next(p for p in DEFAULT_PROVIDERS if p.name == "opencode-go")
+
+    assert provider.api_base == "https://opencode.ai/inference/go/openai/v1"
+    assert provider.api_key_env_var == "OPENCODE_API_KEY"
+    assert provider.backend is Backend.GENERIC
+    assert provider.api_style == "openai"
+    assert provider.session_id_header == "x-opencode-session"
+
+
 def test_built_in_models_carry_the_sourced_values() -> None:
     # A typo in a price, level set, or window would otherwise ship silently.
     from vibe.core.config.vibe_schema import (
         DEFAULT_ACTIVE_MODEL_CONFIG,
         DEFAULT_MODELS,
         MEDIUM_3_5_MODEL_CONFIG,
+        OPENCODE_GO_MODELS,
     )
 
-    assert DEFAULT_MODELS == [DEFAULT_ACTIVE_MODEL_CONFIG, MEDIUM_3_5_MODEL_CONFIG]
+    assert DEFAULT_MODELS == [
+        DEFAULT_ACTIVE_MODEL_CONFIG,
+        MEDIUM_3_5_MODEL_CONFIG,
+        *OPENCODE_GO_MODELS,
+    ]
     large = DEFAULT_ACTIVE_MODEL_CONFIG
     assert (large.name, large.alias) == ("mistral-large-4-0", "mistral-large-4-0")
     assert large.display_name == "Mistral Large 4"
@@ -361,14 +379,32 @@ def test_built_in_models_carry_the_sourced_values() -> None:
     assert list(medium.thinking_levels) == ["off", "high"]
     assert medium.max_context_length == 262144
     assert medium.supports_images is True
+    deepseek = next(
+        model for model in DEFAULT_MODELS if model.alias == "deepseek-v4.1-flash"
+    )
+    assert deepseek.provider == "opencode-go"
+    assert deepseek.name == "deepseek-v4.1-flash"
+    assert (deepseek.input_price, deepseek.output_price) == (0.15, 0.6)
+    assert list(deepseek.thinking_levels) == ["low", "high", "max"]
+    assert deepseek.max_context_length == 1000000
+    # The completion profile refuses an output cap that leaves no input room.
+    for model in DEFAULT_MODELS:
+        assert model.max_output_tokens is None or (
+            model.max_context_length is None
+            or model.max_output_tokens < model.max_context_length
+        )
 
 
 def test_mistral_large_4_is_the_default_and_listed_first() -> None:
-    from vibe.core.config.vibe_schema import MEDIUM_3_5_MODEL_CONFIG
+    from vibe.core.config.vibe_schema import MEDIUM_3_5_MODEL_CONFIG, OPENCODE_GO_MODELS
 
     config = VibeConfigSchema()
 
-    assert list(config.models) == ["mistral-large-4-0", MEDIUM_3_5_MODEL_CONFIG.alias]
+    assert list(config.models) == [
+        "mistral-large-4-0",
+        MEDIUM_3_5_MODEL_CONFIG.alias,
+        *(model.alias for model in OPENCODE_GO_MODELS),
+    ]
     assert config.resolve_default_model_alias() == "mistral-large-4-0"
     assert config.validation_warnings == ()
 

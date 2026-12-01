@@ -417,7 +417,19 @@ emits_finish_reason = false  # set false for OpenAI-compatible endpoints that en
 tool_result_images = true  # set true for OpenAI-compatible endpoints that take
                            # images in a tool message; off, tool results send
                            # `[Image]` instead of each image (default false)
+session_id_header = ""  # header carrying a stable conversation id, for gateways
+                        # that route or cache per conversation
 ```
+
+`opencode-go` is built in: an OpenAI-compatible gateway to open coding models,
+billed by an OpenCode Go subscription. Set `OPENCODE_API_KEY` (in the
+environment or `~/.vibe/.env`) to the key from
+`https://opencode.ai/console/account#api-keys`, then pick a model with
+`/model`. It sends `x-opencode-session` with the session family's id, which the
+gateway requires to route and cache requests. Built-in models:
+`deepseek-v4.1-flash`, `deepseek-v4-pro`, `glm-5.3`, `kimi-k3`, `qwen3.8-max`
+and `grok-4.7`; add any other model the subscription serves with a `[[models]]`
+entry whose `provider = "opencode-go"` and `name` is the gateway's model id.
 
 ### Models
 

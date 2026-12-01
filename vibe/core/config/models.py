@@ -172,6 +172,11 @@ class ProviderConfig(BaseModel):
     project_id: str = ""
     region: str = ""
     extra_headers: dict[str, str] = Field(default_factory=dict)
+    # Header that carries a stable conversation id, for gateways that route,
+    # shard or cache on it (OpenCode Go expects ``x-opencode-session``). Its
+    # value is the session family's cache affinity: a forked or child session
+    # keeps the root session's id, so its requests land on the same shard.
+    session_id_header: str = ""
 
     def _is_legacy_mistral_provider_without_backend(self) -> bool:
         return (

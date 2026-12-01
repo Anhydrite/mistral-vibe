@@ -113,6 +113,7 @@ async def complete_once(
         emits_finish_reason=provider.emits_finish_reason,
         tool_result_images=provider.sends_tool_result_images,
         extra_headers=provider.extra_headers,
+        session_id_header=provider.session_id_header,
         project_id=provider.project_id,
         region=provider.region,
         timeout_s=transport.timeout_s,

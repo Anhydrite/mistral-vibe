@@ -88,6 +88,11 @@ def _catalog_snapshot(catalog: ModelCatalogResponse | None) -> LayerConfigSnapsh
     if not entries:
         return EMPTY_CONFIG_SNAPSHOT
     data: dict[str, Any] = {"models": {entry.id: payload for entry, payload in entries}}
+    # The providers the catalog speaks for: the default model stays among their
+    # models rather than falling to an unrelated built-in one.
+    data["catalog_model_providers"] = sorted({
+        payload["provider"] for _, payload in entries
+    })
     if aliases := {entry.id: entry.aliases for entry, _ in entries if entry.aliases}:
         data["catalog_model_aliases"] = aliases
     # A dropped recommended entry leaves no recommendation: the local default

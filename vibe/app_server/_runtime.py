@@ -653,6 +653,7 @@ def _utility_provider_route(
         emits_finish_reason=provider_cfg.emits_finish_reason,
         tool_result_images=provider_cfg.sends_tool_result_images,
         extra_headers=with_user_agent(provider_cfg.extra_headers, provider_cfg.backend),
+        session_id_header=provider_cfg.session_id_header,
         project_id=provider_cfg.project_id,
         region=provider_cfg.region,
     )
@@ -2440,6 +2441,7 @@ class HarnessProcess:
                     extra_headers=with_user_agent(
                         provider.extra_headers, provider.backend
                     ),
+                    session_id_header=provider.session_id_header,
                     project_id=provider.project_id,
                     region=provider.region,
                     timeout_s=config.api_timeout,

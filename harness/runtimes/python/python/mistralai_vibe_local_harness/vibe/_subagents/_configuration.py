@@ -377,6 +377,7 @@ class _CompletionOverlay(TypedDict, total=False):
     emits_finish_reason: bool
     tool_result_images: bool
     extra_headers: dict[str, str]
+    session_id_header: str
     project_id: str
     region: str
     title_provider: LocalProviderRoute | None
@@ -416,6 +417,7 @@ def _completion_overlay(
             "emits_finish_reason": provider.emits_finish_reason,
             "tool_result_images": provider.tool_result_images,
             "extra_headers": dict(provider.extra_headers),
+            "session_id_header": provider.session_id_header,
             "project_id": provider.project_id,
             "region": provider.region,
             "title_provider": adapter.title_provider or session,
@@ -436,6 +438,7 @@ def _destination(adapter: LocalRuntimeAdapterConfig) -> LocalProviderRoute:
         emits_finish_reason=adapter.emits_finish_reason,
         tool_result_images=adapter.tool_result_images,
         extra_headers=dict(adapter.extra_headers),
+        session_id_header=adapter.session_id_header,
         project_id=adapter.project_id,
         region=adapter.region,
     )

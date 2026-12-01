@@ -155,15 +155,28 @@ def with_remote_models(
     layers: list[tuple[str, dict[str, Any]]],
 ) -> list[tuple[str, dict[str, Any]]]:
     """``layers`` with the catalog filtered, and without the built-in models
-    while the catalog lists models or ``enable_builtin_models`` is off.
+    the catalog replaces.
+
+    The catalog replaces the built-in models its own provider serves; a
+    built-in model on another provider (OpenCode Go, say) stays, since the
+    catalog says nothing about it. With ``enable_builtin_models`` off, no
+    built-in model stays.
     """
     layers = with_catalog_filter(layers)
-    if _builtin_models_enabled(layers) and not _catalog_lists_models(layers):
+    lists_models = _catalog_lists_models(layers)
+    builtin_enabled = _builtin_models_enabled(layers)
+    if builtin_enabled and not lists_models:
         return layers
+    covered = _catalog_providers(layers) if lists_models and builtin_enabled else None
     # An empty map, not a missing key: the schema default would bring the
     # built-in models back when no other layer defines one.
     return [
-        (name, {**data, "models": {}} if name == _DEFAULT_LAYER else data)
+        (
+            name,
+            {**data, "models": _builtin_models_left(data.get("models"), covered)}
+            if name == _DEFAULT_LAYER
+            else data,
+        )
         for name, data in layers
     ]
 
@@ -175,6 +188,39 @@ def _catalog_lists_models(layers: list[tuple[str, dict[str, Any]]]) -> bool:
         for name, data in layers
         if name == CATALOG_LAYER
     )
+
+
+def _catalog_providers(layers: list[tuple[str, dict[str, Any]]]) -> set[str]:
+    """The providers the catalog layer serves models for."""
+    providers: set[str] = set()
+    for name, data in layers:
+        if name != CATALOG_LAYER:
+            continue
+        models = normalize_model_configs(data.get("models"))
+        if not isinstance(models, Mapping):
+            continue
+        for payload in models.values():
+            if isinstance(payload, Mapping) and isinstance(
+                provider := payload.get("provider"), str
+            ):
+                providers.add(provider)
+    return providers
+
+
+def _builtin_models_left(models: object, covered: set[str] | None) -> dict[str, Any]:
+    """The default layer's models to keep: those on a provider the catalog does
+    not cover, and none at all when *covered* is None (built-in models off).
+    """
+    if covered is None:
+        return {}
+    normalized = normalize_model_configs(models)
+    if not isinstance(normalized, Mapping):
+        return {}
+    return {
+        key: payload
+        for key, payload in normalized.items()
+        if not (isinstance(payload, Mapping) and payload.get("provider") in covered)
+    }
 
 
 def _builtin_models_enabled(layers: list[tuple[str, dict[str, Any]]]) -> bool:

@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import Literal
+from uuid import uuid4
 
 from mistralai_vibe_local_harness.protocol import (
     RustHarnessConfig,
@@ -239,6 +240,11 @@ class LocalModelRoute:
 
 _DEFAULT_LOCAL_MODEL_ROUTE = LocalModelRoute()
 
+# The conversation id sent when a session has no cache affinity to share, such as
+# a standalone utility completion: stable for the process, so a gateway still
+# sees one conversation instead of a new one per request.
+_PROCESS_SESSION_ID = f"vibe-{uuid4().hex}"
+
 
 def output_room(context_window: int, compaction_threshold: int) -> int | None:
     """What a request at the compaction threshold leaves the model for output.
@@ -271,6 +277,9 @@ class LocalProviderRoute:
     emits_finish_reason: bool = True
     tool_result_images: bool = False
     extra_headers: Mapping[str, str] = field(default_factory=dict)
+    # Header that carries the conversation id, for gateways that route or cache
+    # per conversation (OpenCode Go expects ``x-opencode-session``).
+    session_id_header: str = ""
     project_id: str = ""
     region: str = ""
 
@@ -416,6 +425,9 @@ class LocalRuntimeAdapterConfig:
     tool_result_images: bool = False
     # Extra static headers merged into every provider request.
     extra_headers: dict[str, str] = field(default_factory=dict)
+    # Header that carries the conversation id, valued with the session family's
+    # cache affinity so a gateway can route and cache per conversation.
+    session_id_header: str = ""
     affinity_id: AffinityIdSource | None = None
     # Host attribution attached only to Mistral completion requests because it
     # is a Mistral-specific request field.
@@ -584,6 +596,15 @@ class LocalRuntimeAdapterConfig:
                 if name.lower() != "x-affinity"
             }
             headers["x-affinity"] = affinity_id
+        if session_header := self.session_id_header.strip():
+            # A configured extra header of the same name would make the id
+            # ambiguous, so the conversation id wins.
+            headers = {
+                name: value
+                for name, value in headers.items()
+                if name.lower() != session_header.lower()
+            }
+            headers[session_header] = affinity_id or _PROCESS_SESSION_ID
         return headers
 
     def stream_guard(self) -> StreamGuard:
@@ -678,6 +699,7 @@ _LOCAL_RUNTIME_ADAPTER_BEHAVIOR_FIELDS = frozenset({
     "emits_finish_reason",
     "tool_result_images",
     "extra_headers",
+    "session_id_header",
     "project_id",
     "region",
     "timeout_s",

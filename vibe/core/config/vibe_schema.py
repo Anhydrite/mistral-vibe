@@ -226,6 +226,15 @@ DEFAULT_PROVIDERS = [
         api_base="http://127.0.0.1:8080/v1",
         api_key_env_var="",  # NOTE: if you wish to use --api-key in llama-server, change this value
     ),
+    # OpenCode Go: an OpenAI-compatible gateway to open coding models, billed
+    # by an OpenCode Go subscription. The gateway routes and caches per
+    # conversation, so requests must carry a stable ``x-opencode-session``.
+    ProviderConfig(
+        name="opencode-go",
+        api_base="https://opencode.ai/inference/go/openai/v1",
+        api_key_env_var="OPENCODE_API_KEY",
+        session_id_header="x-opencode-session",
+    ),
 ]
 
 DEFAULT_ACTIVE_MODEL_CONFIG = ModelConfig(
@@ -259,7 +268,101 @@ MEDIUM_3_5_MODEL_CONFIG = ModelConfig(
     max_context_length=262144,  # 256k window per the model card
 )
 
-DEFAULT_MODELS = [DEFAULT_ACTIVE_MODEL_CONFIG, MEDIUM_3_5_MODEL_CONFIG]
+# A curated set of OpenCode Go models, priced from https://opencode.ai/console/go
+# (per million tokens) and sized from the models.dev catalogue. Any other model
+# the subscription serves can be added with a ``[[models]]`` entry.
+# ``max_output_tokens`` stays below the context window, as the completion
+# profile requires room left for input.
+OPENCODE_GO_MODELS = [
+    ModelConfig(
+        name="deepseek-v4.1-flash",
+        provider="opencode-go",
+        alias="deepseek-v4.1-flash",
+        display_name="DeepSeek V4.1 Flash",
+        input_price=0.15,
+        output_price=0.6,
+        cached_input_price=0.003,
+        thinking="high",
+        thinking_levels=["low", "high", "max"],
+        supports_images=True,
+        max_context_length=1000000,
+        max_output_tokens=384000,
+    ),
+    ModelConfig(
+        name="deepseek-v4-pro",
+        provider="opencode-go",
+        alias="deepseek-v4-pro",
+        display_name="DeepSeek V4 Pro",
+        input_price=0.66,
+        output_price=1.98,
+        cached_input_price=0.022,
+        thinking="high",
+        thinking_levels=["high", "max"],
+        max_context_length=1000000,
+        max_output_tokens=384000,
+    ),
+    ModelConfig(
+        name="glm-5.3",
+        provider="opencode-go",
+        alias="glm-5.3",
+        display_name="GLM-5.3",
+        input_price=1.4,
+        output_price=4.4,
+        cached_input_price=0.26,
+        thinking="high",
+        thinking_levels=["low", "high", "max"],
+        max_context_length=1000000,
+        max_output_tokens=131072,
+    ),
+    ModelConfig(
+        name="kimi-k3",
+        provider="opencode-go",
+        alias="kimi-k3",
+        display_name="Kimi K3",
+        input_price=3.0,
+        output_price=15.0,
+        cached_input_price=0.3,
+        thinking="max",
+        thinking_levels=["max"],
+        supports_images=True,
+        max_context_length=1048576,
+        max_output_tokens=131072,
+    ),
+    ModelConfig(
+        name="qwen3.8-max",
+        provider="opencode-go",
+        alias="qwen3.8-max",
+        display_name="Qwen3.8 Max",
+        input_price=2.0,
+        output_price=6.0,
+        cached_input_price=0.25,
+        thinking="medium",
+        thinking_levels=["low", "medium", "xhigh"],
+        supports_images=True,
+        max_context_length=1000000,
+        max_output_tokens=131072,
+    ),
+    ModelConfig(
+        name="grok-4.7",
+        provider="opencode-go",
+        alias="grok-4.7",
+        display_name="Grok 4.7",
+        input_price=2.0,
+        output_price=6.0,
+        cached_input_price=0.5,
+        thinking="high",
+        thinking_levels=["low", "medium", "high", "xhigh"],
+        supports_images=True,
+        max_context_length=500000,
+        max_output_tokens=131072,
+    ),
+]
+
+DEFAULT_MODELS = [
+    DEFAULT_ACTIVE_MODEL_CONFIG,
+    MEDIUM_3_5_MODEL_CONFIG,
+    *OPENCODE_GO_MODELS,
+]
 
 # Sentinel ``active_model`` value meaning "not pinned": the config resolves it to
 # the default model (see ``get_active_model``). Kept distinct from pinning the
@@ -672,6 +775,7 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
     RUNTIME_INJECTED_FIELDS: ClassVar[frozenset[str]] = frozenset({
         "catalog_default_model",
         "catalog_model_aliases",
+        "catalog_model_providers",
         "catalog_recommended_model",
         "managed_shell_tools_enabled",
         "smart_approve_available",
@@ -930,6 +1034,12 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
     # The default GrowthBook picks among the catalog's models, populated at
     # runtime by the catalog filter: the default above the recommendation.
     catalog_default_model: Annotated[str, WithReplaceMerge()] = ""
+    # The providers the catalog serves, populated at runtime by the model
+    # catalog layer: an unpinned session keeps its default among these models
+    # rather than falling to a built-in model on another provider.
+    catalog_model_providers: Annotated[list[str], WithReplaceMerge()] = Field(
+        default_factory=list
+    )
     providers: Annotated[list[ProviderConfig], WithUnionMerge(merge_key="name")] = (
         Field(default_factory=lambda: list(DEFAULT_PROVIDERS))
     )
@@ -1611,10 +1721,25 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             return self.catalog_default_model
         if self.catalog_recommended_model in available:
             return self.catalog_recommended_model
+        if (catalog_model := self._first_catalog_model(available)) is not None:
+            return catalog_model
         if DEFAULT_ACTIVE_MODEL_CONFIG.alias in available or not available:
             # If there are no available models, fallback to default
             return DEFAULT_ACTIVE_MODEL_CONFIG.alias
         return next(iter(available))
+
+    def _first_catalog_model(self, available: dict[str, ModelConfig]) -> str | None:
+        """The first available model the catalog serves, if it lists any."""
+        if not self.catalog_model_providers:
+            return None
+        return next(
+            (
+                alias
+                for alias, model in available.items()
+                if model.provider in self.catalog_model_providers
+            ),
+            None,
+        )
 
     def _matches_allowed(self, model: ModelConfig) -> bool:
         if name_matches(model.name, self.allowed_models):

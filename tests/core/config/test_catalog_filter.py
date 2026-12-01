@@ -20,7 +20,11 @@ from vibe.core.config.layers.growthbook import GrowthbookLayer
 from vibe.core.config.layers.model_catalog import apply_model_catalog
 from vibe.core.config.orchestrator import ConfigOrchestrator, ConfigPatchValidationError
 from vibe.core.config.patch import AddOperationPatch
-from vibe.core.config.vibe_schema import DEFAULT_ACTIVE_MODEL_CONFIG, DEFAULT_MODELS
+from vibe.core.config.vibe_schema import (
+    DEFAULT_ACTIVE_MODEL_CONFIG,
+    DEFAULT_MODELS,
+    OPENCODE_GO_MODELS,
+)
 from vibe.core.experiments.active import ExperimentName
 from vibe.core.model_catalog import ModelCatalogResponse, parse_model_catalog_response
 
@@ -147,6 +151,23 @@ async def test_a_user_setting_on_a_hidden_model_is_ignored(config_dir: Path) -> 
     )
 
 
+@pytest.mark.usefixtures("no_user_models")
+@pytest.mark.asyncio
+async def test_the_catalog_keeps_built_in_models_on_another_provider() -> None:
+    orchestrator = await build_default_orchestrator()
+    await apply_model_catalog(orchestrator, _catalog())
+
+    config = orchestrator.config
+    opencode_aliases = {model.alias for model in OPENCODE_GO_MODELS}
+    assert opencode_aliases <= set(config.models)
+    assert all(
+        config.models[alias].provider == "opencode-go" for alias in opencode_aliases
+    )
+    # The catalog still replaces the Mistral built-ins it covers.
+    assert "mistral-medium-3.5" not in config.models
+    assert _LARGE in config.models
+
+
 @pytest.mark.asyncio
 async def test_hiding_every_model_leaves_the_built_in_models(config_dir: Path) -> None:
     config = await _config(
@@ -220,10 +241,11 @@ async def test_other_picker_sections_keep_their_place(config_dir: Path) -> None:
     )
 
     view = project_config_view(config)
-    assert [(model.alias, model.source) for model in view.models][-1] == (
-        "local",
-        "local",
-    )
+    aliases = [model.alias for model in view.models]
+    # The user's own model stays in its section, after every catalog model.
+    catalog = [model.alias for model in view.models if model.source == "catalog"]
+    assert all(aliases.index(alias) < aliases.index("local") for alias in catalog)
+    assert view.models[aliases.index("local")].source == "local"
 
 
 # settings
