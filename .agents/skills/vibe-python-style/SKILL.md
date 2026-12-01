@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: vibe-python-style
 description: Python coding conventions for Mistral Vibe. Use when writing, reviewing, or refactoring Python code in the Vibe codebase. Covers style, type hints, imports, Pydantic patterns, logging, error handling, and file I/O.
 metadata:

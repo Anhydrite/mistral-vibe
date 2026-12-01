@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: vibe-cross-platform
 description: Cross-platform development rules for Mistral Vibe. Use when writing platform-specific logic, handling paths, Windows support, shell compatibility, terminal data streams, or cross-OS testing strategies.
 metadata:

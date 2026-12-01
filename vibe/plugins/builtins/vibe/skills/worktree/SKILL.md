@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: worktree
 description: Create, reuse, and clean up git worktrees under $VIBE_HOME/worktrees. Use when the user wants to work in an isolated git worktree, create a worktree for a task, or list/remove existing worktrees.
 user-invocable: true

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: "skill-creator"
 description: "Load this skill before creating, updating, or deleting a Vibe skill, or whenever you plan to add or modify SKILL.md files under a skills directory. It explains Vibe's SKILL.md frontmatter, discovery order, support files, and the permission flow."
 ---

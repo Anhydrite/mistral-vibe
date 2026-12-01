@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: vibe-async
 description: Async and concurrency patterns for Mistral Vibe. Use when working with asyncio, the agent loop, the app server's event loop, HTTP clients, streaming surfaces, or core-to-client communication.
 metadata:

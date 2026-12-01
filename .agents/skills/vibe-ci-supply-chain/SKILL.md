@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: vibe-ci-supply-chain
 description: Git workflow, CI/GitHub Actions, and supply-chain pinning rules for Mistral Vibe. Use when changing CI pipelines, GitHub Actions, dependency pinning, container images, pre-commit hooks, git workflow, or external binary downloads.
 metadata:
