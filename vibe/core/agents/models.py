@@ -196,13 +196,15 @@ PICOVIBE = AgentProfile(
                 if ablated("no-batch-tools")
                 else ["read_files", "index", "glob", "multiedit"]
             ),
+            "skill",
+            "notion_*",
         ],
-        "disabled_skills": [] if ablated("skills-on") else ["*"],
-        "disabled_plugins": [] if ablated("skills-on") else ["*"],
+        "disabled_skills": [],
+        "disabled_plugins": [],
         "enable_subagents": False,
         "enable_background_processes": False,
         "enable_connectors": False,
-        "enable_mcp": False,
+        "enable_mcp": True,
     },
 )
 
