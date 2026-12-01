@@ -11,7 +11,7 @@ use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::json;
 
 use crate::app::{App, Severity};
-use crate::server::{method, Client};
+use crate::server::{method, Client, RpcError};
 
 /// Shown when the command has no question to ask.
 pub const USAGE: &str = "Usage: /btw <question>";
@@ -21,6 +21,9 @@ pub const THINKING: &str = "Thinking…";
 /// The model answered nothing: no model, no credential or a provider failure.
 pub const NO_ANSWER: &str =
     "The side question could not be answered. Check the model and its credential, then ask again.";
+/// Leads the reason a `session/aside` request failed, so a broken app server
+/// reads as one in the modal instead of looking like a missing credential.
+const FAILED_PREFIX: &str = "The side question could not be answered: ";
 
 /// Rows the modal scrolls by on PgUp/PgDn.
 const PAGE: u16 = 5;
@@ -41,12 +44,19 @@ pub struct State {
     pub generation: u64,
 }
 
-/// A `session/aside` answer.
+/// What a `session/aside` request left to show in the modal.
+pub enum Outcome {
+    /// The model answered.
+    Answer(String),
+    /// The server answered without text: no model, no credential.
+    Empty,
+    /// The request failed; the text is the server's own reason.
+    Failed(String),
+}
+
+/// A `session/aside` request settling, answered or not.
 pub enum Event {
-    Answered {
-        generation: u64,
-        answer: Option<String>,
-    },
+    Answered { generation: u64, outcome: Outcome },
 }
 
 /// `/btw <question>`: open the modal and ask the server.
@@ -75,32 +85,63 @@ pub fn ask(app: &mut App, client: &Arc<Client>, question: &str) {
     let question = question.to_owned();
     crate::work::spawn(async move {
         let params = json!({ "sessionId": session_id, "question": question });
-        let answer = client
-            .request(method::SESSION_ASIDE, params)
-            .await
-            .ok()
-            .and_then(|value| {
-                value
-                    .get("answer")
-                    .and_then(|answer| answer.as_str())
-                    .map(str::to_owned)
-            });
+        let outcome = match client.request_err(method::SESSION_ASIDE, params).await {
+            Ok(value) => match value.get("answer").and_then(|answer| answer.as_str()) {
+                Some(answer) => Outcome::Answer(answer.to_owned()),
+                None => Outcome::Empty,
+            },
+            // The server's own reason, not a guess: an app server too old for
+            // `session/aside` says so here instead of hiding behind NO_ANSWER.
+            Err(error) => Outcome::Failed(describe(&error)),
+        };
         let _ = tx.try_send(crate::commands::CommandEvent::Btw(Box::new(
-            Event::Answered { generation, answer },
+            Event::Answered {
+                generation,
+                outcome,
+            },
         )));
     });
 }
 
-/// Apply an answer, dropping the one a newer question made stale.
+/// The modal text for a failed request: the server's message, or its code when
+/// the message is empty, so the line never falls back to the generic advice.
+fn describe(error: &RpcError) -> String {
+    let message = error.message.trim();
+    if message.is_empty() {
+        format!(
+            "{FAILED_PREFIX}{} failed ({})",
+            method::SESSION_ASIDE,
+            error.code()
+        )
+    } else {
+        format!("{FAILED_PREFIX}{message}")
+    }
+}
+
+/// What an outcome leaves in the modal: the text to show, and whether it is a
+/// failure the body paints as a warning.
+fn shown(outcome: Outcome) -> (Option<String>, bool) {
+    match outcome {
+        Outcome::Answer(answer) => (Some(answer), false),
+        Outcome::Empty => (None, true),
+        Outcome::Failed(reason) => (Some(reason), true),
+    }
+}
+
+/// Apply an outcome, dropping the one a newer question made stale.
 pub fn apply(app: &mut App, event: Event) {
     match event {
-        Event::Answered { generation, answer } => {
+        Event::Answered {
+            generation,
+            outcome,
+        } => {
             if !app.btw.open || app.btw.generation != generation {
                 return;
             }
+            let (answer, failed) = shown(outcome);
             app.btw.pending = false;
             app.btw.scroll = 0;
-            app.btw.failed = answer.is_none();
+            app.btw.failed = failed;
             app.btw.answer = answer;
         }
     }
@@ -135,5 +176,52 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
         KeyCode::Home => app.btw.scroll = 0,
         KeyCode::End => app.btw.scroll = app.btw.max_scroll,
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn error(value: serde_json::Value) -> RpcError {
+        serde_json::from_value(value).expect("an RPC error frame")
+    }
+
+    #[test]
+    fn a_failed_request_shows_the_server_message() {
+        let reason = describe(&error(json!({
+            "code": "method_not_found",
+            "message": "Method not found: session/aside",
+        })));
+        let (text, failed) = shown(Outcome::Failed(reason));
+        assert!(failed);
+        assert_eq!(
+            text.as_deref(),
+            Some("The side question could not be answered: Method not found: session/aside")
+        );
+    }
+
+    #[test]
+    fn an_empty_message_falls_back_to_the_code() {
+        let reason = describe(&error(json!({ "code": "transport", "message": "  " })));
+        let (text, failed) = shown(Outcome::Failed(reason));
+        assert!(failed);
+        let text = text.expect("a reason");
+        assert!(text.contains("session/aside failed"), "{text}");
+        assert!(text.contains("transport"), "{text}");
+    }
+
+    #[test]
+    fn an_answer_is_not_a_failure() {
+        let (text, failed) = shown(Outcome::Answer("yes".to_owned()));
+        assert!(!failed);
+        assert_eq!(text.as_deref(), Some("yes"));
+    }
+
+    #[test]
+    fn an_empty_answer_is_a_failure() {
+        let (text, failed) = shown(Outcome::Empty);
+        assert!(failed);
+        assert!(text.is_none());
     }
 }

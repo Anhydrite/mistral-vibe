@@ -138,16 +138,30 @@ fn muted(line: Line<'static>) -> Line<'static> {
 /// muted or warning line while it is still coming or failed.
 fn body_lines(app: &App, width: u16) -> Vec<Line<'static>> {
     let text = btw::body(app);
-    let style = match (app.btw.pending, app.btw.failed) {
-        (true, _) => Some(theme::muted_style()),
-        (false, true) => Some(Style::default().fg(theme::warning())),
-        (false, false) => None,
-    };
-    match style {
-        Some(style) => vec![Line::from(ratatui::text::Span::styled(
+    match (app.btw.pending, app.btw.failed) {
+        (true, _) => vec![Line::from(Span::styled(
             text.to_owned(),
-            style,
+            theme::muted_style(),
         ))],
-        None => markdown::render_widget(text, width),
+        // A failure carries the server's own reason, long enough to need the
+        // same wrapping as an answer: laid out once, then painted as a warning.
+        (false, true) => warning(markdown::render_widget(text, width)),
+        (false, false) => markdown::render_widget(text, width),
     }
+}
+
+/// Repaint laid-out lines as a warning, keeping the wrapping that laid them out.
+fn warning(lines: Vec<Line<'static>>) -> Vec<Line<'static>> {
+    let style = Style::default().fg(theme::warning());
+    lines
+        .into_iter()
+        .map(|line| {
+            Line::from(
+                line.spans
+                    .into_iter()
+                    .map(|span| span.patch_style(style))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect()
 }
