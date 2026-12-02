@@ -4,7 +4,6 @@ use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
 use super::footer_gauge::{context_forms, usage_forms, Usage};
-use crate::utils::text::ellipsize;
 
 /// Between the gauges.
 pub const GAUGE_SEP: &str = " · ";
@@ -12,8 +11,6 @@ pub const GAUGE_SEP: &str = " · ";
 pub const COPY_ICON: &str = "⧉";
 /// The cwd shrinks to `…/` and its last component, at most this many cells, once the gauges are levels.
 const CWD_FLOOR: usize = 16;
-/// The model's name shrinks to this many cells before it hides.
-const MODEL_FLOOR: usize = 8;
 
 /// What a footer part means, mapped to a style by the renderer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,7 +29,6 @@ pub type Form = Vec<(String, Tone)>;
 
 #[derive(Clone, Copy)]
 enum Slot {
-    Model,
     Usage,
     Context,
 }
@@ -41,36 +37,27 @@ impl Slot {
     /// The segment's position in `fit`'s array.
     fn index(self) -> usize {
         match self {
-            Slot::Model => 0,
-            Slot::Usage => 1,
-            Slot::Context => 2,
+            Slot::Usage => 0,
+            Slot::Context => 1,
         }
     }
 }
 
 /// Each step moves one segment to its next narrower form; a segment past its last form is hidden.
-/// The model's name shortens, then hides; the gauges turn from bars to one-cell levels, then lose
-/// their numbers, but never hide.
-const LADDER: [Slot; 6] = [
-    Slot::Model,
-    Slot::Context,
-    Slot::Usage,
-    Slot::Model,
-    Slot::Context,
-    Slot::Usage,
-];
+/// The gauges turn from bars to one-cell levels, then lose their numbers, but never hide.
+const LADDER: [Slot; 4] = [Slot::Context, Slot::Usage, Slot::Context, Slot::Usage];
 /// The steps taken before the cwd shortens: the gauges turn into levels.
 const BEFORE_CWD: usize = 2;
 
 pub struct Inputs<'a> {
     pub width: usize,
     pub cwd: &'a str,
+    /// Width of a leading hint before the cwd (e.g. `← sessions · `); dropped first when narrow.
+    pub lead: usize,
     /// Whether the copy icon may follow the cwd once it is shortened.
     pub copy_icon: bool,
     /// The quit hint's width; it replaces the cwd and never shrinks.
     pub quit: Option<usize>,
-    /// The active model's name, leading the right side; a click there opens `/model`.
-    pub model: &'a str,
     pub tokens: (u64, u64),
     pub usage: Option<Usage>,
 }
@@ -78,10 +65,11 @@ pub struct Inputs<'a> {
 /// The chosen forms; an empty form or string is hidden.
 #[derive(Debug, Default)]
 pub struct Fitted {
+    /// Paint the leading hint before the cwd.
+    pub lead: bool,
     pub cwd: String,
     /// Paint the copy icon after the shortened cwd.
     pub copy_icon: bool,
-    pub model: Form,
     pub context: Form,
     pub usage: Form,
 }
@@ -108,7 +96,6 @@ impl Segment {
 pub fn fit(inputs: Inputs) -> Fitted {
     let quit = inputs.quit.is_some();
     let mut segments = [
-        Segment::new(model_forms(inputs.model)),
         Segment::new(usage_forms(inputs.usage)),
         Segment::new(context_forms(inputs.tokens)),
     ];
@@ -137,42 +124,40 @@ pub fn fit(inputs: Inputs) -> Fitted {
         let Some(slot) = ladder.next() else { break };
         segments[slot.index()].at += 1;
     }
+    // The leading hint never shrinks a gauge, drops when there is no cwd, and never pushes the cwd past its floor.
+    let min_cwd = cwd(floor).min(cwd(cwd_full));
+    let lead = if !quit
+        && cwd_full > 0
+        && inputs.lead > 0
+        && total(&segments, inputs.lead + min_cwd) <= inputs.width
+    {
+        inputs.lead
+    } else {
+        0
+    };
     let cwd_width = (1..=cwd_full)
         .rev()
-        .find(|&cells| total(&segments, cwd(cells)) <= inputs.width)
+        .find(|&cells| total(&segments, lead + cwd(cells)) <= inputs.width)
         .unwrap_or(0);
-    let [model, usage, context] = segments.map(|segment| segment.current());
+    let [usage, context] = segments.map(|segment| segment.current());
     Fitted {
+        lead: lead > 0,
         cwd: if quit {
             String::new()
         } else {
             elide_path(inputs.cwd, cwd_width)
         },
         copy_icon: icon > 0 && shortened(cwd_width),
-        model,
         context,
         usage,
     }
 }
 
-/// The model's name, then its elided form, then hidden.
-fn model_forms(model: &str) -> Vec<Form> {
-    if model.is_empty() {
-        return Vec::new();
-    }
-    let name = || (model.to_owned(), Tone::Text);
-    vec![
-        vec![name()],
-        vec![(ellipsize(model, MODEL_FLOOR), Tone::Text)],
-        Vec::new(),
-    ]
-}
-
 /// The whole row's cells with a `cwd`-cell cwd: left side, one-cell spacer, right side.
-fn total(segments: &[Segment; 3], cwd: usize) -> usize {
-    let widths = segments.each_ref().map(Segment::width);
-    let shown = widths.iter().filter(|width| **width > 0).count();
-    let right = widths.iter().sum::<usize>() + GAUGE_SEP.width() * shown.saturating_sub(1);
+fn total(segments: &[Segment; 2], cwd: usize) -> usize {
+    let [usage, context] = segments.each_ref().map(Segment::width);
+    let sep = GAUGE_SEP.width() * usize::from(usage > 0 && context > 0);
+    let right = usage + context + sep;
     cwd + right + usize::from(cwd > 0 && right > 0)
 }
 

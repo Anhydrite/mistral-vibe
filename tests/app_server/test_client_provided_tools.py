@@ -56,6 +56,14 @@ from vibe.app_server.protocol import (
 from vibe.app_server.session import AppServerSession
 from vibe.core.agents.models import ApprovalPolicyName
 
+
+@pytest.fixture(autouse=True)
+def _enable_programmatic_tool_calling(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The fork's default PicoVibe agent disables programmatic tool calling;
+    # the client-tool declarations below are programmatic by default.
+    monkeypatch.setenv("VIBE_ABLATE", "programmatic")
+
+
 pytestmark = [
     pytest.mark.timeout(60),
     pytest.mark.skipif(

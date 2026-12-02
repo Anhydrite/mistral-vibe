@@ -1,5 +1,4 @@
-//! Bottom bar: cwd (with a copy icon once shortened) on the left; the active model, then the usage
-//! and context gauges, on the right.
+//! Bottom bar: cwd (with a copy icon once shortened) on the left; usage and context gauges on the right.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -8,7 +7,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-use super::bottom_bar_parts::spans;
+use super::bottom_bar_parts::{sessions_hint, spans};
 use super::footer_fit::{self, Tone, COPY_ICON, GAUGE_SEP};
 use super::theme;
 use crate::app::App;
@@ -62,19 +61,26 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
     // The history search line takes the quit hint's slot.
     let quit = quit.or_else(|| super::reverse_search::line(app, area.width));
     let path = app.session.cwd.clone().map(crate::replay::footer_cwd);
-    let model = app.session.startup_config.active_model.clone();
+    let lead_spans = crate::sessions_page::left_opens_now(app)
+        .then(sessions_hint)
+        .unwrap_or_default();
+    let lead_width = lead_spans.iter().map(Span::width).sum::<usize>();
     let fitted = footer_fit::fit(footer_fit::Inputs {
         width: area.width as usize,
         cwd: &cwd,
+        lead: lead_width,
         copy_icon: path.is_some(),
         quit: quit.as_ref().map(Line::width),
-        model: &model,
         tokens: app.session.tokens,
         usage: crate::usage_gauge::footer_usage(app),
     });
     let mut left = quit.map_or_else(Vec::new, |line| line.spans);
+    if fitted.lead {
+        left.extend(lead_spans);
+    }
     // Each link's span range in `left` and its click action.
     let mut links = Vec::new();
+    let cwd_start = left.len();
     if !fitted.cwd.is_empty() {
         left.push(Span::styled(fitted.cwd, muted));
     }
@@ -85,13 +91,6 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
         links.push((start, left.len(), BarLinkAction::CopyPath(path)));
     }
     let mut right = Vec::new();
-    // The model's name leads the right side, so it sits left of the usage gauges.
-    let model_width = fitted
-        .model
-        .iter()
-        .map(|(text, _)| text.width())
-        .sum::<usize>() as u16;
-    right.extend(spans(fitted.model));
     let context_width = fitted
         .context
         .iter()
@@ -110,6 +109,17 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
     let right_width = right.iter().map(Span::width).sum::<usize>() as u16;
     let right = Line::from(right);
     let left_width = (left.width() as u16).min(area.width);
+    let cwd_x = area.x
+        + left.spans[..cwd_start]
+            .iter()
+            .map(Span::width)
+            .sum::<usize>() as u16;
+    let cwd_width = left.spans.get(cwd_start).map_or(0, Span::width) as u16;
+    app.view.footer_cwd_area =
+        match app.session.cwd.is_some() && cwd_width > 0 && cwd_x < area.right() {
+            true => Rect::new(cwd_x, area.y, cwd_width.min(area.right() - cwd_x), 1),
+            false => Rect::default(),
+        };
     // The spacer never collapses below one cell.
     let spaced = (area.x + left_width + 1).min(area.right());
     let right_x = area.right().saturating_sub(right_width).max(spaced);
@@ -146,20 +156,6 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
             ..area
         },
     );
-    // The model's name leads the right side; a click on it opens `/model`.
-    app.view.model_area = if right_width == 0 || model_width == 0 {
-        Rect::default()
-    } else {
-        Rect {
-            x: right_x,
-            width: model_width.min(area.right().saturating_sub(right_x)),
-            height: 1,
-            ..area
-        }
-    };
-    if app.view.mouse_position.is_some_and(|at| model_at(app, at)) {
-        super::list_hover::paint_button(f.buffer_mut(), app.view.model_area);
-    }
     // The context gauge ends the right side; a click on it opens `/context`.
     app.view.footer_tokens_area = if context_width == 0 {
         Rect::default()
@@ -174,15 +170,12 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
     if app.view.mouse_position.is_some_and(|at| tokens_at(app, at)) {
         super::list_hover::paint_button(f.buffer_mut(), app.view.footer_tokens_area);
     }
+    use crate::rail::nav::{self, Chrome};
+    if let Some(chrome @ (Chrome::Cwd | Chrome::Context)) = nav::focused(app) {
+        super::list_hover::paint_button(f.buffer_mut(), nav::area(app, chrome));
+    }
     super::reverse_search::draw_caret(app, f, area);
     paint_selection(app, f, area);
-}
-
-/// Whether `at` is on the model's name in the bar while a click there may open `/model`, which needs an idle session like the typed command.
-pub fn model_at(app: &App, at: (u16, u16)) -> bool {
-    app.focus() == crate::focus::Focus::Composer
-        && app.view.model_area.contains(at.into())
-        && crate::commands::submission::accepts_idle_command(app)
 }
 
 /// Whether `at` is on the footer's context gauge; a click there toggles `/context`, a side-channel read that also runs while a turn generates.
@@ -195,9 +188,9 @@ pub fn tokens_at(app: &App, at: (u16, u16)) -> bool {
         && app.view.footer_tokens_area.contains(at.into())
 }
 
-/// Whether a click at `at` acts on the footer (the model's name, the context gauge or a painted link) instead of selecting text.
+/// Whether a click at `at` acts on the footer (the context gauge or a painted link) instead of selecting text.
 pub fn clickable_at(app: &App, at: (u16, u16)) -> bool {
-    model_at(app, at) || tokens_at(app, at) || link_at(app, at).is_some()
+    tokens_at(app, at) || link_at(app, at).is_some()
 }
 
 /// The painted link at `at` (the cwd's copy icon), unless an overlay drawn over the footer blocks it.

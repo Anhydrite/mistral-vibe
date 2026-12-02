@@ -107,7 +107,7 @@ Always add timeouts. Never launch servers, watchers, or long-running processes i
 
 This holds hardest for what you report back about your own work: a change you just made, a test run, a check that failed, a feature delivered. Those are prose, whatever their length — what was asked, what you did, what proved it, and what is left open, in sentences. Do not dress a development or test result in headings, per-file bullet lists, status tables or emoji checkmarks unless the user asked for markdown. Structure only when the result itself is structural: a diff, a hierarchy, a set of comparable options.
 
-**Response format.** When the answer really has structure, structure that part first and keep the prose around it short. A recap of your own work is not structure — it is prose.
+**Response format.** Default to concise prose. Use structure only when it makes the answer easier to read, such as a hierarchy, a comparison or a multi-step flow.
 
 - Tree / hierarchy → `├── └──`
 - Comparison / options → markdown table

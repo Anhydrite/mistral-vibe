@@ -18,7 +18,7 @@ fn the_border_leads_with_the_rate_then_the_mode() {
     app.agents.active_policy.display_name = "Auto Approve".into();
 
     assert_eq!(
-        composer_title::title(&app, 80).to_string(),
+        composer_title::title(&app, 80).line.to_string(),
         " 42 tok/s · auto approve ─"
     );
 }
@@ -29,7 +29,7 @@ fn a_border_without_a_measured_rate_names_the_mode_alone() {
     app.agents.active_policy.display_name = "Auto Approve".into();
 
     assert_eq!(
-        composer_title::title(&app, 80).to_string(),
+        composer_title::title(&app, 80).line.to_string(),
         " auto approve ─"
     );
 }
@@ -41,11 +41,11 @@ fn a_narrow_border_drops_the_rate_but_keeps_the_mode() {
     app.agents.active_policy.display_name = "Accept Edits".into();
 
     assert_eq!(
-        composer_title::title(&app, 34).to_string(),
+        composer_title::title(&app, 34).line.to_string(),
         " 42 tok/s · accept edits ─"
     );
     assert_eq!(
-        composer_title::title(&app, 20).to_string(),
+        composer_title::title(&app, 20).line.to_string(),
         " accept edits ─"
     );
 }

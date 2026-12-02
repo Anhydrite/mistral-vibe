@@ -20,7 +20,9 @@ LONG_PAGE = (
 
 CLIENT_SIDE_PAGE = (
     "<html><body><div id='app'></div><script>"
-    + "var bundle = '" + "x" * 20_000 + "';"
+    + "var bundle = '"
+    + "x" * 20_000
+    + "';"
     + "</script></body></html>"
 )
 
@@ -71,7 +73,9 @@ def test_webfetch_reports_a_pattern_that_matches_nothing(
         return_value=httpx.Response(200, text=LONG_PAGE)
     )
 
-    result = run_webfetch(WebfetchArgs(url="https://example.com/long", pattern="absente"))
+    result = run_webfetch(
+        WebfetchArgs(url="https://example.com/long", pattern="absente")
+    )
 
     assert result.content == ""
     assert result.note is not None
@@ -180,7 +184,9 @@ def test_websearch_drops_engine_pages_from_results(
     respx_mock.get("https://www.bing.com/search").mock(
         return_value=httpx.Response(
             200,
-            text=_bing_page("photophone comparatif test", "https://www.bing.com/x", "spam"),
+            text=_bing_page(
+                "photophone comparatif test", "https://www.bing.com/x", "spam"
+            ),
         )
     )
     respx_mock.post("https://html.duckduckgo.com/html/").mock(

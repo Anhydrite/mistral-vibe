@@ -60,14 +60,15 @@ pub fn shape(app: &App) -> Shape {
         return Shape::Default;
     };
     if target == crate::mouse::MouseTarget::Composer {
-        return match selection::in_input(app, at) {
-            true => Shape::Text,
-            false => Shape::Default,
+        let title = crate::ui::composer_title::model_at(app, at)
+            || crate::ui::composer_title::mode_at(app, at);
+        return if title {
+            Shape::Pointer
+        } else if selection::in_input(app, at) {
+            Shape::Text
+        } else {
+            Shape::Default
         };
-    }
-    // The model's name leads the bottom bar, where a click opens `/model`.
-    if target == crate::mouse::MouseTarget::BottomBar && crate::ui::bottom_bar::model_at(app, at) {
-        return Shape::Pointer;
     }
     if target == crate::mouse::MouseTarget::SessionsPage
         && crate::sessions_page::preview_view::link_at(app, at).is_some()
@@ -100,6 +101,19 @@ pub fn shape(app: &App) -> Shape {
     if target == crate::mouse::MouseTarget::Trust {
         let at = crate::trust_folders::selection_position(app, at);
         return if app.view.selection_region.contains(at) {
+            Shape::Text
+        } else {
+            Shape::Default
+        };
+    }
+    if matches!(
+        target,
+        crate::mouse::MouseTarget::Onboarding
+            | crate::mouse::MouseTarget::OnboardingThemeList
+            | crate::mouse::MouseTarget::OnboardingPreview
+            | crate::mouse::MouseTarget::OnboardingInputs
+    ) {
+        return if selection::region::selectable(app, at, selection::RegionId::BottomApp) {
             Shape::Text
         } else {
             Shape::Default

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from enum import StrEnum, auto
+from functools import lru_cache
 from pathlib import Path
 
 from vibe import VIBE_ROOT
@@ -96,10 +97,11 @@ def load_prompt(
 
 
 def load_system_prompt(prompt_id: str) -> str:
+    _validate_prompt_id(prompt_id, "system_prompt_id")
     builtins: dict[str, Path] = {p.name.lower(): p.path for p in SystemPrompt}
     # Experiment variants may reference bundled .md files not in the enum.
     fallback = (PROMPTS_DIR / prompt_id).with_suffix(".md")
-    if fallback.is_file():
+    if _is_bundled_file(fallback):
         builtins.setdefault(prompt_id.lower(), fallback)
     text = load_prompt(prompt_id, setting_name="system_prompt_id", builtins=builtins)
     return _ablate_prompt(prompt_id, text)
@@ -130,6 +132,12 @@ def _ablate_prompt(prompt_id: str, text: str) -> str:
             _, next_sep, rest = tail.partition("\n# ")
             text = head + (next_sep + rest if next_sep else "")
     return text
+
+
+# Every config build loads its prompt; files shipped with Vibe do not come and go.
+@lru_cache(maxsize=64)
+def _is_bundled_file(path: Path) -> bool:
+    return path.is_file()
 
 
 __all__ = [

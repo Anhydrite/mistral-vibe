@@ -17,6 +17,8 @@ from pydantic import BaseModel, Field
 MAX_FILE_BYTES = 48_000
 MAX_TOTAL_BYTES = 120_000
 MAX_INDEX_SYMBOLS = 200
+_SKELETON_IMPORT_LIMIT = 40
+_SKELETON_HEAD_LIMIT = 60
 _SKIP_DIRS = {
     ".git",
     ".hg",
@@ -73,9 +75,7 @@ class FileRead(BaseModel):
 
 class ReadFilesArgs(BaseModel):
     paths: list[str] = Field(min_length=1, description="Files to read")
-    max_lines: int = Field(
-        default=400, ge=1, le=5000, description="Line cap per file"
-    )
+    max_lines: int = Field(default=400, ge=1, le=5000, description="Line cap per file")
 
 
 class ReadFilesResult(BaseModel):
@@ -123,7 +123,9 @@ class MultiEditResult(BaseModel):
 
 def _within(cwd: Path, raw: str) -> Path:
     candidate = Path(raw).expanduser()
-    path = candidate.resolve() if candidate.is_absolute() else (cwd / candidate).resolve()
+    path = (
+        candidate.resolve() if candidate.is_absolute() else (cwd / candidate).resolve()
+    )
     if path != cwd and cwd not in path.parents:
         raise ValueError(f"path escapes the workspace: {raw}")
     return path
@@ -162,7 +164,9 @@ def run_read_files(args: ReadFilesArgs, *, cwd: Path) -> ReadFilesResult:
     return ReadFilesResult(files=out, bytes_read=total)
 
 
-_PY = re.compile(r"^(?P<indent>\s*)(?P<kw>class|def|async\s+def)\s+(?P<name>[A-Za-z_]\w*)")
+_PY = re.compile(
+    r"^(?P<indent>\s*)(?P<kw>class|def|async\s+def)\s+(?P<name>[A-Za-z_]\w*)"
+)
 _GENERIC = re.compile(
     r"^\s*(?:export\s+)?(?:pub\s+)?(?:async\s+)?"
     r"(?:class|interface|struct|enum|trait|impl|fn|func|function|def|type)\s+"
@@ -182,17 +186,20 @@ def _skeleton(text: str, suffix: str) -> tuple[str, int]:
         matched = _PY.match(line) if suffix == ".py" else _GENERIC.match(line)
         is_import = bool(_IMPORT.match(line))
         if matched:
-            name = matched.group("name")
             symbols.append(f"{number:>5}  {line.rstrip()}")
             count += 1
-        elif is_import and len(symbols) < 40:
+        elif is_import and len(symbols) < _SKELETON_IMPORT_LIMIT:
             symbols.append(f"{number:>5}  {stripped[:160]}")
         if count >= MAX_INDEX_SYMBOLS:
             symbols.append("... (symbol limit reached)")
             break
     if not symbols:
-        head = "\n".join(f"{i:>5}  {line}" for i, line in enumerate(lines[:60], 1))
-        return head + ("\n... (head only)" if len(lines) > 60 else ""), 0
+        head = "\n".join(
+            f"{i:>5}  {line}" for i, line in enumerate(lines[:_SKELETON_HEAD_LIMIT], 1)
+        )
+        return head + (
+            "\n... (head only)" if len(lines) > _SKELETON_HEAD_LIMIT else ""
+        ), 0
     return "\n".join(symbols), count
 
 

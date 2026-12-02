@@ -33,25 +33,23 @@ def _warm(model: str | None) -> None:
     """
     import tempfile
 
+    from mistralai_vibe_local_harness.vibe import _completion  # noqa: F401
     import vibe.app_server._runtime  # noqa: F401
     import vibe.app_server._unified_harness_backend_adapter  # noqa: F401
     import vibe.app_server.local  # noqa: F401
-    from mistralai_vibe_local_harness.vibe import _completion  # noqa: F401
 
     _ = __version__
     with tempfile.TemporaryDirectory() as tmp:
         try:
             asyncio.run(
-                _run_request(
-                    {
-                        "cwd": tmp,
-                        "prompt": "Reply with a single word.",
-                        "model": model,
-                        "max_turns": 0,
-                    }
-                )
+                _run_request({
+                    "cwd": tmp,
+                    "prompt": "Reply with a single word.",
+                    "model": model,
+                    "max_turns": 0,
+                })
             )
-        except Exception:  # noqa: BLE001 - warming is best effort
+        except Exception:
             pass
 
 
@@ -108,13 +106,13 @@ async def _run_request(request: dict[str, Any]) -> dict[str, Any]:
             if getattr(entry, "type", None) == "message" and entry.role == "assistant":
                 final_text = entry.text
                 break
-    except Exception as exc:  # noqa: BLE001 - reported to the client
+    except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
     finally:
         try:
             await session.close()
             await harness.close()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
     closed = time_monotonic()
     usage = {
@@ -162,7 +160,7 @@ def _serve_one(conn: socket.socket) -> None:
         try:
             request = json.loads(b"".join(chunks).decode())
             response = asyncio.run(_run_request(request))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             response = {"outcome": "error", "error": f"{type(exc).__name__}: {exc}"}
         conn.sendall(json.dumps(response, ensure_ascii=False).encode() + b"\n")
 

@@ -117,8 +117,9 @@ def _bootstrap() -> None:
     _BOOTSTRAPPED = True
 
 
-async def _run(args: argparse.Namespace) -> int:
+async def _run(args: argparse.Namespace) -> int:  # noqa: PLR0914 - one local per CLI option
     _bootstrap()
+    from vibe.app_server._runtime import ClientDescriptor
     from vibe.app_server.events import StatsUpdated, TurnCompleted
     from vibe.app_server.local import (
         ContinueSessionIntent,
@@ -127,7 +128,6 @@ async def _run(args: argparse.Namespace) -> int:
         NewSessionIntent,
         ResumeSessionIntent,
     )
-    from vibe.app_server._runtime import ClientDescriptor
     from vibe.app_server.protocol import (
         ClientCapabilities,
         ClientInfo,
@@ -230,9 +230,8 @@ async def _run(args: argparse.Namespace) -> int:
 
     if args.output == "json":
         print(json.dumps({"result": final_text, **export}, ensure_ascii=False))
-    else:
-        if final_text:
-            print(final_text)
+    elif final_text:
+        print(final_text)
     if args.output_dir is not None:
         args.output_dir.mkdir(parents=True, exist_ok=True)
         (args.output_dir / "export.json").write_text(

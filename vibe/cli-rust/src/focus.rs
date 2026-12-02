@@ -18,6 +18,7 @@ pub enum Focus {
     Mcp,
     Plugins,
     TrustedFolders,
+    Hooks,
     Skills,
     ContextApp,
     Btw,
@@ -28,6 +29,7 @@ pub enum Focus {
     ModelPicker,
     LogLevelPicker,
     ThinkingPicker,
+    ModePicker,
     Loops,
     Goal,
     RailWindow,
@@ -61,6 +63,7 @@ impl App {
             (self.mcp.open, Focus::Mcp),
             (self.plugins.open, Focus::Plugins),
             (self.trusted_folders.open, Focus::TrustedFolders),
+            (self.hooks.open, Focus::Hooks),
             (self.skills_browser.open, Focus::Skills),
             (self.context_app.open, Focus::ContextApp),
             (self.btw.open, Focus::Btw),
@@ -71,6 +74,7 @@ impl App {
             (self.model_picker.open, Focus::ModelPicker),
             (self.log_level_picker.open, Focus::LogLevelPicker),
             (self.thinking_picker.open, Focus::ThinkingPicker),
+            (self.mode_picker.open, Focus::ModePicker),
             (self.rail.focused && self.rail.letters, Focus::Rail),
             (self.loops.open, Focus::Loops),
             (self.goal.panel.is_some(), Focus::Goal),
@@ -98,6 +102,7 @@ pub fn tab_navigates(app: &App) -> bool {
         // The form's fields, else the rail windows the loop list is one of.
         Focus::Loops => app.loops.form.is_some() || crate::rail::loop_list(app),
         Focus::Goal | Focus::ProxySetup => true,
+        Focus::Hooks => app.hooks.form.is_some() || app.hooks.confirm.is_some(),
         // A child view is no rail surface: Shift+Tab cycles agents there.
         Focus::SubagentList if app.subagents.viewed_subagent_id.is_some() => false,
         // The rail and its windows walk their items with Tab and Shift+Tab.
