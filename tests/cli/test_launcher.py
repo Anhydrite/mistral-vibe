@@ -139,6 +139,39 @@ def test_source_checkout_execs_release_binary(
     assert env["VIBE_APP_SERVER_CMD"] == "uv run vibe-app-server"
 
 
+def test_source_checkout_uses_the_sibling_app_server_without_uv(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    manifest = tmp_path / "cli-rust" / "Cargo.toml"
+    manifest.parent.mkdir(parents=True)
+    manifest.touch()
+    release_bin = tmp_path / "cli-rust" / "target" / "release" / "vibe-rs"
+    release_bin.parent.mkdir(parents=True)
+    release_bin.touch()
+    console_script = tmp_path / "venv" / "bin" / "vibe"
+    console_script.parent.mkdir(parents=True)
+    app_server = console_script.parent / launcher._APP_SERVER_SCRIPT
+    app_server.touch()
+
+    monkeypatch.setattr(launcher, "_BUNDLED_BIN", tmp_path / "_bin" / "missing")
+    monkeypatch.setattr(launcher, "_MANIFEST", manifest)
+    monkeypatch.setattr(launcher, "_RELEASE_BIN", release_bin)
+    monkeypatch.setattr(launcher, "_PROJECT_ROOT", tmp_path / "project")
+    monkeypatch.setattr("sys.argv", [str(console_script)])
+    monkeypatch.setattr("sys.platform", "linux")
+    monkeypatch.delenv("VIBE_APP_SERVER_CMD", raising=False)
+    calls = _capture_execvpe(monkeypatch)
+
+    launcher.exec_rust_cli([])
+
+    (call,) = calls
+    env = call["env"]
+    assert isinstance(env, dict)
+    assert env["VIBE_APP_SERVER_BIN"] == str(app_server)
+    assert "VIBE_APP_SERVER_CMD" not in env
+    assert env["VIBE_APP_SERVER_CWD"] == str(tmp_path / "project")
+
+
 def test_source_checkout_builds_when_release_missing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

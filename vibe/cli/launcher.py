@@ -147,7 +147,20 @@ def _app_server_env(
     selected = {"VIBE_APP_SERVER_CWD": str(_PROJECT_ROOT)}
     if cmd := env.get("VIBE_APP_SERVER_CMD"):
         selected["VIBE_APP_SERVER_CMD"] = cmd
+    elif (sibling := _sibling_app_server()) is not None:
+        # `uv run vibe` from a checkout: the venv already has the console
+        # script, so spawning it directly avoids keeping a `uv run` wrapper
+        # alive for every instance (about 20 MB PSS per session).
+        selected["VIBE_APP_SERVER_BIN"] = str(sibling)
     return selected
+
+
+def _sibling_app_server() -> Path | None:
+    """The installed ``vibe-app-server`` next to this launcher, if any."""
+    if not sys.argv or not sys.argv[0]:
+        return None
+    candidate = Path(sys.argv[0]).resolve().parent / _APP_SERVER_SCRIPT
+    return candidate if candidate.is_file() else None
 
 
 def _build_release() -> None:
