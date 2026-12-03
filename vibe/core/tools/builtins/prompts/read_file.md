@@ -1,1 +1,1 @@
-Read a file. Use absolute paths and `offset`/`limit` for large files. Read only the sections you need rather than paging through everything.
+Read a file. Use absolute paths and `offset`/`limit` for large files. Read only the sections you need rather than paging through everything. To read several independent files, call `read_files` once instead of several calls.
