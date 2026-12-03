@@ -34,6 +34,7 @@ from mistralai_vibe_local_harness.vibe._credentials import (
     ProviderCredentialSnapshot,
     ProviderRejectionReason,
 )
+from mistralai_vibe_local_harness.vibe._redundant_cd import clean_completion_result
 from mistralai_vibe_local_harness.vibe._request_images import without_oversized_images
 from mistralai_vibe_local_harness.vibe._request_size import request_json_bytes
 from mistralai_vibe_local_harness.vibe._route_profile import adapter_capabilities
@@ -379,7 +380,10 @@ async def execute_completion(
     # with the usage this result reports; outside the try so a sink error is not
     # misclassified as a provider stream failure.
     _emit_model_request(action, messages, tools, config)
-    return RustCompletionSucceededEvent(action_id=action.action_id, result=result)
+    return RustCompletionSucceededEvent(
+        action_id=action.action_id,
+        result=clean_completion_result(result, config.workspace.cwd),
+    )
 
 
 @dataclass(slots=True)
