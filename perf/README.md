@@ -162,3 +162,23 @@ Not pursued: replaying `reasoning_content` for OpenAI-compatible models. The
 patch is on this branch (`_openai_chat.py` + `tests/core/llm/test_openai_reasoning_replay.py`)
 but the measured effect was mixed (input −40 %, output sometimes up), so it stays
 experimental and is not part of the gate.
+
+## All runs in one graph
+
+`perf/plot_runs.py` draws every run and every trial as a dependency-free SVG:
+one column per built Vibe version (or maki), one dot per trial (y =
+`agent_execution`, log scale, green pass / red fail), a bar at the run median,
+and a pass-rate panel below. Partial or aborted runs are marked `partial`.
+
+```bash
+python3 perf/plot_runs.py \
+  --run "maki 0.5.5=/tmp/harbor-n3/fhe-n3-v1@maki" \
+  --run "vibe v3.2.0-fork.5=/tmp/harbor-n3/fhe-n3-v1@vibe" \
+  --run "vibe +image fix=/tmp/harbor-fix1/fhe-vibe-fix1@vibe" \
+  --run "vibe +image+prompt=/tmp/harbor-final2/fhe-vibe-final2@vibe" \
+  --output perf/graphs/fhe-runs.svg
+```
+
+It also writes `fhe-runs.data.json` next to the SVG with the same numbers, so a
+graph can be redrawn or audited without Harbor. `@vibe` / `@maki` selects one
+agent from a directory that ran both.
