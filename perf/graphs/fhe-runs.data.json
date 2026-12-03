@@ -525,9 +525,9 @@
       "path": "/tmp/harbor-final2/fhe-vibe-final2",
       "harness": "vibe",
       "median_seconds": 81.9838725,
-      "pass_rate": 0.7142857142857143,
+      "pass_rate": 0.6944444444444444,
       "passed": 25,
-      "scored": 35,
+      "scored": 36,
       "trials": [
         {
           "task": "cancel-async-tasks",
@@ -628,6 +628,11 @@
           "task": "large-scale-text-editing",
           "seconds": 1200.020496,
           "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 1200.100572,
+          "passed": null
         },
         {
           "task": "log-summary-date-ranges",

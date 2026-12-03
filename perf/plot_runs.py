@@ -74,7 +74,8 @@ class Run:
 
     @property
     def scored(self) -> list[Trial]:
-        return [t for t in self.trials if t.passed is not None]
+        """Every trial counts; an exception or timeout is a failed trial."""
+        return [t for t in self.trials if t.seconds is not None or t.passed is not None]
 
     @property
     def median(self) -> float | None:
@@ -91,11 +92,11 @@ class Run:
         scored = self.scored
         if not scored:
             return None
-        return sum(1 for t in scored if t.passed) / len(scored)
+        return sum(1 for t in scored if t.passed is True) / len(scored)
 
     @property
     def passed(self) -> int:
-        return sum(1 for t in self.scored if t.passed)
+        return sum(1 for t in self.scored if t.passed is True)
 
 
 def parse_run(spec: str) -> Run:
