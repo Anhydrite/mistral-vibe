@@ -414,16 +414,21 @@ async def _read_stream(
 
 
 def _stream_error_event(error: ResponseValidationError) -> ProviderStreamError | None:
-    """The `data: {"error": ...}` event the SDK failed to decode as a chunk, if any."""
+    """The error event the SDK failed to decode as a chunk, if any."""
     try:
         event = json.loads(error.body or "")
     except ValueError:
-        return None
-    # The SDK decodes the whole server-sent event, so the chunk sits under `data`.
-    data = event.get("data") if isinstance(event, dict) else None
-    body = data.get("error") if isinstance(data, dict) else None
+        event = None
+    body = None
+    if isinstance(event, dict):
+        # The SDK decodes the whole server-sent event, so the chunk sits under
+        # `data`; a nested unmarshaller can hand us the chunk's body instead.
+        data = event.get("data")
+        body = data.get("error") if isinstance(data, dict) else None
+        if body is None:
+            body = event.get("error")
     if body is None:
-        return None
+        return _unreadable_stream_error(error)
     if not isinstance(body, dict):
         body = {"message": str(body)}
     code = body.get("code") or body.get("type") or "unknown_error"
@@ -437,6 +442,21 @@ def _stream_error_event(error: ResponseValidationError) -> ProviderStreamError |
         status,
         body=json.dumps({"error": body}),
     )
+
+
+def _unreadable_stream_error(
+    error: ResponseValidationError,
+) -> ProviderStreamError | None:
+    """The HTTP failure behind an error body we cannot read, if it is one.
+
+    Cloudflare and other edges answer a stream request with a plain-text or
+    HTML page; the SDK then fails to decode it as a chunk. The response's
+    status is all we can report, and it is worth a retry.
+    """
+    status = getattr(error.raw_response, "status_code", None)
+    if not isinstance(status, int) or status < HTTPStatus.BAD_REQUEST:
+        return None
+    return ProviderStreamError(f"Mistral stream error: HTTP {status}", status)
 
 
 def _report_provider_usage(
