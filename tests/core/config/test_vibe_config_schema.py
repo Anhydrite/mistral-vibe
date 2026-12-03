@@ -334,6 +334,9 @@ def test_opencode_go_is_a_built_in_openai_compatible_provider() -> None:
     assert provider.backend is Backend.GENERIC
     assert provider.api_style == "openai"
     assert provider.session_id_header == "x-opencode-session"
+    # The gateway accepts image parts in a tool message, so ``read_file`` on an
+    # image reaches the model as the image itself.
+    assert provider.sends_tool_result_images is True
 
 
 def test_built_in_models_carry_the_sourced_values() -> None:

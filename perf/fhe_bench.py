@@ -3,7 +3,8 @@
 
 The harness drives Harbor over the pinned ``frontier-harness-eval@v1.1.0``
 dataset.  Every agent runs on ``opencode-go/deepseek-v4.1-flash`` with
-``thinking=low`` so the only variable is the harness itself.
+a matching thinking setting (``low`` by default) so the only variable is the
+harness itself.
 
 Subcommands: ``build``, ``run``, ``report`` and ``smoke``.  Standard library
 only; see ``perf/README.md`` for usage and the comparison metric.
@@ -71,7 +72,7 @@ MAKI_RUN = [
     '--output-format json "$(cat "$INSTRUCTION_FILE")"'
 ]
 MAKI_FILES = {
-    "$HOME/.config/maki/init.lua": ['maki.setup({ always_thinking = "low" })']
+    "$HOME/.config/maki/init.lua": ['maki.setup({ always_thinking = "{thinking}" })']
 }
 
 VIBE_INSTALL = [
@@ -90,7 +91,7 @@ VIBE_RUN = [
     'printf \'active_model = "deepseek-v4.1-flash"\\n'
     '[[models]]\\nname = "deepseek-v4.1-flash"\\n'
     'provider = "opencode-go"\\nalias = "deepseek-v4.1-flash"\\n'
-    'thinking = "low"\\n\' > "$VIBE_HOME/config.toml"',
+    'thinking = "{thinking}"\\n\' > "$VIBE_HOME/config.toml"',
     "/opt/vibe/bin/vibe-headless --model deepseek-v4.1-flash --trust "
     '--output json --max-turns 200 < "$INSTRUCTION_FILE"',
 ]
@@ -195,7 +196,7 @@ def split_tasks(values: list[str] | None) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _agent_config(harness: str, wheel: Path) -> dict[str, object]:
+def _agent_config(harness: str, wheel: Path, *, thinking: str) -> dict[str, object]:
     """Build one Harbor agent entry with the pinned install/run recipes."""
     version = MAKI_VERSION if harness == "maki" else repo_version()
     if harness == "vibe":
@@ -204,7 +205,7 @@ def _agent_config(harness: str, wheel: Path) -> dict[str, object]:
             "harness": "vibe",
             "version": version,
             "install": install,
-            "run": VIBE_RUN,
+            "run": [line.replace("{thinking}", thinking) for line in VIBE_RUN],
             "uploads": {str(wheel): f"/tmp/{wheel.name}"},
         }
     elif harness == "maki":
@@ -213,7 +214,10 @@ def _agent_config(harness: str, wheel: Path) -> dict[str, object]:
             "version": version,
             "install": MAKI_INSTALL,
             "run": MAKI_RUN,
-            "files": MAKI_FILES,
+            "files": {
+                path: [line.replace("{thinking}", thinking) for line in lines]
+                for path, lines in MAKI_FILES.items()
+            },
         }
     else:  # pragma: no cover - guarded by argparse choices
         raise BenchError(f"unknown agent: {harness}")
@@ -232,6 +236,8 @@ def job_config(
     attempts: int,
     concurrent: int,
     job_name: str,
+    vibe_thinking: str = "low",
+    maki_thinking: str = "low",
 ) -> dict[str, object]:
     """Assemble a Harbor JobConfig dict."""
     return {
@@ -242,7 +248,14 @@ def job_config(
         "datasets": [
             {"name": DATASET_NAME, "version": DATASET_VERSION, "task_names": tasks}
         ],
-        "agents": [_agent_config(agent, wheel) for agent in agents],
+        "agents": [
+            _agent_config(
+                agent,
+                wheel,
+                thinking=vibe_thinking if agent == "vibe" else maki_thinking,
+            )
+            for agent in agents
+        ],
     }
 
 
@@ -284,6 +297,8 @@ def execute_job(args: argparse.Namespace, tasks: list[str], job_name: str) -> Pa
         attempts=args.attempts,
         concurrent=args.concurrent,
         job_name=job_name,
+        vibe_thinking=args.vibe_thinking,
+        maki_thinking=args.maki_thinking,
     )
     config_path.write_text(json.dumps(config, indent=2) + "\n")
     print(f"wrote config: {config_path}")
@@ -733,7 +748,7 @@ def cmd_build(_args: argparse.Namespace) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     """Write a Harbor job config and run both agents."""
     tasks = split_tasks(args.tasks)
-    job_name = args.job_name or f"fhe-{args.agent}-low"
+    job_name = args.job_name or f"fhe-{args.agent}-{args.vibe_thinking}"
     job_path = execute_job(args, tasks, job_name)
     if not args.dry_run:
         print(f"\nnext: python3 perf/fhe_bench.py report --jobs-dir {job_path}")
@@ -767,6 +782,8 @@ def cmd_smoke(args: argparse.Namespace) -> int:
         job_name=job_name,
         wheel=args.wheel,
         dry_run=False,
+        vibe_thinking=args.vibe_thinking,
+        maki_thinking=args.maki_thinking,
     )
     job_path = execute_job(run_args, SMOKE_TASKS, job_name)
     print("\nsmoke job finished; parsing results")
@@ -810,6 +827,18 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--job-name", default=None, help="Harbor job name")
     run.add_argument("--wheel", default=None, help="wheel to upload")
     run.add_argument(
+        "--vibe-thinking",
+        default="low",
+        choices=("off", "low", "medium", "high"),
+        help="Vibe's reasoning setting (default: low)",
+    )
+    run.add_argument(
+        "--maki-thinking",
+        default="low",
+        choices=("off", "low", "medium", "high"),
+        help="maki's always_thinking setting (default: low)",
+    )
+    run.add_argument(
         "--dry-run",
         action="store_true",
         help="write the config and validate it without starting trials",
@@ -833,6 +862,8 @@ def build_parser() -> argparse.ArgumentParser:
     smoke = sub.add_parser("smoke", help="run fix-git with both agents")
     smoke.add_argument("--jobs-dir", default=DEFAULT_JOBS_DIR)
     smoke.add_argument("--wheel", default=None)
+    smoke.add_argument("--vibe-thinking", default="low")
+    smoke.add_argument("--maki-thinking", default="low")
     smoke.add_argument("--concurrent", type=int, default=2)
     smoke.set_defaults(func=cmd_smoke)
     return parser

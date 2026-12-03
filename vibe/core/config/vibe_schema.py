@@ -234,6 +234,10 @@ DEFAULT_PROVIDERS = [
         api_base="https://opencode.ai/inference/go/openai/v1",
         api_key_env_var="OPENCODE_API_KEY",
         session_id_header="x-opencode-session",
+        # The gateway accepts image parts in a tool message (verified against
+        # the live endpoint), so ``read_file`` on an image reaches the model
+        # as the image instead of an ``[Image]`` placeholder.
+        tool_result_images=True,
     ),
 ]
 
