@@ -34,11 +34,20 @@ class FunctionCall(BaseModel):
     arguments: str | None = None
 
 
+def _tool_call_type_before(v: Any) -> Any:
+    """Some OpenAI-compatible providers send an explicit ``null`` for the type
+    of a tool call instead of ``"function"`` or leaving the field out.
+    """
+    return "function" if v is None else v
+
+
 class ToolCall(BaseModel):
     id: str | None = None
     index: int | None = None
     function: FunctionCall = Field(default_factory=FunctionCall)
-    type: Literal["function"] = "function"
+    type: Annotated[Literal["function"], BeforeValidator(_tool_call_type_before)] = (
+        "function"
+    )
 
 
 def _content_before(v: Any) -> str:
