@@ -32,18 +32,16 @@ fn ready(mut app: App) -> App {
 }
 
 #[test]
-fn without_chips_ctrl_x_lands_on_the_model_and_the_arrows_walk_the_title_and_footer() {
+fn without_chips_ctrl_x_lands_on_the_mode_then_walks_the_footer() {
     let mut app = ready(App::default());
+    app.session.startup_config.active_model = "mistral-medium-3.5".into();
+    redraw(&mut app);
     send_key(&mut app, ctrl('x'));
     assert_eq!(app.focus(), Focus::Rail);
-    assert_eq!(nav::focused(&app), Some(Chrome::Model));
+    assert_eq!(nav::focused(&app), Some(Chrome::Mode));
 
     press(&mut app, KeyCode::Right);
-    assert_eq!(nav::focused(&app), Some(Chrome::Thinking));
-    press(&mut app, KeyCode::Char('l'));
-    assert_eq!(nav::focused(&app), Some(Chrome::Mode));
-    press(&mut app, KeyCode::Right);
-    assert_eq!(nav::focused(&app), Some(Chrome::Model), "a row wraps");
+    assert_eq!(nav::focused(&app), Some(Chrome::Mode), "a row wraps");
 
     press(&mut app, KeyCode::Down);
     assert_eq!(
@@ -53,10 +51,12 @@ fn without_chips_ctrl_x_lands_on_the_model_and_the_arrows_walk_the_title_and_foo
     );
     press(&mut app, KeyCode::Tab);
     assert_eq!(nav::focused(&app), Some(Chrome::Cwd));
+    press(&mut app, KeyCode::Right);
+    assert_eq!(nav::focused(&app), Some(Chrome::Model));
     press(&mut app, KeyCode::Up);
     assert_eq!(
         nav::focused(&app),
-        Some(Chrome::Model),
+        Some(Chrome::Mode),
         "the nearest title target"
     );
 
@@ -68,16 +68,22 @@ fn without_chips_ctrl_x_lands_on_the_model_and_the_arrows_walk_the_title_and_foo
 #[test]
 fn a_target_the_frame_no_longer_paints_hands_the_arrows_to_a_painted_one() {
     let mut app = ready(App::default());
-    send_key(&mut app, ctrl('x'));
-    press(&mut app, KeyCode::Right);
-    assert_eq!(nav::focused(&app), Some(Chrome::Thinking));
     app.session.startup_config.active_model = "mistral-medium-3.5".into();
     redraw(&mut app);
-    assert_eq!(nav::focused(&app), Some(Chrome::Model));
+    send_key(&mut app, ctrl('x'));
+    press(&mut app, KeyCode::Down);
+    assert_eq!(nav::focused(&app), Some(Chrome::Context));
+
+    // Hiding the model leaves the gauges as the painted footer targets.
+    app.session.startup_config.active_model.clear();
+    redraw(&mut app);
+    assert!(
+        nav::focused(&app).is_some_and(|chrome| !nav::area(&app, chrome).is_empty()),
+        "the arrows still land on a painted target"
+    );
     press(&mut app, KeyCode::Right);
-    assert_eq!(
-        nav::focused(&app),
-        Some(Chrome::Mode),
+    assert!(
+        nav::focused(&app).is_some_and(|chrome| !nav::area(&app, chrome).is_empty()),
         "the arrows still move"
     );
 }
@@ -152,14 +158,12 @@ fn up_from_the_title_reaches_the_chips_and_down_comes_back() {
 fn the_focused_target_shows_its_keys_on_the_composer_border() {
     let mut app = ready(App::default());
     send_key(&mut app, ctrl('x'));
-    press(&mut app, KeyCode::Down);
-    press(&mut app, KeyCode::Left);
-    assert_eq!(nav::focused(&app), Some(Chrome::Cwd));
+    assert_eq!(nav::focused(&app), Some(Chrome::Mode));
     let buffer = redraw(&mut app);
     let text: Vec<String> = (0..buffer.area.height).map(|y| row(&buffer, y)).collect();
     assert!(
         text.iter()
-            .any(|line| line.contains("↑↓←→/hjkl navigate  Enter copy  Esc leave")),
+            .any(|line| line.contains("↑↓←→/hjkl navigate  Enter change  Esc leave")),
         "{text:#?}"
     );
 }
@@ -243,8 +247,13 @@ fn entering_navigation_mode_records_one_event_per_stay() {
 #[test]
 fn enter_on_the_model_names_why_the_session_cannot_take_it() {
     let mut app = ready(App::default());
+    app.session.startup_config.active_model = "mistral-medium-3.5".into();
+    redraw(&mut app);
     app.session.shell_operation_id = Some("shell".into());
     send_key(&mut app, ctrl('x'));
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Left);
+    assert_eq!(nav::focused(&app), Some(Chrome::Model));
     press(&mut app, KeyCode::Enter);
     let notice = crate::feedback_support::notice_text(&app).unwrap_or_default();
     assert!(notice.contains("shell command"), "{notice:?}");

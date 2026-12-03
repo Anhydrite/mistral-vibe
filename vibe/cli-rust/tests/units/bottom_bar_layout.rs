@@ -52,29 +52,29 @@ fn narrowing_turns_gauges_into_levels_before_the_cwd_shortens() {
 
     assert_eq!(
         row(50),
-        "~/work/dashboard/vibe/cli-rust ctx ▎      23k/600k"
-    );
-    assert_eq!(
-        row(49),
-        "~/work/dashboard/vibe/cli-rust           ctx ▁ 4%",
-        "the gauge turns into a level first"
+        "~/work/dashboard/vibe/cli-rust mistral… · ctx ▁ 4%"
     );
     assert_eq!(
         row(38),
-        "…/dashboard/vibe/cli-rust ⧉   ctx ▁ 4%",
-        "only then the cwd shortens and gains its copy icon"
+        "…/vibe/cli-rust ⧉  mistral… · ctx ▁ 4%",
+        "the cwd shortens and gains its copy icon"
     );
-    assert_eq!(row(20), "…/cli-rust ⧉   ctx ▁");
+    assert!(
+        !row(20).contains("mistral"),
+        "the model hides when narrowest"
+    );
+    assert!(row(20).ends_with("ctx ▁"), "{:?}", row(20));
 }
 
 #[test]
-fn the_footer_names_neither_the_branch_nor_the_model() {
+fn the_footer_names_the_model_but_not_the_branch() {
     let mut app = app();
 
     let row = bottom_bar_row(&mut app, 120);
 
     assert!(row.starts_with("← sessions · /tmp/project "), "{row:?}");
-    assert!(!row.contains('⎇') && !row.contains("mistral"), "{row:?}");
+    assert!(row.contains(" mistral-medium-3.5[high] · ctx"), "{row:?}");
+    assert!(!row.contains('⎇'), "{row:?}");
 }
 
 #[test]
@@ -143,7 +143,10 @@ fn without_a_context_window_the_left_side_stands_alone() {
 
     let row = bottom_bar_row(&mut app, 120);
 
-    assert_eq!(row.trim_end(), "← sessions · /tmp/project");
+    assert_eq!(
+        row.trim_end(),
+        "← sessions · /tmp/project                                                                       mistral-medium-3.5[high]"
+    );
 }
 
 #[test]

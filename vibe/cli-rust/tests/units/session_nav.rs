@@ -38,7 +38,7 @@ fn ctrl_x_lands_on_the_newest_item_and_the_arrows_walk_back() {
         !session_nav::active(&app),
         "Down past the newest item leaves the conversation"
     );
-    assert_eq!(nav::focused(&app), Some(Chrome::Model));
+    assert_eq!(nav::focused(&app), Some(Chrome::Cwd));
     press(&mut app, KeyCode::Up);
     redraw(&mut app);
     assert_eq!(
@@ -141,7 +141,7 @@ fn ctrl_x_without_a_conversation_keeps_landing_on_the_input_box() {
     let mut app = conversation(Vec::new(), true);
     navigate(&mut app);
     assert!(!session_nav::active(&app));
-    assert_eq!(nav::focused(&app), Some(Chrome::Model));
+    assert_eq!(nav::focused(&app), Some(Chrome::Cwd));
 }
 
 #[test]
@@ -231,7 +231,7 @@ fn a_conversation_with_nothing_to_walk_hands_ctrl_x_to_the_input_box() {
     );
     navigate(&mut app);
     assert!(!session_nav::active(&app), "no item takes the cursor");
-    assert_eq!(nav::focused(&app), Some(Chrome::Model));
+    assert_eq!(nav::focused(&app), Some(Chrome::Cwd));
 }
 
 #[test]

@@ -83,8 +83,8 @@ fn rows(app: &App) -> Vec<Vec<Spot>> {
         painted.map(|c| Spot::Chrome(*c)).collect()
     };
     let chips = painted(app).into_iter().map(Spot::Item).collect();
-    let title = chrome(&[Chrome::Model, Chrome::Thinking, Chrome::Mode]);
-    let footer = chrome(&[Chrome::Cwd, Chrome::Context]);
+    let title = chrome(&[Chrome::Thinking, Chrome::Mode]);
+    let footer = chrome(&[Chrome::Cwd, Chrome::Model, Chrome::Context]);
     let mut rows = vec![chips, title, footer];
     rows.retain(|row| !row.is_empty());
     rows

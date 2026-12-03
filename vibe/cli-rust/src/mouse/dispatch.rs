@@ -338,6 +338,16 @@ fn bottom_bar_event(app: &mut App, client: &Arc<Client>, event: MouseEvent) {
                     None => {}
                 }
             }
+            // A plain click on the model's name opens `/model`, like the typed
+            // command; the picker waits for an idle session.
+            let model_click = !dragged
+                && pressed.is_some_and(|press| crate::ui::bottom_bar::model_at(app, press))
+                && crate::ui::bottom_bar::model_at(app, at);
+            if matches!(release, Release::Nothing) && model_click {
+                model_picker::open(app, client);
+                crate::telemetry::slash_command_clicked(app, "/model", "footer");
+                return;
+            }
             // A plain click on the context gauge toggles `/context`, a side-channel
             // read that also works while a turn generates.
             let tokens_click = !dragged

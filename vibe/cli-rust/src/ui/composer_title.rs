@@ -9,12 +9,9 @@ use super::theme;
 use crate::agents;
 use crate::app::App;
 use crate::server::AgentSafety;
-use crate::utils::text::ellipsize;
 
 /// Between the model, the rate, the agent and the policy.
 const SEP: &str = " · ";
-/// The model's name shrinks to this many cells before it hides.
-const MODEL_FLOOR: usize = 12;
 
 /// The policy label's color per safety; the borders stay neutral.
 fn safety_color(safety: AgentSafety) -> Color {
@@ -46,7 +43,7 @@ pub struct Title {
     pub mode: (u16, u16),
 }
 
-/// ` mistral-medium-3.5[high] · 42 tok/s · lean · accept edits ─`, narrowing the model first: no thinking level, an elided name, then none.
+/// ` 42 tok/s · lean · accept edits ─`, dropping the rate first when the line is too narrow.
 pub fn title(app: &App, width: u16) -> Title {
     let policy = agents::displayed(app);
     let bypass = agents::bypass_tool_permissions(app);
@@ -58,8 +55,6 @@ pub fn title(app: &App, width: u16) -> Title {
     };
     let mode_style = theme::text(safety_color(agents::indicator_safety(policy, bypass)));
     let border = theme::border_style();
-    let model = app.session.startup_config.active_model.as_str();
-    let (name, thinking) = model.find('[').map_or((model, ""), |at| model.split_at(at));
     let rate = rate(app.session.stats.tokens_per_second);
     // The border keeps a corner of its own on each side of the title.
     let room = (width as usize).saturating_sub(2);
@@ -67,51 +62,10 @@ pub fn title(app: &App, width: u16) -> Title {
         true => rate,
         false => String::new(),
     };
-    let rate_width = if rate.is_empty() {
-        0
-    } else {
-        rate.width() + SEP.width()
-    };
-    let mode_sep = if !rate.is_empty() && !mode.is_empty() {
-        SEP.width()
-    } else {
-        0
-    };
-    let tail = if mode.is_empty() && rate.is_empty() {
-        ""
-    } else {
-        SEP
-    };
-    let fixed = 1 + mode.width() + 1 + rate_width + mode_sep;
-    let forms = [
-        (name.to_owned(), thinking),
-        (name.to_owned(), ""),
-        (ellipsize(name, MODEL_FLOOR), ""),
-    ];
-    let chosen = forms
-        .into_iter()
-        .filter(|(name, _)| !name.is_empty())
-        .find(|(name, thinking)| fixed + name.width() + thinking.width() + tail.width() <= room);
     let mut spans = vec![Span::raw(" ")];
-    let mut model_cells = (1, 0);
-    let mut thinking_width = 0;
-    if let Some((name, thinking)) = chosen {
-        model_cells.1 = (name.width() + thinking.width()) as u16;
-        thinking_width = thinking.width() as u16;
-        spans.push(Span::styled(name, theme::text(theme::foreground())));
-        if !thinking.is_empty() {
-            spans.push(Span::styled(thinking.to_owned(), theme::muted_style()));
-        }
-        if mode.is_empty() && rate.is_empty() {
-            spans.push(Span::raw(" "));
-        }
-        spans.push(Span::styled(tail, theme::muted_style()));
-    }
     if !rate.is_empty() {
         spans.push(Span::styled(rate, theme::muted_style()));
-        if !mode.is_empty() {
-            spans.push(Span::styled(SEP, theme::muted_style()));
-        }
+        spans.push(Span::styled(SEP, theme::muted_style()));
     }
     // Only the policy name opens the mode picker; an agent prefix is no approval policy.
     let at = spans.iter().map(Span::width).sum::<usize>() + mode.width() - policy_width;
@@ -120,10 +74,11 @@ pub fn title(app: &App, width: u16) -> Title {
         spans.push(Span::styled(format!("{mode} "), mode_style));
     }
     spans.push(Span::styled("─", border));
+    // The model's name lives in the bottom bar; the title keeps no cells for it.
     Title {
         line: Line::from(spans),
-        model: model_cells,
-        thinking: thinking_width,
+        model: (1, 0),
+        thinking: 0,
         mode: mode_cells,
     }
 }

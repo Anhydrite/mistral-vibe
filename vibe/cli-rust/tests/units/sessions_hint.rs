@@ -109,6 +109,7 @@ fn footer_fit_drops_lead_for_empty_cwd_and_keeps_lead_when_unshortened_cwd_is_na
         lead: 13,
         copy_icon: true,
         quit: None,
+        model: "",
         tokens: (0, 0),
         usage: None,
     });
@@ -121,6 +122,7 @@ fn footer_fit_drops_lead_for_empty_cwd_and_keeps_lead_when_unshortened_cwd_is_na
         lead: 13,
         copy_icon: true,
         quit: None,
+        model: "",
         tokens: (0, 0),
         usage: None,
     });
