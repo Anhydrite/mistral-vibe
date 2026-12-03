@@ -166,6 +166,14 @@ class OpenAIAdapter(APIAdapter):
             msg,
             provider,
         )
+        if not replay_thinking:
+            # OpenAI-compatible APIs (DeepSeek included) do not need earlier
+            # reasoning back. Replaying it re-sends every think on every turn,
+            # which inflates the prompt and makes the model deliberate again
+            # over what it already decided. Only Anthropic models read it, and
+            # only as the signed blocks added below.
+            msg_dict.pop("reasoning_content", None)
+            msg_dict.pop(provider.reasoning_field_name, None)
         # Anthropic models accept earlier thinking back only as signed blocks.
         if (
             replay_thinking
