@@ -111,11 +111,13 @@ pub(super) fn apply_command(app: &mut App, client: &Arc<Client>, command: Comman
         }
         CommandEvent::Compacted { state, status_id } => {
             crate::commands::compact::apply_manual_compacted(app, *state, &status_id);
+            crate::commands::submission::flush_queued_commands(app, client);
         }
         CommandEvent::CompactError { status_id, error } => {
             // Failed compactions never see session/compacted either.
             crate::commands::compact::settle_compact(app);
             local::settle_compact_status(&mut app.view.transcript, &status_id, Some(&error));
+            crate::commands::submission::flush_queued_commands(app, client);
         }
         CommandEvent::Btw(event) => crate::btw::apply(app, *event),
         CommandEvent::RetryStarted => {}

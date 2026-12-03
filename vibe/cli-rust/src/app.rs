@@ -955,6 +955,11 @@ pub struct App {
     /// Slash commands submitted while the session is still starting, replayed
     /// once `apply_ready` settles.
     pub pending_commands: Vec<String>,
+    /// Slash commands that change the session (`/model`, `/config`, `/compact`)
+    /// asked for during a turn or a compaction, run once it ends.
+    pub queued_commands: Vec<String>,
+    /// The config-load channel, so a queued command replays outside the key loop.
+    pub config_tx: Option<tokio::sync::mpsc::Sender<crate::config::Loaded>>,
     /// Ctrl+Z requested suspend; the event loop performs the SIGTSTP cycle.
     pub suspend_requested: bool,
     /// Ctrl+G requested the external editor; the event loop hands it the terminal.

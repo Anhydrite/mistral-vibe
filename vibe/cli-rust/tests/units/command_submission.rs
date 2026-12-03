@@ -291,3 +291,41 @@ async fn escape_on_a_running_shell_command_interrupts_that_command_only() {
     assert_eq!(frames[0]["params"]["action"], "interrupt");
     assert_eq!(frames[0]["params"]["operationId"], operation_id.as_str());
 }
+
+#[tokio::test]
+async fn model_and_config_wait_for_the_running_turn_instead_of_being_refused() {
+    for command in ["/model", "/config"] {
+        let mut harness = Wired::generating();
+        harness.app.config_tx = Some(harness.config_tx.clone());
+
+        assert!(!harness.submit(command));
+        assert_eq!(harness.app.queued_commands, [command.to_owned()]);
+        assert!(
+            !harness.app.model_picker.open,
+            "{command} ran while the turn ran"
+        );
+        assert!(
+            matches!(harness.app.session.status, Status::Generating { .. }),
+            "{command} disturbed the turn"
+        );
+
+        harness.app.set_status(Status::Ready);
+        submission::flush_queued_commands(&mut harness.app, &harness.client);
+
+        assert!(
+            harness.app.queued_commands.is_empty(),
+            "{command} stayed queued"
+        );
+        assert_eq!(harness.app.model_picker.open, command == "/model");
+    }
+}
+
+#[tokio::test]
+async fn compact_waits_for_the_running_turn_instead_of_refusing() {
+    let mut harness = Wired::generating();
+    harness.app.config_tx = Some(harness.config_tx.clone());
+
+    assert!(!harness.submit("/compact"));
+    assert_eq!(harness.app.queued_commands, ["/compact".to_owned()]);
+    assert!(!harness.app.compacting, "compaction started under the turn");
+}

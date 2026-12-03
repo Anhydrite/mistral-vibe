@@ -154,6 +154,17 @@ pub fn submit(
             if !is_side_channel(command) && reject_while_shell_runs(app, &value) {
                 return false;
             }
+            if is_queueable(command) && waits_for_idle(app) {
+                clear_and_remember(app, &value);
+                app.queued_commands.push(value);
+                crate::ui::notice::show(
+                    app,
+                    Severity::Information,
+                    "Queued — it runs when the current turn ends.",
+                    NOTICE_TIMEOUT_SECS,
+                );
+                return false;
+            }
             if let Some(hint) = command_hint(app, command) {
                 reject_input(
                     app,
@@ -218,6 +229,47 @@ pub fn submit(
                 message_queue::enqueue_prompt(app, client, Prompt::marked(text, chips));
                 message_queue::resume(app, client);
             }
+        }
+    }
+    false
+}
+
+/// Commands that change the session and can wait for the turn or compaction
+/// in progress instead of being refused.
+fn is_queueable(command: &str) -> bool {
+    matches!(command, "/model" | "/config" | "/compact")
+}
+
+/// Whether a turn, a compaction or an install holds the session these commands
+/// change.
+fn waits_for_idle(app: &App) -> bool {
+    matches!(app.session.status, Status::Generating { .. })
+        || app.compacting
+        || app.agents.installing
+}
+
+/// Run the session-changing commands queued during a turn or a compaction,
+/// once nothing holds the session anymore. Returns true when one asked to exit.
+pub fn flush_queued_commands(app: &mut App, client: &Arc<Client>) -> bool {
+    if app.queued_commands.is_empty()
+        || matches!(app.session.status, Status::Starting | Status::Failed)
+        || matches!(app.session.status, Status::Generating { .. })
+        || app.compacting
+        || app.agents.installing
+        || shell_in_flight(app)
+    {
+        return false;
+    }
+    let Some(config_tx) = app.config_tx.clone() else {
+        return false;
+    };
+    let queued = std::mem::take(&mut app.queued_commands);
+    for value in queued {
+        let Some(command) = parse(&value) else {
+            continue;
+        };
+        if dispatch::run_command(app, client, &config_tx, command, &value) {
+            return true;
         }
     }
     false

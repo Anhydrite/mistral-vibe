@@ -519,6 +519,7 @@ async fn run(
     app.credential_client = Some(client.clone());
     let channels = vibe_rs::channels::connect(&mut app);
     let config_tx = channels.config_tx.clone();
+    app.config_tx = Some(config_tx.clone());
 
     let sources = channels.sources(notifications, ready_rx);
     let mut run = event_loop::EventLoop {

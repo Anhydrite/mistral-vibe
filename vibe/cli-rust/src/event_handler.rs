@@ -886,6 +886,7 @@ pub fn apply_notification(app: &mut App, client: &Arc<Client>, event: &Notificat
             } else if !crate::goal::quiet_turn_end(app) {
                 app.terminal_notifier.notify(context, crate::clock::now());
             }
+            crate::commands::submission::flush_queued_commands(app, client);
         }
         notification::TURN_QUEUE_UPDATED => {
             if let Some(queue) = event.params.get("queue") {
@@ -916,6 +917,7 @@ pub fn apply_notification(app: &mut App, client: &Arc<Client>, event: &Notificat
         }
         notification::SESSION_COMPACTED => {
             compact::apply_compacted_notification(app, &event.params);
+            crate::commands::submission::flush_queued_commands(app, client);
         }
         // A child session update upserts the child, announces the ready
         // transition, and coalesce the viewed child's transcript refresh.
