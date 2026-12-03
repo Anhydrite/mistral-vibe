@@ -711,6 +711,8 @@ mod toggle_scroll;
 mod tool_group_duration;
 #[path = "units/tool_group_membership.rs"]
 mod tool_group_membership;
+#[path = "units/tool_group_parallel.rs"]
+mod tool_group_parallel;
 #[path = "units/transcript_diff.rs"]
 mod transcript_diff;
 #[path = "units/transcript_images.rs"]

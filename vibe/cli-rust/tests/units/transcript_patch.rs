@@ -274,6 +274,7 @@ fn group_of(kinds: Vec<(&'static str, usize)>, reasoning: bool) -> Group<'static
         thinking: false,
         hooks: 0,
         elapsed_ms: None,
+        parallel: false,
     }
 }
 

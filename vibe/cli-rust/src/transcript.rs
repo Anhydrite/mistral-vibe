@@ -134,6 +134,8 @@ struct GroupSpan<'a> {
     /// From the first visible member's creation to the last one's update, once every call has a result,
     /// a resumed call cut short included.
     elapsed_ms: Option<u64>,
+    /// Two settled calls of the group ran over the same span.
+    parallel: bool,
 }
 
 impl Transcript {
@@ -656,6 +658,7 @@ impl Transcript {
             elapsed_ms: span
                 .elapsed_ms
                 .filter(|&ms| first && finalized && ms >= 1_000),
+            parallel: first && finalized && span.parallel,
         })
     }
 
@@ -715,6 +718,7 @@ impl Transcript {
             elapsed_ms: (!running)
                 .then(|| grouping::span_ms(visible.iter().map(|(_, entry)| *entry)))
                 .flatten(),
+            parallel: !running && grouping::overlaps(visible.iter().map(|(_, entry)| *entry)),
             visible,
         }
     }

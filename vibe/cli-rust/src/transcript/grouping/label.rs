@@ -3,18 +3,25 @@
 use super::Group;
 
 pub(super) fn of(group: &Group<'_>) -> String {
-    let mut labels = segments(&group.running, true);
-    labels.extend(segments(&group.kinds, false));
+    let mut tools = segments(&group.running, true);
+    tools.extend(segments(&group.kinds, false));
+    let mut label = tools.join(", ");
+    if group.parallel && !tools.is_empty() {
+        label.push_str(" in parallel");
+    }
     if group.reasoning {
-        labels.push(reasoning_segment(group.thinking, group.reasoning_lines));
+        let reasoning = reasoning_segment(group.thinking, group.reasoning_lines);
+        label = match label.is_empty() {
+            true => reasoning,
+            false => format!("{label}, {reasoning}"),
+        };
     }
     // Model-call hooks can line up with no tool between them.
-    if labels.is_empty() && group.hooks > 0 {
+    if label.is_empty() && group.hooks > 0 {
         let noun = if group.hooks == 1 { "hook" } else { "hooks" };
         let verb = if group.finalized { "ran" } else { "running" };
-        labels.push(format!("{verb} {} {noun}", group.hooks));
+        label = format!("{verb} {} {noun}", group.hooks);
     }
-    let mut label = labels.join(", ");
     if let Some(first) = label.get_mut(0..1) {
         first.make_ascii_uppercase();
     }

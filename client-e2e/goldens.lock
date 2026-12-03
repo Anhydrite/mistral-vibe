@@ -389,6 +389,8 @@ conversation/tool_group_oversized_result c774d4977819
 
 conversation/tool_group_packing 35653aa5ab84
 
+conversation/tool_group_parallel 4b5954abdc86
+
 conversation/tool_group_resume_settled f017ea2887ed
 
 conversation/tool_group_thought_wrap 5816c49ca384

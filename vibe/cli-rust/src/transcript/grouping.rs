@@ -30,6 +30,8 @@ pub struct Group<'a> {
     pub thinking: bool,
     /// Hook lines in the group: the header counts them when it has nothing else.
     pub hooks: usize,
+    /// Two calls of the group ran over the same span, so the header says so.
+    pub parallel: bool,
     /// How long the settled group took; `None` while a call has no result, off its first entry, under a second,
     /// or without a real end (no timestamps, or history rebuilt with each entry stamped once).
     pub elapsed_ms: Option<u64>,
@@ -148,6 +150,22 @@ pub(super) fn span_ms<'a>(members: impl Iterator<Item = &'a StoredEntry>) -> Opt
         (start, end, updated) = (start.min(created), end.max(last), updated || last > created);
     }
     updated.then(|| end.saturating_sub(start))
+}
+
+/// Whether two settled calls of the group ran over the same span. History
+/// rebuilt from stored messages stamps every entry once, so a pair with no real
+/// end never counts as overlapping.
+pub(super) fn overlaps<'a>(members: impl Iterator<Item = &'a StoredEntry>) -> bool {
+    let mut spans: Vec<(u64, u64)> = members
+        .filter(|stored| matches!(stored.typed, HistoryEntry::Effect(_)))
+        .filter_map(|stored| {
+            let created = stored.raw["createdAt"].as_u64()?;
+            let last = stored.raw["updatedAt"].as_u64()?;
+            (last > created).then_some((created, last))
+        })
+        .collect();
+    spans.sort_unstable();
+    spans.windows(2).any(|pair| pair[1].0 < pair[0].1)
 }
 
 /// The kind a group counts a call under: unknown or missing kinds share `tool`.
