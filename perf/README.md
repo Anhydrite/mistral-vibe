@@ -1,0 +1,164 @@
+# FHE benchmark iteration harness
+
+`perf/fhe_bench.py` is a small, dependency-free loop for benchmarking this Vibe
+fork against **maki** on a 12-task subset of
+[FrontierHarness Eval `v1.1`](https://frontierharness.org/leaderboard/v1.1/).
+Both agents run through Harbor + Docker on
+`opencode-go/deepseek-v4.1-flash` with `thinking=low`, so the harness is the only
+variable.
+
+The vendored [`adapters/command_agent.py`](adapters/command_agent.py) is the
+FrontierHarness command agent; the install/run recipes match the reference
+config in `/tmp/fhe/make_config.py` (the only deliberate change is
+`VIBE_HOME="$LOGS/vibe-home"`, so Vibe's config and state land in the job
+artifacts).
+
+## Requirements
+
+- Docker, and Harbor on `PATH` or at `~/.local/bin/harbor`
+  (`uv tool install "harbor[runta]"`).
+- `uv` for `build` and for the in-container Vibe install.
+- `OPENCODE_API_KEY`. It is read from the environment first, then from
+  `~/.local/share/opencode/auth.json` (`opencode-go.key`). The key is passed to
+  Harbor only through the child process environment and is never printed.
+- A wheel in `dist/` (`python3 perf/fhe_bench.py build`).
+
+## Commands
+
+```bash
+# Build a wheel from the current tree and print its path.
+python3 perf/fhe_bench.py build
+
+# Run both agents on the default 12-task subset.
+python3 perf/fhe_bench.py run --agent both --attempts 1 --concurrent 4 \
+  --jobs-dir /tmp/harbor-jobs
+
+# Run one agent, one task, three attempts.
+python3 perf/fhe_bench.py run --agent vibe \
+  --tasks terminal-bench/fix-git --attempts 3 --concurrent 3
+
+# Validate the whole setup (fix-git only, both agents).
+python3 perf/fhe_bench.py smoke
+
+# Aggregate a job and gate Vibe against a saved maki baseline.
+python3 perf/fhe_bench.py report \
+  --jobs-dir /tmp/harbor-jobs/fhe-both-low \
+  --baseline perf/baselines/maki-low/fhe-report.json
+```
+
+`run --dry-run` writes and prints the generated Harbor config without starting
+trials. `--jobs-dir` defaults to `/tmp/harbor-jobs`, matching the
+`/tmp/harbor-*` convention.
+
+### Baseline workflow
+
+1. Run maki alone; report it into a stable directory:
+
+   ```bash
+   python3 perf/fhe_bench.py run --agent maki --job-name fhe-maki-low
+   python3 perf/fhe_bench.py report \
+     --jobs-dir /tmp/harbor-jobs/fhe-maki-low \
+     --output-dir perf/baselines/maki-low
+   ```
+
+2. Iterate on Vibe with a single command per pass, reusing that baseline:
+
+   ```bash
+   python3 perf/fhe_bench.py run --agent vibe
+   python3 perf/fhe_bench.py report \
+     --jobs-dir /tmp/harbor-jobs/fhe-vibe-low \
+     --baseline perf/baselines/maki-low/fhe-report.json
+   ```
+
+## The comparison metric
+
+**Timing.** For every trial, `agent_execution_seconds` is the wall-clock span
+`result.json → agent_execution.started_at … finished_at` (Harbor's agent phase
+only; image build, agent setup and verifier excluded — all agent-independent).
+
+- Per task: the **median** of that task's attempts.
+- Per agent: the **median of the per-task medians** (each task weighs equally,
+  so one slow task cannot dominate and a missing task cannot silently change
+  the weighting).
+- Gate: **Vibe's median must be at most 75 % of the baseline's maki median**, i.e.
+  at least 25 % faster. `report` exits non-zero otherwise.
+
+**Pass rate must not regress.** Trial pass = verifier reward ≥ 1.0. Pass rate is
+passed trials / scored trials (exceptions and timeouts count as failed). The gate
+also requires Vibe's aggregate pass rate to be **≥** the baseline maki pass rate.
+
+`report` writes `fhe-report.json` and `fhe-report.md` into the job directory (or
+`--output-dir`). The JSON is both the human-readable record and the input to a
+later `--baseline`. It contains per-trial timings, tokens and turns plus per-task
+and aggregate summaries.
+
+**Tokens and turns** are parsed from the last JSON object in
+`agent/stdout.log`. Both output schemas are supported: `num_turns`/`steps` for
+turns, `usage.{input,output}_tokens`, and
+`usage.cached_input_tokens` or `usage.cache_read_input_tokens` for cache reads.
+They are informational — the gate uses time and pass rate only.
+
+Exit codes: `0` success / gate passed, `1` gate failed, `2` setup or input
+error (with an actionable message).
+
+## Notes
+
+- Timing is comparable only under the same machine load. Record
+  `--concurrent` and avoid running another heavy job alongside a timed run;
+  `n_concurrent_trials` is written into the report's job config.
+- The 12-task subset is: cancel-async-tasks, chess-best-move, code-from-image,
+  filter-js-from-html, fix-git, gcode-to-text, large-scale-text-editing,
+  log-summary-date-ranges, openssl-selfsigned-cert, regex-log,
+  sqlite-db-truncate, vulnerable-secret.
+
+## Baseline results (n=3, opencode-go/deepseek-v4.1-flash, thinking=low)
+
+Paired run over the 12-task subset, both agents on the same machine load:
+
+| agent | median (s) | pass rate |
+|---|---|---|
+| maki | 142 | 75.0 % |
+| Vibe | 160 | 72.2 % |
+
+Full per-task tables: [`baselines/vibe-n3/`](baselines/vibe-n3/fhe-report.md) and
+[`baselines/maki-low/`](baselines/maki-low/fhe-report.md). Regenerate either with
+`run` then `report --output-dir perf/baselines/<name>`.
+
+**The 25 % gate is not met yet.** Vibe is ~8 % slower and 2.8 points behind on
+pass rate.
+
+## Findings and roadmap
+
+What the paired runs showed:
+
+- **Output tokens dominate wall clock.** Throughput is ~90–100 tok/s, so
+  `agent_execution` ≈ output-token count. 70–85 % of output tokens are reasoning
+  even at `thinking=low` (e.g. chess 18k/24k, gcode 35k/46k).
+- **Prompt/input work does not move the needle.** Evicting old tool results
+  (−40 % input), 8k/2k output caps, and three "be terse / small steps" system
+  prompt variants were neutral or slower (caps trigger retries).
+- **The OpenCode gateway ignores reasoning knobs.** `reasoning_effort` =
+  `minimal|none|off` and `thinking.budget_tokens` do not reduce reasoning on real
+  prompts (verified against the SSE endpoint directly).
+- **Variance is large** (same config: 63 s / 142 s / 151 s on one task). Always
+  use n≥3 and compare medians; a single run proves nothing.
+- **Startup is ~4 s** for Vibe (Python imports) vs ~1 s for maki, but that is
+  inside `agent_execution` only once per trial.
+
+Levers still untried, in expected-value order:
+
+1. **`view_image` tool.** maki exposes image viewing; Vibe does not, and
+   `chess-best-move` / `code-from-image` are exactly the image tasks (maki 100 %
+   on chess vs Vibe 67 %). This is a correctness gap before it is a speed gap.
+2. **Short continuation instead of a hard `max_tokens`.** Cap usable output per
+   turn and continue, so the model stops over-deliberating rather than failing
+   and retrying.
+3. **Deferred/failed-tool recovery.** Return partial output on timeout (maki does)
+   instead of forcing a re-run.
+4. **Head+tail truncation with a sentinel** for oversized tool output (existing
+   policy is head-only after the 2k visible cap).
+
+Not pursued: replaying `reasoning_content` for OpenAI-compatible models. The
+patch is on this branch (`_openai_chat.py` + `tests/core/llm/test_openai_reasoning_replay.py`)
+but the measured effect was mixed (input −40 %, output sometimes up), so it stays
+experimental and is not part of the gate.
