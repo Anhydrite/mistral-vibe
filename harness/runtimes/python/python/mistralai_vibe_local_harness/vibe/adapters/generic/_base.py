@@ -62,6 +62,9 @@ def build_chat_payload(
     apply_reasoning_effort(payload, thinking)
     if tools:
         payload["tools"] = [tool.model_dump(exclude_none=True) for tool in tools]
+        # Every OpenAI-compatible API accepts the flag; without it some gateways
+        # run the calls of one turn one after the other.
+        payload["parallel_tool_calls"] = True
     if tool_choice:
         payload["tool_choice"] = (
             tool_choice if isinstance(tool_choice, str) else tool_choice.model_dump()

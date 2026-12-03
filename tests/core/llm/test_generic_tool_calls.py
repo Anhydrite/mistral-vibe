@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from mistralai_vibe_local_harness.vibe.adapters.generic._base import build_chat_payload
+from mistralai_vibe_local_harness.vibe.adapters.generic._model import (
+    AvailableFunction,
+    AvailableTool,
+)
 from mistralai_vibe_local_harness.vibe.adapters.generic._openai_chat import (
     OpenAIAdapter,
 )
@@ -54,3 +59,27 @@ def test_a_persisted_tool_call_with_a_null_type_is_a_function_call() -> None:
     })
 
     assert call.type == "function"
+
+
+def _payload(tools: list[AvailableTool] | None) -> dict[str, Any]:
+    return build_chat_payload(
+        model_name="mock-model",
+        messages=[],
+        temperature=0.0,
+        tools=tools,
+        max_tokens=None,
+        tool_choice=None,
+        thinking=None,
+    )
+
+
+def test_a_request_offering_tools_asks_for_parallel_calls() -> None:
+    tool = AvailableTool(
+        function=AvailableFunction(name="bash", description="", parameters={})
+    )
+
+    assert _payload([tool])["parallel_tool_calls"] is True
+
+
+def test_a_request_without_tools_omits_the_parallel_flag() -> None:
+    assert "parallel_tool_calls" not in _payload(None)
