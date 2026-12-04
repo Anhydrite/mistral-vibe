@@ -113,19 +113,26 @@ error (with an actionable message).
 
 ## Baseline results (n=3, opencode-go/deepseek-v4.1-flash, thinking=low)
 
+The pin is `MAKI_VERSION` in `fhe_bench.py`, currently **0.7.2**. Every report
+records the version each agent ran, so a run against 0.5.5 can never be compared
+with one against 0.7.2 by accident.
+
 Paired run over the 12-task subset, both agents on the same machine load:
 
-| agent | median (s) | pass rate |
-|---|---|---|
-| maki | 142 | 75.0 % |
-| Vibe | 160 | 72.2 % |
+| agent | median (s) | pass rate | source |
+|---|---|---|---|
+| maki 0.7.2 | 76 | 86.1 % | [`baselines/pair6/`](baselines/pair6/fhe-report.md) |
+| Vibe 3.2.0 | 132 | 72.2 % | [`baselines/pair6/`](baselines/pair6/fhe-report.md) |
+| maki 0.5.5 | 142 | 75.0 % | [`baselines/maki-low/`](baselines/maki-low/fhe-report.md) |
+| Vibe 3.2.0 (old) | 160 | 72.2 % | [`baselines/vibe-n3/`](baselines/vibe-n3/fhe-report.md) |
 
-Full per-task tables: [`baselines/vibe-n3/`](baselines/vibe-n3/fhe-report.md) and
-[`baselines/maki-low/`](baselines/maki-low/fhe-report.md). Regenerate either with
-`run` then `report --output-dir perf/baselines/<name>`.
+Regenerate either with `run` then `report --output-dir perf/baselines/<name>`.
 
-**The 25 % gate is not met yet.** Vibe is ~8 % slower and 2.8 points behind on
-pass rate.
+**maki 0.7.2 is not a small upgrade.** Between 0.5.5 and 0.7.2 maki's median fell
+181 s → 76 s while its pass rate rose 83.3 % → 86.1 %. The pinned 0.5.5 numbers
+that earlier iterations were gated against are void: the fork is now ~73 % slower
+than the real opponent and 14 points behind on pass rate. Any target derived from
+the 0.5.5 baseline understates what is required.
 
 ## Findings and roadmap
 
@@ -172,7 +179,7 @@ and a pass-rate panel below. Partial or aborted runs are marked `partial`.
 
 ```bash
 python3 perf/plot_runs.py \
-  --run "maki 0.5.5=/tmp/harbor-n3/fhe-n3-v1@maki" \
+  --run "maki 0.7.2=/tmp/harbor-pair6/fhe-pair6@maki" \
   --run "vibe v3.2.0-fork.5=/tmp/harbor-n3/fhe-n3-v1@vibe" \
   --run "vibe +image fix=/tmp/harbor-fix1/fhe-vibe-fix1@vibe" \
   --run "vibe +image+prompt=/tmp/harbor-final2/fhe-vibe-final2@vibe" \

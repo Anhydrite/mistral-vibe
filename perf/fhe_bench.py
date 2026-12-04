@@ -56,7 +56,7 @@ DEFAULT_TASKS = [
 ]
 SMOKE_TASKS = ["terminal-bench/fix-git"]
 
-MAKI_VERSION = "0.5.5"
+MAKI_VERSION = "0.7.2"
 MAKI_INSTALL = [
     "command -v curl >/dev/null || { apt-get update && apt-get install -y curl ca-certificates; }",
     "curl --retry 5 -fsSL -o /tmp/maki.tgz "
@@ -349,6 +349,7 @@ class Trial:
     cached_tokens: int | None
     turns: int | None
     model_calls: int | None = None
+    version: str | None = None
     exception: str | None = None
     path: Path | None = None
 
@@ -449,6 +450,12 @@ def _metrics_from_agent(payload: dict) -> dict[str, int | None]:
     }
 
 
+def _agent_version(config: dict) -> str | None:
+    """The pinned version the trial ran: the Vibe wheel or ``MAKI_VERSION``."""
+    version = (config.get("agent") or {}).get("kwargs", {}).get("version")
+    return version if isinstance(version, str) and version else None
+
+
 def _agent_name(result: dict, config: dict) -> str:
     kwargs = (config.get("agent") or {}).get("kwargs") or {}
     harness = kwargs.get("harness")
@@ -484,6 +491,7 @@ def _load_trial(trial_dir: Path) -> Trial | None:
     exception = (result.get("exception_info") or {}).get("exception_type")
     return Trial(
         agent=agent,
+        version=_agent_version(config),
         task=task.split("/", 1)[-1],
         passed=_passed(result),
         execution_seconds=_execution_seconds(result),
@@ -523,9 +531,11 @@ def _agent_summary(tasks: dict[str, TaskStats]) -> dict[str, object]:
     task_medians = [
         s.median_seconds for s in tasks.values() if s.median_seconds is not None
     ]
+    versions = [t.version for t in all_trials if t.version]
     return {
         "n_trials": len(all_trials),
         "n_tasks": len(tasks),
+        "version": statistics.mode(versions) if versions else None,
         "pass_rate": sum(t.passed for t in all_trials) / len(all_trials),
         "median_agent_execution_sec": (
             statistics.median(task_medians) if task_medians else None
@@ -567,12 +577,19 @@ def _fmt(value: object, digits: int = 0, suffix: str = "") -> str:
 
 
 def _render_leaderboard(
-    grouped: dict[str, dict[str, TaskStats]], agents: list[str]
+    grouped: dict[str, dict[str, TaskStats]],
+    agents: list[str],
+    versions: dict[str, str] | None = None,
 ) -> str:
     """Render a stable per-task matrix regardless of agent ordering."""
     tasks = sorted({task for agent in grouped.values() for task in agent})
+    labels = {
+        a: f"{a} {versions[a]}" if versions and a in versions else a for a in agents
+    }
     rows = [
-        "| task | " + " | ".join(f"{a} med s | {a} pass" for a in agents) + " |",
+        "| task | "
+        + " | ".join(f"{labels[a]} med s | {labels[a]} pass" for a in agents)
+        + " |",
         "|---|" + "---|" * (len(agents) * 2),
     ]
     for task in tasks:
@@ -654,6 +671,11 @@ def produce_report(
     ordered_agents = [a for a in ("vibe", "maki") if a in grouped]
     ordered_agents += sorted(set(grouped) - set(ordered_agents))
     summary = {agent: _agent_summary(grouped[agent]) for agent in ordered_agents}
+    versions = {
+        agent: version
+        for agent, data in summary.items()
+        if isinstance((version := data.get("version")), str)
+    }
 
     comparison = None
     baseline = None
@@ -685,6 +707,7 @@ def produce_report(
                 "cached_tokens": t.cached_tokens,
                 "turns": t.turns,
                 "model_calls": t.model_calls,
+                "version": t.version,
                 "exception": t.exception,
                 "path": str(t.path),
             }
@@ -697,7 +720,7 @@ def produce_report(
     md_path = out_dir / "fhe-report.md"
     json_path.write_text(json.dumps(payload, indent=2) + "\n")
 
-    table = _render_leaderboard(grouped, ordered_agents)
+    table = _render_leaderboard(grouped, ordered_agents, versions)
     md = [f"# FHE benchmark report — {jobs_dir}", "", table, ""]
     if comparison:
         md.extend([

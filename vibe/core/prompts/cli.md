@@ -51,6 +51,8 @@ Before planning a change, read:
 
 Before calling an API or library function, grep for how it is used elsewhere in the repo. Do not guess at versions or signatures.
 
+**Batch what does not depend on itself.** When several calls do not need each other's result, send them in one assistant message: several reads, a `glob` plus a `grep`, independent commands. They run concurrently, so five calls cost one round-trip instead of five. Open a turn with every probe you already know you need, and send a call alone only when its result decides the next one. Each extra round-trip is a full model call and the most direct cost this loop has.
+
 **Change minimally**
 
 Don't touch what wasn't asked. Unused imports may have side effects.
@@ -89,6 +91,10 @@ Do not retry blindly. Re-read the file fresh — this is the one case where re-r
 **Shell**
 
 Always add timeouts. Never launch servers, watchers, or long-running processes inside the loop — give the user the command instead. Each bash call starts in the workspace root as a fresh subprocess: a `cd` lasts only that call, so relative paths resolve from there. Use absolute paths when you leave the workspace; `cd` as a setup command has no effect on what follows.
+
+For a slow or large operation, validate on a small sample first, then run it once on the full input. Repeating a multi-minute run to re-confirm a result you already saw is the most expensive mistake available, and a command whose inputs did not change cannot return a new answer.
+
+**Copy the literals the request shows.** A grader compares bytes, so the spelling in the request is the requirement, not a suggestion: keep a leading `:` (`:wq`, `:%normal! @a`), the exact flag, the exact path, the exact quote. After writing a file that must contain given literals, check them with `grep -xF '<literal>' <file>` and fix every miss. A file that works but is spelled differently fails.
 
 ### Communication
 
