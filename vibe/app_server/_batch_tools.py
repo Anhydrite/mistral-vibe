@@ -8,6 +8,7 @@ edits to one file atomically.
 
 from __future__ import annotations
 
+import difflib
 from pathlib import Path
 import re
 from typing import Literal
@@ -119,6 +120,10 @@ class MultiEditResult(BaseModel):
     file: str
     edits_applied: int
     bytes_written: int
+    # The changed lines, so the model does not re-read the file to learn what
+    # landed. Bounded: a large diff would cost more than the re-read it saves.
+    diff: str = ""
+    warnings: list[str] = Field(default_factory=list)
 
 
 def _within(cwd: Path, raw: str) -> Path:
@@ -232,6 +237,31 @@ def run_glob(args: GlobArgs, *, cwd: Path) -> GlobResult:
     return GlobResult(matches=matches, truncated=truncated)
 
 
+_MAX_DIFF_LINES = 40
+
+
+def _diff_excerpt(before: str, after: str, path: str) -> str:
+    """The changed lines of an edit, bounded to ``_MAX_DIFF_LINES``.
+
+    A unified diff is what the model would have read the file back to obtain.
+    Cutting it keeps a no-op or trivial edit from costing as much as the read.
+    """
+    lines = list(
+        difflib.unified_diff(
+            before.splitlines(),
+            after.splitlines(),
+            fromfile=path,
+            tofile=path,
+            n=1,
+            lineterm="",
+        )
+    )
+    if len(lines) > _MAX_DIFF_LINES:
+        omitted = len(lines) - _MAX_DIFF_LINES
+        lines = [*lines[:_MAX_DIFF_LINES], f"[diff truncated: {omitted} more lines]"]
+    return "\n".join(lines)
+
+
 def run_multiedit(args: MultiEditArgs, *, cwd: Path) -> MultiEditResult:
     path = _within(cwd, args.file_path)
     if not path.is_file():
@@ -251,8 +281,16 @@ def run_multiedit(args: MultiEditArgs, *, cwd: Path) -> MultiEditResult:
             edit.old_string, edit.new_string, -1 if edit.replace_all else 1
         )
     path.write_text(updated, encoding="utf-8")
+    warnings: list[str] = []
+    if updated == text:
+        warnings.append(
+            "the edits leave the file unchanged (old_string and new_string are "
+            "identical, or nothing was replaced); do not re-read it"
+        )
     return MultiEditResult(
         file=args.file_path,
         edits_applied=len(args.edits),
         bytes_written=len(updated.encode("utf-8")),
+        diff=_diff_excerpt(text, updated, args.file_path),
+        warnings=warnings,
     )
