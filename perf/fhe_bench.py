@@ -340,6 +340,7 @@ class Trial:
     output_tokens: int | None
     cached_tokens: int | None
     turns: int | None
+    model_calls: int | None = None
     exception: str | None = None
     path: Path | None = None
 
@@ -368,6 +369,7 @@ class TaskStats:
             "output_tokens": _median(t.output_tokens for t in self.trials),
             "cached_tokens": _median(t.cached_tokens for t in self.trials),
             "turns": _median(t.turns for t in self.trials),
+            "model_calls": _median(t.model_calls for t in self.trials),
         }
 
 
@@ -421,6 +423,9 @@ def _int_or_none(value: object) -> int | None:
 
 def _metrics_from_agent(payload: dict) -> dict[str, int | None]:
     usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+    # `steps` is an approximation; `model_calls` is the real number of
+    # sequential model round-trips when the agent exports it.
+    model_calls = _int_or_none(payload.get("model_calls"))
     turns = payload.get("num_turns")
     if turns is None:
         turns = payload.get("steps")
@@ -432,6 +437,7 @@ def _metrics_from_agent(payload: dict) -> dict[str, int | None]:
         "output_tokens": _int_or_none(usage.get("output_tokens")),
         "cached_tokens": _int_or_none(cached),
         "turns": _int_or_none(turns),
+        "model_calls": model_calls,
     }
 
 
@@ -524,6 +530,7 @@ def _agent_summary(tasks: dict[str, TaskStats]) -> dict[str, object]:
             "output_tokens": _median(t.output_tokens for t in all_trials),
             "cached_tokens": _median(t.cached_tokens for t in all_trials),
             "turns": _median(t.turns for t in all_trials),
+            "model_calls": _median(t.model_calls for t in all_trials),
         },
         "tasks": {name: _task_summary(stats) for name, stats in sorted(tasks.items())},
     }
@@ -669,6 +676,7 @@ def produce_report(
                 "output_tokens": t.output_tokens,
                 "cached_tokens": t.cached_tokens,
                 "turns": t.turns,
+                "model_calls": t.model_calls,
                 "exception": t.exception,
                 "path": str(t.path),
             }

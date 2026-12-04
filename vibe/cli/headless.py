@@ -215,7 +215,11 @@ async def _run(args: argparse.Namespace) -> int:  # noqa: PLR0914 - one local pe
         "session_id": session.session_id,
         "usage": usage,
         "cost_usd": getattr(stats, "session_cost", 0.0) if stats else 0.0,
+        # `steps` is an approximation of assistant/user entries; `model_calls`
+        # is the real number of sequential model round-trips, which is what a
+        # benchmark must compare when wall clock is model-bound.
         "steps": getattr(stats, "steps", 0) if stats else 0,
+        "model_calls": getattr(stats, "model_calls", None) if stats else None,
         "duration_sec": elapsed,
         "timings": {
             # Harness startup, then the work: benchmarks compare ``work_sec``
