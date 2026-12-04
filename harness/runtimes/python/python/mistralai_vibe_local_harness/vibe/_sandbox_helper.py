@@ -77,9 +77,14 @@ _MAX_NEIGHBOR_ENTRIES = 2_000
 _MAX_NEIGHBOR_FILES = 8
 _MAX_NEIGHBOR_PARENTS = 3
 _LINE_ENDING = re.compile(r"\r\n|\n|\r")
-MAX_OUTPUT_BYTES = 512 * 1_024
+MAX_OUTPUT_BYTES = 64 * 1_024
 """The most of one output stream a command's result carries whole. Past it,
-the result keeps the stream's first and last ``MAX_OUTPUT_BYTES // 2`` bytes."""
+the result keeps the stream's first and last ``MAX_OUTPUT_BYTES // 2`` bytes.
+
+The cap matches ``read_file``'s ``MAX_READ_BYTES``: a command that prints more
+than a readable file is not something the model can use in one turn, and every
+byte it returns is re-sent on every later turn. A larger stream goes to a file
+the model pages with ``read_file``."""
 OUTPUT_HEAD_BYTES = MAX_OUTPUT_BYTES // 2
 OUTPUT_TAIL_BYTES = MAX_OUTPUT_BYTES - OUTPUT_HEAD_BYTES
 _OUTPUT_DRAIN_SECONDS = 2.0
@@ -2804,8 +2809,9 @@ class _OutputCapture:
         omitted = self._total - len(self._head) - len(self._tail)
         return (
             f"{head}\n\n[... {omitted:,} of {self._total:,} bytes of {self.stream}"
-            " omitted. Narrow the command, or send its output to a file and"
-            f" search that. ...]\n\n{tail}"
+            f" omitted; only {MAX_OUTPUT_BYTES:,} bytes are kept whole. Narrow"
+            " the command, or send its output to a file and read that with"
+            f" read_file offset/limit. ...]\n\n{tail}"
         )
 
 
