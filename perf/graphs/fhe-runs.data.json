@@ -1,197 +1,6 @@
 {
-  "maki_median": 118.941967,
+  "maki_median": 142.869666,
   "runs": [
-    {
-      "label": "maki 0.5.5",
-      "path": "/tmp/harbor-n3/fhe-n3-v1",
-      "harness": "maki",
-      "median_seconds": 144.049846,
-      "pass_rate": 0.75,
-      "passed": 27,
-      "scored": 36,
-      "trials": [
-        {
-          "task": "cancel-async-tasks",
-          "seconds": 73.257713,
-          "passed": true
-        },
-        {
-          "task": "cancel-async-tasks",
-          "seconds": 144.971286,
-          "passed": false
-        },
-        {
-          "task": "cancel-async-tasks",
-          "seconds": 197.474342,
-          "passed": true
-        },
-        {
-          "task": "chess-best-move",
-          "seconds": 457.155637,
-          "passed": true
-        },
-        {
-          "task": "chess-best-move",
-          "seconds": 526.106369,
-          "passed": true
-        },
-        {
-          "task": "chess-best-move",
-          "seconds": 445.383927,
-          "passed": true
-        },
-        {
-          "task": "code-from-image",
-          "seconds": 101.405935,
-          "passed": true
-        },
-        {
-          "task": "code-from-image",
-          "seconds": 423.410073,
-          "passed": true
-        },
-        {
-          "task": "code-from-image",
-          "seconds": 145.352476,
-          "passed": true
-        },
-        {
-          "task": "filter-js-from-html",
-          "seconds": 1800.027262,
-          "passed": false
-        },
-        {
-          "task": "filter-js-from-html",
-          "seconds": 682.926018,
-          "passed": false
-        },
-        {
-          "task": "filter-js-from-html",
-          "seconds": 996.600775,
-          "passed": false
-        },
-        {
-          "task": "fix-git",
-          "seconds": 50.082535,
-          "passed": true
-        },
-        {
-          "task": "fix-git",
-          "seconds": 31.768,
-          "passed": true
-        },
-        {
-          "task": "fix-git",
-          "seconds": 30.130844,
-          "passed": true
-        },
-        {
-          "task": "gcode-to-text",
-          "seconds": 900.001233,
-          "passed": false
-        },
-        {
-          "task": "gcode-to-text",
-          "seconds": 900.001085,
-          "passed": false
-        },
-        {
-          "task": "gcode-to-text",
-          "seconds": 847.576718,
-          "passed": false
-        },
-        {
-          "task": "large-scale-text-editing",
-          "seconds": 275.946908,
-          "passed": false
-        },
-        {
-          "task": "large-scale-text-editing",
-          "seconds": 1028.280566,
-          "passed": false
-        },
-        {
-          "task": "large-scale-text-editing",
-          "seconds": 122.143309,
-          "passed": true
-        },
-        {
-          "task": "log-summary-date-ranges",
-          "seconds": 36.028122,
-          "passed": true
-        },
-        {
-          "task": "log-summary-date-ranges",
-          "seconds": 26.030435,
-          "passed": true
-        },
-        {
-          "task": "log-summary-date-ranges",
-          "seconds": 20.682389,
-          "passed": true
-        },
-        {
-          "task": "openssl-selfsigned-cert",
-          "seconds": 28.195715,
-          "passed": true
-        },
-        {
-          "task": "openssl-selfsigned-cert",
-          "seconds": 26.717377,
-          "passed": true
-        },
-        {
-          "task": "openssl-selfsigned-cert",
-          "seconds": 47.866941,
-          "passed": true
-        },
-        {
-          "task": "regex-log",
-          "seconds": 139.715353,
-          "passed": true
-        },
-        {
-          "task": "regex-log",
-          "seconds": 144.123419,
-          "passed": true
-        },
-        {
-          "task": "regex-log",
-          "seconds": 143.128406,
-          "passed": true
-        },
-        {
-          "task": "sqlite-db-truncate",
-          "seconds": 92.485595,
-          "passed": true
-        },
-        {
-          "task": "sqlite-db-truncate",
-          "seconds": 84.210592,
-          "passed": true
-        },
-        {
-          "task": "sqlite-db-truncate",
-          "seconds": 85.878395,
-          "passed": true
-        },
-        {
-          "task": "vulnerable-secret",
-          "seconds": 24.091744,
-          "passed": true
-        },
-        {
-          "task": "vulnerable-secret",
-          "seconds": 34.020245,
-          "passed": true
-        },
-        {
-          "task": "vulnerable-secret",
-          "seconds": 28.1314,
-          "passed": true
-        }
-      ]
-    },
     {
       "label": "vibe baseline",
       "path": "/tmp/harbor-n3/fhe-n3-v1",
@@ -379,6 +188,197 @@
         {
           "task": "vulnerable-secret",
           "seconds": 41.474327,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "maki 0.5.5",
+      "path": "/tmp/harbor-n3/fhe-n3-v1",
+      "harness": "maki",
+      "median_seconds": 144.049846,
+      "pass_rate": 0.75,
+      "passed": 27,
+      "scored": 36,
+      "trials": [
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 73.257713,
+          "passed": true
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 144.971286,
+          "passed": false
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 197.474342,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 457.155637,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 526.106369,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 445.383927,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 101.405935,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 423.410073,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 145.352476,
+          "passed": true
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 1800.027262,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 682.926018,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 996.600775,
+          "passed": false
+        },
+        {
+          "task": "fix-git",
+          "seconds": 50.082535,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 31.768,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 30.130844,
+          "passed": true
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.001233,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.001085,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 847.576718,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 275.946908,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 1028.280566,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 122.143309,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 36.028122,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 26.030435,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 20.682389,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 28.195715,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 26.717377,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 47.866941,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 139.715353,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 144.123419,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 143.128406,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 92.485595,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 84.210592,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 85.878395,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 24.091744,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 34.020245,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 28.1314,
           "passed": true
         }
       ]
@@ -766,7 +766,7 @@
       ]
     },
     {
-      "label": "vibe +literal hook",
+      "label": "+literal hook",
       "path": "/tmp/harbor-pair3/fhe-pair3",
       "harness": "vibe",
       "median_seconds": 145.149464,
@@ -1143,6 +1143,770 @@
         {
           "task": "vulnerable-secret",
           "seconds": 38.689479,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "+idle guard",
+      "path": "/tmp/harbor-pair4/fhe-pair4",
+      "harness": "vibe",
+      "median_seconds": 96.0400665,
+      "pass_rate": 0.7222222222222222,
+      "passed": 26,
+      "scored": 36,
+      "trials": [
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 97.043797,
+          "passed": true
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 578.288843,
+          "passed": false
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 69.179992,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 496.073953,
+          "passed": false
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 213.297531,
+          "passed": false
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 524.638909,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 16.083521,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 17.53277,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 15.69491,
+          "passed": true
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 147.203775,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 95.390702,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 259.059961,
+          "passed": false
+        },
+        {
+          "task": "fix-git",
+          "seconds": 37.445844,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 39.808882,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 36.259977,
+          "passed": true
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.021949,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.004072,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 898.065752,
+          "passed": true
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 1200.001613,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 365.13465,
+          "passed": true
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 1200.062071,
+          "passed": false
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 26.290481,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 19.898447,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 30.580126,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 39.940438,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 26.304213,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 31.063885,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 95.036336,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 93.177661,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 114.176627,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 60.82405,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 210.795593,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 99.361553,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 36.523185,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 35.678017,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 35.38102,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "maki paired 4",
+      "path": "/tmp/harbor-pair4/fhe-pair4",
+      "harness": "maki",
+      "median_seconds": 142.869666,
+      "pass_rate": 0.8055555555555556,
+      "passed": 29,
+      "scored": 36,
+      "trials": [
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 226.260399,
+          "passed": true
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 69.649476,
+          "passed": false
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 149.542543,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 439.443455,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 399.577558,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 234.658493,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 82.073139,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 215.264412,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 239.757062,
+          "passed": true
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 1215.883897,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 330.25552,
+          "passed": true
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 424.62989,
+          "passed": false
+        },
+        {
+          "task": "fix-git",
+          "seconds": 35.908102,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 24.931453,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 18.636626,
+          "passed": true
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.030778,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 810.129976,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 825.020358,
+          "passed": true
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 234.496347,
+          "passed": true
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 565.303907,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 201.79447,
+          "passed": false
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 13.285998,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 23.350563,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 17.328276,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 38.905912,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 26.073148,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 40.541222,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 195.34082,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 127.854636,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 136.196789,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 44.030893,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 70.071837,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 84.441376,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 34.487878,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 29.015988,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 38.861792,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "+repeat guard",
+      "path": "/tmp/harbor-pair5/fhe-pair5",
+      "harness": "vibe",
+      "median_seconds": 145.7236635,
+      "pass_rate": 0.75,
+      "passed": 27,
+      "scored": 36,
+      "trials": [
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 101.383286,
+          "passed": false
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 153.05892,
+          "passed": true
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 149.118542,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 170.301235,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 225.817913,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 211.089722,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 13.510796,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 13.499988,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 19.967089,
+          "passed": true
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 947.318125,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 141.863135,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 594.385934,
+          "passed": false
+        },
+        {
+          "task": "fix-git",
+          "seconds": 34.234735,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 36.673088,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 32.52178,
+          "passed": true
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.001475,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 631.052313,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.004789,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 997.188901,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 618.195269,
+          "passed": true
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 1200.031721,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 20.275028,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 32.891305,
+          "passed": false
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 20.351657,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 27.894895,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 34.039848,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 33.966236,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 115.715324,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 170.073092,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 180.351892,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 184.53986,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 137.845324,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 142.328785,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 49.564394,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 46.048318,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 36.763674,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "maki paired 5",
+      "path": "/tmp/harbor-pair5/fhe-pair5",
+      "harness": "maki",
+      "median_seconds": 180.89302800000002,
+      "pass_rate": 0.8333333333333334,
+      "passed": 30,
+      "scored": 36,
+      "trials": [
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 180.939509,
+          "passed": false
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 236.383025,
+          "passed": true
+        },
+        {
+          "task": "cancel-async-tasks",
+          "seconds": 191.883503,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 364.750358,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 394.455825,
+          "passed": true
+        },
+        {
+          "task": "chess-best-move",
+          "seconds": 900.047071,
+          "passed": false
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 85.558176,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 187.275228,
+          "passed": true
+        },
+        {
+          "task": "code-from-image",
+          "seconds": 276.785993,
+          "passed": true
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 656.444135,
+          "passed": true
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 592.991446,
+          "passed": false
+        },
+        {
+          "task": "filter-js-from-html",
+          "seconds": 754.156836,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 38.662017,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 39.186786,
+          "passed": true
+        },
+        {
+          "task": "fix-git",
+          "seconds": 46.115095,
+          "passed": true
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 870.925299,
+          "passed": true
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.004203,
+          "passed": false
+        },
+        {
+          "task": "gcode-to-text",
+          "seconds": 900.101853,
+          "passed": false
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 439.577594,
+          "passed": true
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 186.366986,
+          "passed": true
+        },
+        {
+          "task": "large-scale-text-editing",
+          "seconds": 117.205195,
+          "passed": false
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 13.878173,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 19.749428,
+          "passed": true
+        },
+        {
+          "task": "log-summary-date-ranges",
+          "seconds": 17.777549,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 39.997212,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 27.394343,
+          "passed": true
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "seconds": 30.349463,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 175.41907,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 118.911005,
+          "passed": true
+        },
+        {
+          "task": "regex-log",
+          "seconds": 193.26956,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 104.616412,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 55.01057,
+          "passed": true
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "seconds": 61.027677,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 23.320521,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 28.668042,
+          "passed": true
+        },
+        {
+          "task": "vulnerable-secret",
+          "seconds": 18.751096,
           "passed": true
         }
       ]
