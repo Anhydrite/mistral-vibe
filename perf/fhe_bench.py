@@ -57,16 +57,24 @@ DEFAULT_TASKS = [
 SMOKE_TASKS = ["terminal-bench/fix-git"]
 
 MAKI_VERSION = "0.7.2"
-MAKI_INSTALL = [
-    "command -v curl >/dev/null || { apt-get update && apt-get install -y curl ca-certificates; }",
-    "curl --retry 5 -fsSL -o /tmp/maki.tgz "
-    "https://github.com/tontinton/maki/releases/download/"
-    f"v{MAKI_VERSION}/maki-v{MAKI_VERSION}-x86_64-unknown-linux-musl.tar.gz",
-    "tar -xzf /tmp/maki.tgz -C /tmp",
-    "install -m 755 /tmp/maki /usr/local/bin/maki",
-    "rm -f /tmp/maki.tgz",
-    "maki --version",
-]
+
+
+def maki_install(version: str = MAKI_VERSION) -> list[str]:
+    """The install script for one maki release. Built per call, not once at
+    import, so a run can pin a release other than ``MAKI_VERSION``.
+    """
+    return [
+        "command -v curl >/dev/null || { apt-get update && apt-get install -y curl ca-certificates; }",
+        "curl --retry 5 -fsSL -o /tmp/maki.tgz "
+        "https://github.com/tontinton/maki/releases/download/"
+        f"v{version}/maki-v{version}-x86_64-unknown-linux-musl.tar.gz",
+        "tar -xzf /tmp/maki.tgz -C /tmp",
+        "install -m 755 /tmp/maki /usr/local/bin/maki",
+        "rm -f /tmp/maki.tgz",
+        "maki --version",
+    ]
+
+
 MAKI_RUN = [
     "maki -p --model opencode-go/deepseek-v4.1-flash --yolo --trust "
     '--output-format json "$(cat "$INSTRUCTION_FILE")"'
@@ -86,7 +94,11 @@ VIBE_INSTALL = [
 # VIBE_HOME lives under the trial's $LOGS directory so its config and state
 # travel with the job artifacts.
 VIBE_RUN = [
-    "export VIBE_HOME=/tmp/vibe-home",
+    # $LOGS is the one directory Harbor collects as trial artifacts, so a trial
+    # that is killed at the agent timeout still leaves its session transcript and
+    # config behind -- otherwise a timeout is an empty stdout.log and no
+    # evidence. VIBE_HOME must be set before the CLI starts.
+    "export VIBE_HOME=$LOGS/vibe-home",
     'mkdir -p "$VIBE_HOME"',
     'printf \'active_model = "deepseek-v4.1-flash"\\n'
     '[[models]]\\nname = "deepseek-v4.1-flash"\\n'
@@ -197,10 +209,19 @@ def split_tasks(values: list[str] | None) -> list[str]:
 
 
 def _agent_config(
-    harness: str, wheel: Path, *, thinking: str, ablate: str = ""
+    harness: str,
+    wheel: Path,
+    *,
+    thinking: str,
+    ablate: str = "",
+    maki_version: str | None = None,
 ) -> dict[str, object]:
-    """Build one Harbor agent entry with the pinned install/run recipes."""
-    version = MAKI_VERSION if harness == "maki" else repo_version()
+    """Build one Harbor agent entry with the pinned install/run recipes.
+
+    ``maki_version`` pins maki to a release other than ``MAKI_VERSION``, so a
+    paired run can measure against the opponent a target names.
+    """
+    version = (maki_version or MAKI_VERSION) if harness == "maki" else repo_version()
     if harness == "vibe":
         install = [line.replace("{wheel}", wheel.name) for line in VIBE_INSTALL]
         kwargs: dict[str, object] = {
@@ -217,7 +238,7 @@ def _agent_config(
         kwargs = {
             "harness": "maki",
             "version": version,
-            "install": MAKI_INSTALL,
+            "install": maki_install(version),
             "run": MAKI_RUN,
             "files": {
                 path: [line.replace("{thinking}", thinking) for line in lines]
@@ -244,6 +265,7 @@ def job_config(
     vibe_thinking: str = "low",
     maki_thinking: str = "low",
     vibe_ablate: str = "",
+    maki_version: str | None = None,
 ) -> dict[str, object]:
     """Assemble a Harbor JobConfig dict."""
     return {
@@ -260,6 +282,7 @@ def job_config(
                 wheel,
                 thinking=vibe_thinking if agent == "vibe" else maki_thinking,
                 ablate=vibe_ablate if agent == "vibe" else "",
+                maki_version=maki_version,
             )
             for agent in agents
         ],
@@ -307,6 +330,7 @@ def execute_job(args: argparse.Namespace, tasks: list[str], job_name: str) -> Pa
         vibe_thinking=args.vibe_thinking,
         maki_thinking=args.maki_thinking,
         vibe_ablate=args.vibe_ablate,
+        maki_version=getattr(args, "maki_version", None),
     )
     config_path.write_text(json.dumps(config, indent=2) + "\n")
     print(f"wrote config: {config_path}")
@@ -824,6 +848,7 @@ def cmd_smoke(args: argparse.Namespace) -> int:
         vibe_thinking=args.vibe_thinking,
         maki_thinking=args.maki_thinking,
         vibe_ablate=args.vibe_ablate,
+        maki_version=args.maki_version,
     )
     job_path = execute_job(run_args, SMOKE_TASKS, job_name)
     print("\nsmoke job finished; parsing results")
@@ -884,6 +909,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="maki's always_thinking setting (default: low)",
     )
     run.add_argument(
+        "--maki-version",
+        default=None,
+        help=f"maki release to pin (default: {MAKI_VERSION})",
+    )
+    run.add_argument(
         "--dry-run",
         action="store_true",
         help="write the config and validate it without starting trials",
@@ -909,6 +939,7 @@ def build_parser() -> argparse.ArgumentParser:
     smoke.add_argument("--wheel", default=None)
     smoke.add_argument("--vibe-thinking", default="low")
     smoke.add_argument("--maki-thinking", default="low")
+    smoke.add_argument("--maki-version", default=None)
     smoke.add_argument("--vibe-ablate", default="")
     smoke.add_argument("--concurrent", type=int, default=2)
     smoke.set_defaults(func=cmd_smoke)
