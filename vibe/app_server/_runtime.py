@@ -11,12 +11,15 @@ def _merge_builtin_hooks(hooks: Any) -> Any:
     bindings ride the session.
     """
     from vibe.app_server._agents_md_hooks import merge_agents_md_hook
+    from vibe.app_server._progress_guard import merge_progress_guard_hook
     from vibe.app_server._spec_literal_hooks import merge_spec_literal_hook
 
     if not ablated("no-agents-hook"):
         hooks = merge_agents_md_hook(hooks)
     if not ablated("no-spec-literals"):
         hooks = merge_spec_literal_hook(hooks)
+    if not ablated("no-progress-guard"):
+        hooks = merge_progress_guard_hook(hooks)
     return hooks
 
 
@@ -1267,17 +1270,20 @@ class HarnessProcess:
         # every session of this process: a Host-global builtin pre_agent hook
         # hands it over.
         self.session_start_contexts = SessionStartContexts()
+        from vibe.app_server._progress_guard import progress_guard_hook_handlers
         from vibe.app_server._spec_literal_hooks import spec_literal_hook_handlers
 
         try:
             builtin_hooks = agents_md_hook_handlers(self.harness_files)
             literal_hooks = spec_literal_hook_handlers()
+            guard_hooks = progress_guard_hook_handlers()
             cast(Any, candidate).configure_hook_handlers(
                 replace(
                     builtin_hooks,
                     post_tool_call={
                         **builtin_hooks.post_tool_call,
                         **literal_hooks.post_tool_call,
+                        **guard_hooks.post_tool_call,
                     },
                     pre_agent_turn={
                         **builtin_hooks.pre_agent_turn,

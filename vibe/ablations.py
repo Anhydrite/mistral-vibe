@@ -23,6 +23,8 @@ The switches the code reads:
     The app server skips the agents hook.
 ``no-spec-literals``
     The app server skips the post-write leading-colon warning.
+``no-progress-guard``
+    The app server skips the post-write stop-re-checking nudge.
 
 Usage: ``VIBE_ABLATE=skills,mcp vibe --agent picovibe``.
 """
