@@ -182,3 +182,8 @@ python3 perf/plot_runs.py \
 It also writes `fhe-runs.data.json` next to the SVG with the same numbers, so a
 graph can be redrawn or audited without Harbor. `@vibe` / `@maki` selects one
 agent from a directory that ran both.
+
+`perf/graphs/fhe-all-runs.svg` is the same picture over the whole history: every
+job under `/tmp/harbor-*`, maki first then Vibe in chronological order, with
+`partial` runs kept. Pass `--title` to name such a view; the canvas widens with
+the number of runs so the per-run summaries stay apart.

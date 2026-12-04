@@ -201,24 +201,36 @@ def dot(cx: float, cy: float, color: str) -> str:
     )
 
 
-def build_svg(runs: list[Run], maki_median: float | None) -> str:
+def build_svg(
+    runs: list[Run],
+    maki_median: float | None,
+    *,
+    title: str | None = None,
+    width: int | None = None,
+) -> str:
     usable = [run for run in runs if run.trials]
     if not usable:
         raise SystemExit("no trials found for any run")
 
-    step = (WIDTH - LEFT - RIGHT) / max(len(usable), 1)
+    # A complete history holds many more runs than the curated gate view, so the
+    # canvas grows with them instead of squeezing the columns.
+    width = width or max(WIDTH, LEFT + RIGHT + 110 * len(usable))
+    step = (width - LEFT - RIGHT) / max(len(usable), 1)
     centers = [LEFT + step * (index + 0.5) for index in range(len(usable))]
     parts: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
-        f'viewBox="0 0 {WIDTH} {HEIGHT}">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{HEIGHT}" '
+        f'viewBox="0 0 {width} {HEIGHT}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
     ]
     parts.append(
         text(
             LEFT,
             42,
-            "Vibe vs maki - FrontierHarness Eval v1.1, 12 tasks, n=3, "
-            "deepseek-v4.1-flash, thinking=low",
+            title
+            or (
+                "Vibe vs maki - FrontierHarness Eval v1.1, 12 tasks, n=3, "
+                "deepseek-v4.1-flash, thinking=low"
+            ),
             size=19,
             weight="bold",
         )
@@ -238,7 +250,7 @@ def build_svg(runs: list[Run], maki_median: float | None) -> str:
     for tick in (10, 30, 60, 120, 300, 600, 1200):
         y = y_position(tick)
         parts.append(
-            f'<line x1="{LEFT}" y1="{y:.1f}" x2="{WIDTH - RIGHT}" y2="{y:.1f}" '
+            f'<line x1="{LEFT}" y1="{y:.1f}" x2="{width - RIGHT}" y2="{y:.1f}" '
             f'stroke="{GRID_COLOR}" stroke-width="0.8"/>'
         )
         parts.append(
@@ -253,17 +265,17 @@ def build_svg(runs: list[Run], maki_median: float | None) -> str:
         ):
             y = y_position(value)
             parts.append(
-                f'<line x1="{LEFT}" y1="{y:.1f}" x2="{WIDTH - RIGHT}" y2="{y:.1f}" '
+                f'<line x1="{LEFT}" y1="{y:.1f}" x2="{width - RIGHT}" y2="{y:.1f}" '
                 f'stroke="{color}" stroke-width="1.4" stroke-dasharray="7 5" '
                 f'stroke-opacity="0.75"/>'
             )
             parts.append(
-                text(WIDTH - RIGHT, y - 6, label, size=12, color=color, anchor="end")
+                text(width - RIGHT, y - 6, label, size=12, color=color, anchor="end")
             )
 
     # pass-rate panel background
     parts.append(
-        f'<line x1="{LEFT}" y1="{BAR_TOP}" x2="{WIDTH - RIGHT}" y2="{BAR_TOP}" '
+        f'<line x1="{LEFT}" y1="{BAR_TOP}" x2="{width - RIGHT}" y2="{BAR_TOP}" '
         f'stroke="{GRID_COLOR}" stroke-width="1"/>'
     )
     parts.append(
@@ -339,7 +351,7 @@ def build_svg(runs: list[Run], maki_median: float | None) -> str:
         (80, "fail", FAIL_COLOR),
         (160, "maki", MAKI_COLOR),
     ):
-        x = WIDTH - RIGHT - 230 + offset
+        x = width - RIGHT - 230 + offset
         parts.append(dot(x, legend_y, color))
         parts.append(text(x + 10, legend_y + 4, label, size=12))
 
@@ -357,6 +369,11 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
+        "--title",
+        default=None,
+        help="heading drawn on the graph (default: the 12-task gate view)",
+    )
+    parser.add_argument(
         "--maki-median",
         type=float,
         default=None,
@@ -373,7 +390,7 @@ def main() -> int:
         maki_runs = [run.median for run in runs if run.harness == "maki" and run.median]
         maki_median = statistics.median(maki_runs) if maki_runs else None
 
-    svg = build_svg(runs, maki_median)
+    svg = build_svg(runs, maki_median, title=args.title)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(svg, encoding="utf-8")
 
