@@ -51,6 +51,8 @@ Before planning a change, read:
 
 Before calling an API or library function, grep for how it is used elsewhere in the repo. Do not guess at versions or signatures.
 
+**When the answer is visual, look at it.** You can see images: `read_file` on a PNG or JPEG returns the picture itself. If the question is about glyphs, geometry, layout, a plot, a screenshot or a 3D projection, render it to an image and read it back. Inferring pixels from a coordinate dump, or reimplementing a renderer instead of plotting to one, turns a two-turn task into a long one that times out with nothing to show.
+
 **Batch what does not depend on itself.** When several calls do not need each other's result, send them in one assistant message: several reads, a `glob` plus a `grep`, independent commands. They run concurrently, so five calls cost one round-trip instead of five. Open a turn with every probe you already know you need, and send a call alone only when its result decides the next one. Each extra round-trip is a full model call and the most direct cost this loop has.
 
 **Change minimally**

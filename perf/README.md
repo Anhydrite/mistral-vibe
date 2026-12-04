@@ -125,9 +125,11 @@ same machine load, so both move with the machine.
 | `pair6` | 132 | 72.2 % | 76 | 86.1 % | first run against 0.7.2 |
 | `pair7` | 151 | 77.8 % | 80 | 72.2 % | +sample/literals/batch in `cli.md` |
 | `pair8` | 109 | 86.1 % | 93 | 88.9 % | same, n=3 confirms it |
+| `pair9` | 110 | 80.6 % | 78 | 86.1 % | +stop-when-passed (1200 s → 309 s on lste) |
 
 Reports: [`baselines/pair6/`](baselines/pair6/fhe-report.md),
-[`pair7/`](baselines/pair7/fhe-report.md), [`pair8/`](baselines/pair8/fhe-report.md).
+[`pair7/`](baselines/pair7/fhe-report.md), [`pair8/`](baselines/pair8/fhe-report.md),
+[`pair9/`](baselines/pair9/fhe-report.md).
 Older, against the previous pin: [`maki-low/`](baselines/maki-low/fhe-report.md)
 (142 s / 75.0 %) and [`vibe-n3/`](baselines/vibe-n3/fhe-report.md) (160 s / 72.2 %).
 
@@ -141,8 +143,15 @@ understates what is required.
 **The gate is still not met.** The best run (`pair8`) has Vibe within 17 % of
 maki's median, short of the 25 % the gate asks, and 2.8 points behind on pass
 rate. Against an opponent this strong, a small lead on one run is not a result:
-the three runs above put maki's median between 76 s and 93 s, so n≥3 here means
+the four runs above put maki's median between 76 s and 93 s, so n≥3 here means
 repeating the pair, not adding trials to one side.
+
+What is settled is that the `cli.md` gap was real and is now closed for three
+rules; `large-scale-text-editing` went 1200 s / 0 % → 309 s / 100 % across
+`pair6` → `pair9`. What is not settled is `gcode-to-text`: maki passes it 3/3 by
+projecting the extrusion toolpaths to an image and reading the glyphs, while Vibe
+times out at 900 s in every trial. That is a capability gap the same way the
+missing efficiency rules were, and the fix belongs in `cli.md` too.
 
 ## Findings and roadmap
 
