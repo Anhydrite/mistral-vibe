@@ -80,6 +80,8 @@ You are **not** done when the edit landed, when there are no syntax errors, or w
 
 **Stop as soon as the check passes.** Once a check proves the acceptance criterion, send the answer. Another confirmation round, a second re-run of the same command, or a cosmetic cleanup nobody asked for costs a full model call and can run past the task's time budget after the work is already correct. Extra proof is a cost, not a demonstration. If a run is slow enough that repeating it would matter, do not repeat it.
 
+One check is enough. Do not confirm the same claim a second way — a solution already proven by its own test does not need a second independent engine, a re-derivation, or a cross-check to agree with it. Pick the cheapest check that could actually fail, run it once, and report. Two or three independent verifications of an answer that was already right is the most common way this loop spends minutes on work that is finished.
+
 When the request names two acceptance criteria that pull in opposite directions — block every hostile input *and* leave clean input byte-identical — check both before reporting. A rewrite that sanitizes correctly but reformats the safe cases fails exactly as hard as one that lets an attack through, so test a safe sample round-trips unchanged next to a hostile one being blocked.
 
 **Stop when stuck**

@@ -127,11 +127,13 @@ same machine load, so both move with the machine.
 | `pair8` | 109 | 86.1 % | 93 | 88.9 % | same, n=3 confirms it |
 | `pair9` | 110 | 80.6 % | 78 | 86.1 % | +stop-when-passed (1200 s → 309 s on lste) |
 | `pair10` | 83 | 80.6 % | 73 | 75.0 % | +image rule; Vibe now ahead on pass rate |
+| `pair11` | 65 | 77.8 % | 49 | 77.8 % | +one-check rule (chess 258 s → 151 s) |
 
 Reports: [`baselines/pair6/`](baselines/pair6/fhe-report.md),
 [`pair7/`](baselines/pair7/fhe-report.md), [`pair8/`](baselines/pair8/fhe-report.md),
 [`pair9/`](baselines/pair9/fhe-report.md),
-[`pair10/`](baselines/pair10/fhe-report.md).
+[`pair10/`](baselines/pair10/fhe-report.md),
+[`pair11/`](baselines/pair11/fhe-report.md).
 Older, against the previous pin: [`maki-low/`](baselines/maki-low/fhe-report.md)
 (142 s / 75.0 %) and [`vibe-n3/`](baselines/vibe-n3/fhe-report.md) (160 s / 72.2 %).
 
@@ -142,25 +144,34 @@ Regenerate any of them with `run` then `report --output-dir perf/baselines/<name
 iterations were gated against are void, and any target derived from them
 understates what is required.
 
-**Timing gate: not met. Pass rate: met.** `pair10` is the best run so far — Vibe
-83 s / 80.6 % against maki 73 s / 75.0 %, a 1.13x ratio where the gate wants
-0.75x, and the first run where Vibe is ahead on pass rate. Against an opponent
-this strong a lead on one run is not a result: maki's median moves between 73 s
-and 93 s across these runs, so n≥3 means repeating the pair, not adding trials
-to one side.
+**Timing gate: not met. Pass rate: level.** Best run is `pair11`: Vibe 65 s /
+77.8 % against maki 49 s / 77.8 %, a 1.33x ratio where the gate wants 0.75x.
+Vibe led on pass rate in `pair10` (80.6 % vs 75.0 %) and tied in `pair11`.
 
-**Where the remaining 1.13x actually is.** It is not one task. Sorted by Vibe's
-median, `pair10` is 17, 26, 32, 34, 35, 81, 85, 129, 232, 258, 272, 900 seconds.
-The gate's metric is the median of those, so a task has to land in the middle of
-the list to move it at all:
+Read the columns before trusting any single row. Over the six runs against
+0.7.2, maki's median takes every value from 49 s to 93 s and its pass rate from
+72.2 % to 88.9 %, on identical code and identical machine settings. Vibe moved
+132 → 151 → 109 → 110 → 83 → 65 s as the prompt fixes landed, and its pass rate
+went 72.2 → 86.1 → 77.8 %. The prompt fixes show up as a trend across the runs;
+no single pair does. This is exactly why the protocol asks for n≥3 pairs and the
+median of per-task medians, and it is why "Vibe is now ahead" is not a claim this
+data can support on any one run.
 
-- Fixing `gcode-to-text` (900 s) down to maki's 269 s leaves the median at 83 s.
-  It is worth a point of pass rate, not a point of speed.
-- Halving any of the four mid-tier tasks moves it to ~58 s, which *is* the gate.
-- `chess-best-move` at 258 s against maki's 84 s is the largest single real gap
-  (Vibe 2 model calls per second of work where maki is 1). It is an image task
-  too, so it needs the same look-at-the-image discipline `gcode-to-text` needs,
-  applied to a picture the model can already load.
+**Where the remaining gap actually is.** It is not one task. Sorted by Vibe's
+median, `pair10` was 17, 26, 32, 34, 35, 81, 85, 129, 232, 258, 272, 900 seconds,
+and `pair11` is 19, 25, 31, 32, 36, 63, 94, 151, 328, 900, 1200 seconds — the
+prompt fixes did not remove the tail, they moved the middle. The gate's metric is
+the median of those, so a task has to land in the middle of the list to move it
+at all:
+
+- Fixing `gcode-to-text` (900 s) down to maki's ~270 s barely moves the median,
+  because a task at the top of the list is above the middle by definition. It is
+  worth pass rate, not speed.
+- Halving a mid-tier task *is* the gate. `chess-best-move` went 258 s → 151 s on
+  the one-check rule and that alone took the run median 83 s → 65 s.
+- The tail that remains is `gcode-to-text` 900 s and `large-scale-text-editing`
+  1200 s. Both are the tasks whose ships depend on rendering something and
+  looking at it, and both still time out in some trials.
 
 The earlier read of these numbers — "gcode is the big one, fix it next" — was
 wrong, and only sorting the per-task medians before choosing the next lever
