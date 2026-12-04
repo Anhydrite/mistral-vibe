@@ -21,7 +21,6 @@ import json
 import ssl
 
 import httpx2
-from mistralai.client.errors import MistralError
 
 from mistralai_vibe_local_harness.session_protocol import PublicRetryCategory
 from mistralai_vibe_local_harness.vibe.completion_profile import (
@@ -220,8 +219,20 @@ _RETRYABLE_TRANSPORT_ERRORS: tuple[type[httpx2.TransportError], ...] = (
 )
 
 
+def _is_mistral_error(error: BaseException) -> bool:
+    """Whether ``error`` is the Mistral SDK's error type.
+
+    The SDK is imported on demand: importing it at module load costs about
+    0.3s and 500 modules on every non-Mistral session, only to answer this
+    question on a failure.
+    """
+    from mistralai.client.errors import MistralError
+
+    return isinstance(error, MistralError)
+
+
 def _error_response(error: BaseException) -> ProviderErrorResponse | None:
-    if isinstance(error, MistralError):
+    if _is_mistral_error(error):
         return ProviderErrorResponse(status=error.status_code, headers=error.headers)
     if isinstance(error, httpx2.HTTPStatusError):
         return ProviderErrorResponse(
@@ -403,7 +414,7 @@ def _error_payload(error: BaseException) -> dict[str, object] | None:
 
 
 def _response_body(error: BaseException) -> str | None:
-    if isinstance(error, MistralError | ProviderStreamError):
+    if _is_mistral_error(error) or isinstance(error, ProviderStreamError):
         return error.body
     if not isinstance(error, httpx2.HTTPStatusError):
         return None

@@ -36,9 +36,6 @@ from mistralai_vibe_local_harness.vibe.adapters._provider_failure import (
 from mistralai_vibe_local_harness.vibe.adapters.generic import (
     execute_generic_completion,
 )
-from mistralai_vibe_local_harness.vibe.adapters.mistral import (
-    execute_mistral_completion,
-)
 
 
 class CompletionFn(Protocol):
@@ -157,6 +154,12 @@ async def execute_utility_completion(
 def _completion_for_backend(backend: str) -> CompletionFn:
     match backend:
         case "mistral":
+            # Imported here so a generic-provider session never loads the
+            # Mistral SDK (about 0.3s and 500 modules at startup).
+            from mistralai_vibe_local_harness.vibe.adapters.mistral import (
+                execute_mistral_completion,
+            )
+
             return execute_mistral_completion
         case "generic":
             return execute_generic_completion

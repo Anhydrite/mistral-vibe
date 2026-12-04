@@ -68,9 +68,6 @@ from mistralai_vibe_local_harness.vibe.adapters._tool_call_finish import (
 from mistralai_vibe_local_harness.vibe.adapters.generic import (
     execute_generic_completion,
 )
-from mistralai_vibe_local_harness.vibe.adapters.mistral import (
-    execute_mistral_completion,
-)
 from mistralai_vibe_local_harness.vibe.completion_profile import (
     REASONING_LOWEST,
     REASONING_OFF,
@@ -230,6 +227,22 @@ class _ProvisionalDeltaEmitter:
             logger.warning(
                 "Could not project provisional completion content", exc_info=True
             )
+
+
+async def execute_mistral_completion(
+    *args: object, **kwargs: object
+) -> RustCompletionResult:
+    """Run the Mistral adapter, importing the SDK only when it is used.
+
+    Importing ``mistralai.client`` costs about 0.3s and 500 modules. A session
+    on another provider (the common case) must not pay that at startup, but
+    the name stays here so callers and tests can still refer to it.
+    """
+    from mistralai_vibe_local_harness.vibe.adapters.mistral import (
+        execute_mistral_completion as _execute,
+    )
+
+    return await _execute(*args, **kwargs)  # type: ignore[arg-type]
 
 
 async def execute_completion(
@@ -453,6 +466,8 @@ async def _call_provider(
 ) -> RustCompletionResult:
     """Run the completion on the configured backend with ``credential``."""
     if request_config.backend == "mistral":
+        # Only this backend needs the Mistral SDK; the wrapper imports it on
+        # first use so a generic-provider session never loads it.
         # Compaction streams too, although nothing is published from it: a
         # long summary sent as one plain response transfers no bytes until
         # it is complete, and proxies that close idle connections cut it.
