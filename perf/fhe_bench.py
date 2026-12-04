@@ -94,11 +94,11 @@ VIBE_INSTALL = [
 # VIBE_HOME lives under the trial's $LOGS directory so its config and state
 # travel with the job artifacts.
 VIBE_RUN = [
-    # $LOGS is the one directory Harbor collects as trial artifacts, so a trial
-    # that is killed at the agent timeout still leaves its session transcript and
-    # config behind -- otherwise a timeout is an empty stdout.log and no
-    # evidence. VIBE_HOME must be set before the CLI starts.
-    "export VIBE_HOME=$LOGS/vibe-home",
+    # Harbor collects $LOGS/artifacts, and only that subdirectory, so VIBE_HOME
+    # goes inside it: a trial killed at the agent timeout then still leaves its
+    # session transcript and config behind. Outside it, a timeout is an empty
+    # stdout.log and nothing else to diagnose. Set before the CLI starts.
+    "export VIBE_HOME=$LOGS/artifacts/vibe-home",
     'mkdir -p "$VIBE_HOME"',
     'printf \'active_model = "deepseek-v4.1-flash"\\n'
     '[[models]]\\nname = "deepseek-v4.1-flash"\\n'
