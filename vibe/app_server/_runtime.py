@@ -3,6 +3,23 @@ from __future__ import annotations
 from vibe.ablations import ablated
 
 
+def _merge_builtin_hooks(hooks: Any) -> Any:
+    """Bind the Host-global builtin post-tool hooks for one session.
+
+    Kept out of the session-context builder so its branch count stays within
+    the complexity limit. The handlers register Host-globally; only the
+    bindings ride the session.
+    """
+    from vibe.app_server._agents_md_hooks import merge_agents_md_hook
+    from vibe.app_server._spec_literal_hooks import merge_spec_literal_hook
+
+    if not ablated("no-agents-hook"):
+        hooks = merge_agents_md_hook(hooks)
+    if not ablated("no-spec-literals"):
+        hooks = merge_spec_literal_hook(hooks)
+    return hooks
+
+
 def _dump_prompt(text: str) -> str:
     import os
     from pathlib import Path
@@ -1250,11 +1267,18 @@ class HarnessProcess:
         # every session of this process: a Host-global builtin pre_agent hook
         # hands it over.
         self.session_start_contexts = SessionStartContexts()
+        from vibe.app_server._spec_literal_hooks import spec_literal_hook_handlers
+
         try:
             builtin_hooks = agents_md_hook_handlers(self.harness_files)
+            literal_hooks = spec_literal_hook_handlers()
             cast(Any, candidate).configure_hook_handlers(
                 replace(
                     builtin_hooks,
+                    post_tool_call={
+                        **builtin_hooks.post_tool_call,
+                        **literal_hooks.post_tool_call,
+                    },
                     pre_agent_turn={
                         **builtin_hooks.pre_agent_turn,
                         SESSION_START_CONTEXT_BINDING_ID: session_start_context_handler(
@@ -1703,10 +1727,7 @@ class HarnessProcess:
             sandbox_path,
             tool_catalog_for_config,
         )
-        from vibe.app_server._agents_md_hooks import (
-            merge_agents_md_hook,
-            register_access_roots,
-        )
+        from vibe.app_server._agents_md_hooks import register_access_roots
         from vibe.app_server._completion_attribution import (
             CompletionAffinityHolder,
             CompletionAttributionHolder,
@@ -2662,8 +2683,7 @@ class HarnessProcess:
         # lazy AGENTS.md injection restores the legacy read_file's discovery of
         # subdirectory docs (see _agents_md_hooks). The handler is registered
         # Host-globally, so only the binding rides the session here.
-        if not ablated("no-agents-hook"):
-            hooks = merge_agents_md_hook(hooks)
+        hooks = _merge_builtin_hooks(hooks)
         scoped_post_agent_hooks, main_post_agent_hooks = _post_agent_hook_counts(
             hook_result, plugin_hooks
         )

@@ -107,6 +107,13 @@ def load_system_prompt(prompt_id: str) -> str:
     return _ablate_prompt(prompt_id, text)
 
 
+_SHORT_REASONING = (
+    "- Keep reasoning short: one or two sentences of intent, then the tool call."
+    " Do not restate the task, draft the answer or the file end-to-end in your"
+    " head, or talk through cases a command can answer.\n"
+)
+
+
 _ONE_CHECK = (
     " One check is enough. Do not build differential harnesses, fuzzers, scenario"
     " matrices or extra test files unless the user asks for them: the task's own"
@@ -124,6 +131,8 @@ def _ablate_prompt(prompt_id: str, text: str) -> str:
 
     if prompt_id.lower() != "picovibe":
         return text
+    if ablated("no-short-reasoning"):
+        text = text.replace(_SHORT_REASONING, "")
     if ablated("no-one-check"):
         text = text.replace(_ONE_CHECK, "")
     if ablated("no-efficiency"):

@@ -196,7 +196,9 @@ def split_tasks(values: list[str] | None) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _agent_config(harness: str, wheel: Path, *, thinking: str) -> dict[str, object]:
+def _agent_config(
+    harness: str, wheel: Path, *, thinking: str, ablate: str = ""
+) -> dict[str, object]:
     """Build one Harbor agent entry with the pinned install/run recipes."""
     version = MAKI_VERSION if harness == "maki" else repo_version()
     if harness == "vibe":
@@ -205,7 +207,10 @@ def _agent_config(harness: str, wheel: Path, *, thinking: str) -> dict[str, obje
             "harness": "vibe",
             "version": version,
             "install": install,
-            "run": [line.replace("{thinking}", thinking) for line in VIBE_RUN],
+            "run": [
+                *([f'export VIBE_ABLATE="{ablate}"'] if ablate else []),
+                *(line.replace("{thinking}", thinking) for line in VIBE_RUN),
+            ],
             "uploads": {str(wheel): f"/tmp/{wheel.name}"},
         }
     elif harness == "maki":
@@ -238,6 +243,7 @@ def job_config(
     job_name: str,
     vibe_thinking: str = "low",
     maki_thinking: str = "low",
+    vibe_ablate: str = "",
 ) -> dict[str, object]:
     """Assemble a Harbor JobConfig dict."""
     return {
@@ -253,6 +259,7 @@ def job_config(
                 agent,
                 wheel,
                 thinking=vibe_thinking if agent == "vibe" else maki_thinking,
+                ablate=vibe_ablate if agent == "vibe" else "",
             )
             for agent in agents
         ],
@@ -299,6 +306,7 @@ def execute_job(args: argparse.Namespace, tasks: list[str], job_name: str) -> Pa
         job_name=job_name,
         vibe_thinking=args.vibe_thinking,
         maki_thinking=args.maki_thinking,
+        vibe_ablate=args.vibe_ablate,
     )
     config_path.write_text(json.dumps(config, indent=2) + "\n")
     print(f"wrote config: {config_path}")
@@ -792,6 +800,7 @@ def cmd_smoke(args: argparse.Namespace) -> int:
         dry_run=False,
         vibe_thinking=args.vibe_thinking,
         maki_thinking=args.maki_thinking,
+        vibe_ablate=args.vibe_ablate,
     )
     job_path = execute_job(run_args, SMOKE_TASKS, job_name)
     print("\nsmoke job finished; parsing results")
@@ -841,6 +850,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Vibe's reasoning setting (default: low)",
     )
     run.add_argument(
+        "--vibe-ablate",
+        default="",
+        help='comma-separated VIBE_ABLATE names for the Vibe run (e.g. "no-short-reasoning")',
+    )
+    run.add_argument(
         "--maki-thinking",
         default="low",
         choices=("off", "low", "medium", "high"),
@@ -872,6 +886,7 @@ def build_parser() -> argparse.ArgumentParser:
     smoke.add_argument("--wheel", default=None)
     smoke.add_argument("--vibe-thinking", default="low")
     smoke.add_argument("--maki-thinking", default="low")
+    smoke.add_argument("--vibe-ablate", default="")
     smoke.add_argument("--concurrent", type=int, default=2)
     smoke.set_defaults(func=cmd_smoke)
     return parser

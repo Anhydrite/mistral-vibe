@@ -14,12 +14,15 @@ The switches the code reads:
     PicoVibe drops its skills / plugins.
 ``mcp``
     PicoVibe drops the MCP servers and the ``notion_*`` tool glob.
-``no-one-check`` / ``no-efficiency``
-    The PicoVibe prompt loses its one-check block / efficiency section.
+``no-short-reasoning`` / ``no-one-check`` / ``no-efficiency``
+    The PicoVibe prompt loses its short-reasoning rule / one-check block /
+    efficiency section.
 ``programmatic``
     PicoVibe keeps programmatic tool calling, which it disables by default.
 ``no-agents-hook``
     The app server skips the agents hook.
+``no-spec-literals``
+    The app server skips the post-write leading-colon warning.
 
 Usage: ``VIBE_ABLATE=skills,mcp vibe --agent picovibe``.
 """
