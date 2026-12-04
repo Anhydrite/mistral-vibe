@@ -117,27 +117,49 @@ The pin is `MAKI_VERSION` in `fhe_bench.py`, currently **0.7.2**. Every report
 records the version each agent ran, so a run against 0.5.5 can never be compared
 with one against 0.7.2 by accident.
 
-Paired run over the 12-task subset, both agents on the same machine load:
+Every iteration is a fresh paired run over the 12-task subset, both agents on the
+same machine load, so both move with the machine.
 
-| agent | median (s) | pass rate | source |
-|---|---|---|---|
-| maki 0.7.2 | 76 | 86.1 % | [`baselines/pair6/`](baselines/pair6/fhe-report.md) |
-| Vibe 3.2.0 | 132 | 72.2 % | [`baselines/pair6/`](baselines/pair6/fhe-report.md) |
-| maki 0.5.5 | 142 | 75.0 % | [`baselines/maki-low/`](baselines/maki-low/fhe-report.md) |
-| Vibe 3.2.0 (old) | 160 | 72.2 % | [`baselines/vibe-n3/`](baselines/vibe-n3/fhe-report.md) |
+| run | Vibe median (s) | Vibe pass | maki median (s) | maki pass | change |
+|---|---|---|---|---|---|
+| `pair6` | 132 | 72.2 % | 76 | 86.1 % | first run against 0.7.2 |
+| `pair7` | 151 | 77.8 % | 80 | 72.2 % | +sample/literals/batch in `cli.md` |
+| `pair8` | 109 | 86.1 % | 93 | 88.9 % | same, n=3 confirms it |
 
-Regenerate either with `run` then `report --output-dir perf/baselines/<name>`.
+Reports: [`baselines/pair6/`](baselines/pair6/fhe-report.md),
+[`pair7/`](baselines/pair7/fhe-report.md), [`pair8/`](baselines/pair8/fhe-report.md).
+Older, against the previous pin: [`maki-low/`](baselines/maki-low/fhe-report.md)
+(142 s / 75.0 %) and [`vibe-n3/`](baselines/vibe-n3/fhe-report.md) (160 s / 72.2 %).
+
+Regenerate any of them with `run` then `report --output-dir perf/baselines/<name>`.
 
 **maki 0.7.2 is not a small upgrade.** Between 0.5.5 and 0.7.2 maki's median fell
-181 s → 76 s while its pass rate rose 83.3 % → 86.1 %. The pinned 0.5.5 numbers
-that earlier iterations were gated against are void: the fork is now ~73 % slower
-than the real opponent and 14 points behind on pass rate. Any target derived from
-the 0.5.5 baseline understates what is required.
+181 s → 76 s while its pass rate rose 83.3 % → 86.1 %. The 0.5.5 numbers earlier
+iterations were gated against are void, and any target derived from them
+understates what is required.
+
+**The gate is still not met.** The best run (`pair8`) has Vibe within 17 % of
+maki's median, short of the 25 % the gate asks, and 2.8 points behind on pass
+rate. Against an opponent this strong, a small lead on one run is not a result:
+the three runs above put maki's median between 76 s and 93 s, so n≥3 here means
+repeating the pair, not adding trials to one side.
 
 ## Findings and roadmap
 
 What the paired runs showed:
 
+- **The prompt the benchmark loads is `cli.md`, and the measured efficiency rules
+  were only in `picovibe.md`.** Restating three of them in `cli.md` — validate on
+  a sample before the full run, copy the request's literals byte for byte, batch
+  independent calls — moved Vibe from 132 s / 72.2 % to 109 s / 86.1 % across two
+  paired runs (`pair6` → `pair8`). `large-scale-text-editing` alone went from
+  1200 s / 0 % to a 100 % pass rate. Check which prompt a variant actually
+  reaches before tuning it.
+- **A finished task that keeps going is indistinguishable from a hang.** In
+  `pair8`, two of three Vibe trials on `large-scale-text-editing` scored 1.0 and
+  still ran into the 1200 s `AgentTimeoutError`; their `agent.stdout.log` is
+  empty because the process was killed before it wrote its result. Telling the
+  model to stop once a check passes is a speed fix, not a style one.
 - **Output tokens dominate wall clock.** Throughput is ~90–100 tok/s, so
   `agent_execution` ≈ output-token count. 70–85 % of output tokens are reasoning
   even at `thinking=low` (e.g. chess 18k/24k, gcode 35k/46k).
