@@ -142,6 +142,13 @@ Older, against the previous pin: [`maki-low/`](baselines/maki-low/fhe-report.md)
 
 Regenerate any of them with `run` then `report --output-dir perf/baselines/<name>`.
 
+**Against the 0.5.5 baseline the objective names.** The best run (`pair11`, 65 s /
+77.8 %) is faster than the saved 0.5.5 baseline (142 s / 75.0 %) and higher on
+pass rate. That comparison is *not* a paired run — the 0.5.5 numbers predate this
+session and were measured against a different Vibe build — so it does not meet
+the protocol. It also stopped being the interesting question when the pin moved
+to 0.7.2, which is both faster and stronger than 0.5.5 on the same tasks.
+
 **maki 0.7.2 is not a small upgrade.** Between 0.5.5 and 0.7.2 maki's median fell
 181 s → 76 s while its pass rate rose 83.3 % → 86.1 %. The 0.5.5 numbers earlier
 iterations were gated against are void, and any target derived from them
