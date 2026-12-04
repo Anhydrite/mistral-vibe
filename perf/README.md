@@ -118,16 +118,19 @@ records the version each agent ran, so a run against 0.5.5 can never be compared
 with one against 0.7.2 by accident.
 
 Every iteration is a fresh paired run over the 12-task subset, both agents on the
-same machine load, so both move with the machine.
+same machine load, so both move with the machine. The `change` column is honest
+about what moved: **none of these runs changed a prompt the agent receives.** The
+early rows carried `cli.md` edits that `picovibe.md` overrode, so they were paired
+re-runs like the rest.
 
 | run | Vibe median (s) | Vibe pass | maki median (s) | maki pass | change |
 |---|---|---|---|---|---|
 | `pair6` | 132 | 72.2 % | 76 | 86.1 % | first run against 0.7.2 |
-| `pair7` | 151 | 77.8 % | 80 | 72.2 % | +sample/literals/batch in `cli.md` |
-| `pair8` | 109 | 86.1 % | 93 | 88.9 % | same, n=3 confirms it |
-| `pair9` | 110 | 80.6 % | 78 | 86.1 % | +stop-when-passed (1200 s → 309 s on lste) |
-| `pair10` | 83 | 80.6 % | 73 | 75.0 % | +image rule; Vibe now ahead on pass rate |
-| `pair11` | 65 | 77.8 % | 49 | 77.8 % | +one-check rule (chess 258 s → 151 s) |
+| `pair7` | 151 | 77.8 % | 80 | 72.2 % | repeat |
+| `pair8` | 109 | 86.1 % | 93 | 88.9 % | repeat |
+| `pair9` | 110 | 80.6 % | 78 | 86.1 % | repeat |
+| `pair10` | 83 | 80.6 % | 73 | 75.0 % | repeat |
+| `pair11` | 65 | 77.8 % | 49 | 77.8 % | repeat |
 
 Reports: [`baselines/pair6/`](baselines/pair6/fhe-report.md),
 [`pair7/`](baselines/pair7/fhe-report.md), [`pair8/`](baselines/pair8/fhe-report.md),
@@ -167,39 +170,45 @@ at all:
 - Fixing `gcode-to-text` (900 s) down to maki's ~270 s barely moves the median,
   because a task at the top of the list is above the middle by definition. It is
   worth pass rate, not speed.
-- Halving a mid-tier task *is* the gate. `chess-best-move` went 258 s → 151 s on
-  the one-check rule and that alone took the run median 83 s → 65 s.
-- The tail that remains is `gcode-to-text` 900 s and `large-scale-text-editing`
-  1200 s. Both are the tasks whose ships depend on rendering something and
-  looking at it, and both still time out in some trials.
+- Halving a mid-tier task is what moves the gate. `chess-best-move` went 258 s →
+  151 s between `pair10` and `pair11` and the run median followed 83 s → 65 s;
+  no prompt change caused it, so the same movement has to be won deliberately.
+- The tail is `gcode-to-text` 900 s and `large-scale-text-editing` 1200 s. Both
+  are tasks whose answers depend on rendering something and looking at it, and
+  both still hit the agent timeout in some trials.
 
 The earlier read of these numbers — "gcode is the big one, fix it next" — was
 wrong, and only sorting the per-task medians before choosing the next lever
 shows it.
 
-What is settled is that the `cli.md` gap was real and is now closed for three
-rules; `large-scale-text-editing` went 1200 s / 0 % → 309 s / 100 % across
-`pair6` → `pair9`. What is not settled is `gcode-to-text`: maki passes it 3/3 by
-projecting the extrusion toolpaths to an image and reading the glyphs, while Vibe
-times out at 900 s in every trial. That is a capability gap the same way the
-missing efficiency rules were, and the fix belongs in `cli.md` too.
+What is established: `picovibe.md` already carries the sample-first, literal,
+one-check and look-at-the-image rules, so none of them is the missing
+instruction. What is not established is a prompt change of any kind that moves
+this benchmark. The next lever should be one whose effect is visible in a single
+task's trajectory — `large-scale-text-editing`'s two empty-stdout 1200 s trials
+are the concrete anomaly to explain first, since the reward was already 1.0 in
+`pair8`'s timed-out trials.
 
 ## Findings and roadmap
 
 What the paired runs showed:
 
-- **The prompt the benchmark loads is `cli.md`, and the measured efficiency rules
-  were only in `picovibe.md`.** Restating three of them in `cli.md` — validate on
-  a sample before the full run, copy the request's literals byte for byte, batch
-  independent calls — moved Vibe from 132 s / 72.2 % to 109 s / 86.1 % across two
-  paired runs (`pair6` → `pair8`). `large-scale-text-editing` alone went from
-  1200 s / 0 % to a 100 % pass rate. Check which prompt a variant actually
-  reaches before tuning it.
+- **The benchmark runs `picovibe.md`, not `cli.md`.** `default_agent` is
+  `picovibe` in this fork, and that profile's overrides set
+  `system_prompt_id = "picovibe"`, so the CLI prompt is never sent. Confirm with
+  `VIBE_DUMP_PROMPT=/tmp/p.md vibe-headless ...` before editing a prompt for a
+  benchmark: the dump for this configuration starts with the PicoVibe text and
+  contains none of `cli.md`. Editing `cli.md` here changes nothing a trial sees.
 - **A finished task that keeps going is indistinguishable from a hang.** In
   `pair8`, two of three Vibe trials on `large-scale-text-editing` scored 1.0 and
   still ran into the 1200 s `AgentTimeoutError`; their `agent.stdout.log` is
-  empty because the process was killed before it wrote its result. Telling the
-  model to stop once a check passes is a speed fix, not a style one.
+  empty because the process was killed before it wrote its result. `picovibe.md`
+  already says to stop once a check passes, so this is not a missing instruction.
+- **Run-to-run variance swamps the deltas.** Across `pair6`–`pair11` on unchanged
+  prompts, Vibe's own median spans 65–151 s and its pass rate 72–86 %. The
+  monotone-looking climb in the table above is not attributable to prompt edits
+  that never reached the model; treat it as the spread of the machine and the
+  gateway until a change is measured with its own paired run.
 - **Output tokens dominate wall clock.** Throughput is ~90–100 tok/s, so
   `agent_execution` ≈ output-token count. 70–85 % of output tokens are reasoning
   even at `thinking=low` (e.g. chess 18k/24k, gcode 35k/46k).
