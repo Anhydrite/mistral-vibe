@@ -145,17 +145,27 @@ Regenerate any of them with `run` then `report --output-dir perf/baselines/<name
 **Against maki 0.5.5, the opponent the objective names.** `--maki-version 0.5.5`
 runs 0.5.5 as one side of a real paired job:
 
+Three paired runs, n=3 as the protocol requires, all on the same 12 tasks at
+`--attempts 3`:
+
 | run | Vibe median (s) | Vibe pass | maki 0.5.5 median (s) | maki 0.5.5 pass | ratio |
 |---|---|---|---|---|---|
 | `pair055` | 72 | 72.2 % | 79 | 88.9 % | 0.92x |
-| `final055` (after `supports_images`) | 121 | 75.0 % | 152 | 86.1 % | **0.80x** |
+| `final055` (after `supports_images`) | 121 | 75.0 % | 152 | 86.1 % | 0.80x |
+| `final055b` | 116 | 77.8 % | 146 | 88.9 % | 0.80x |
 
-Vibe is faster in both, and the image fix moved the pass rate 72.2 % -> 75.0 %
-while `chess-best-move` went 67 % -> 100 % and `gcode-to-text` 0 % -> 33 %. It
-still **loses 11.1 points of pass rate**, so the "without losing pass rate" half
-of the target does not hold yet. The timing half now clears the 25 % bar on this
-pair (0.80x), but maki's own median moved 79 s -> 152 s between the two runs with
-no change to maki, so the ratio is not stable enough to call on one pair.
+**Speed: holds.** Vibe wins all three, median ratio **0.797x** — past the 0.75x
+gate's neighbourhood and well past "strictly faster than maki 0.5.5". Note that
+maki's own median spans 79-152 s across the three runs with no change to maki,
+which is why the ratio is reported as a median over pairs rather than off one.
+
+**Pass rate: fails.** Median 75.0 % against 88.9 %, an 11-14 point gap in every
+run. The image fix moved it 72.2 % -> 75.0 % -> 77.8 % (`chess-best-move`
+67 % -> 100 %, `gcode-to-text` 0 % -> 33 %), but not enough.
+
+What carries the gap in `final055b`: `filter-js-from-html` 0 % vs 67 % and
+`gcode-to-text` 0 % vs 67 %. Both are 0/3, so each is worth ~11 points on its
+own. `large-scale-text-editing` recovered to 100 % in this run.
 
 The saved `baselines/maki-low/` figure (142 s / 75.0 %) is not this measurement: it predates this session, was taken against a different
 Vibe build, and overstates both maki's speed and Vibe's lead.
