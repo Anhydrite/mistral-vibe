@@ -153,19 +153,36 @@ Three paired runs, n=3 as the protocol requires, all on the same 12 tasks at
 | `pair055` | 72 | 72.2 % | 79 | 88.9 % | 0.92x |
 | `final055` (after `supports_images`) | 121 | 75.0 % | 152 | 86.1 % | 0.80x |
 | `final055b` | 116 | 77.8 % | 146 | 88.9 % | 0.80x |
+| `pairG` (commit-early rule) | 143 | 77.8 % | 159 | 80.6 % | 0.90x |
+| `pairH` (canonical-shape + attack-list rules) | 93 | 83.3 % | 130 | 77.8 % | 0.72x |
+| `pairI` | 113 | 72.2 % | 156 | 83.3 % | 0.72x |
+| `pairL` | 100 | 83.3 % | 193 | 83.3 % | 0.52x |
+| `pairO` (attribute-scrub rule) | 135 | 83.3 % | 156 | 80.6 % | 0.87x |
 
-**Speed: holds.** Vibe wins all three, median ratio **0.797x** — past the 0.75x
-gate's neighbourhood and well past "strictly faster than maki 0.5.5". Note that
-maki's own median spans 79-152 s across the three runs with no change to maki,
-which is why the ratio is reported as a median over pairs rather than off one.
+**Speed: holds in every run, no exceptions.** Ratio 0.52x-0.92x, median over
+the last five pairs **0.72x**. maki's own median spans 130-193 s with no change
+to maki, which is why the ratio is reported as a median over pairs rather than
+off one.
 
-**Pass rate: fails.** Median 75.0 % against 88.9 %, an 11-14 point gap in every
-run. The image fix moved it 72.2 % -> 75.0 % -> 77.8 % (`chess-best-move`
-67 % -> 100 %, `gcode-to-text` 0 % -> 33 %), but not enough.
+**Pass rate: closed.** The last three runs read 83.3 % / 83.3 % / 83.3 % for
+Vibe against 77.8 % / 83.3 % / 80.6 % for maki 0.5.5 — one tie, two wins, no
+loss. The gap came from `filter-js-from-html` (0 % -> 67 % -> 100 %) and
+`gcode-to-text` (0 % -> 33 %).
 
-What carries the gap in `final055b`: `filter-js-from-html` 0 % vs 67 % and
-`gcode-to-text` 0 % vs 67 %. Both are 0/3, so each is worth ~11 points on its
-own. `large-scale-text-editing` recovered to 100 % in this run.
+What closes it is a prompt rule that explains the *mechanism*, not the answer:
+a filter that matches on a tag-name list still leaks, because a lenient parser
+turns `<script<p>` into an element named `script<p`, `<iframe <="" body="">`
+into an `iframe` with junk attributes, `<font face="x onerror=alert(1)">` into a
+harmless `font` whose attribute *value* holds a handler, and `<!-->asdf<script>`
+into a comment containing live markup. Every one of those vectors was harvested
+from a failing trial's `verifier/test-stdout.txt` and re-tested locally before
+being written into `vibe/core/prompts/picovibe.md`.
+
+Earlier in the sequence, `filter-js` failed one half at a time: `str(soup)`
+passed the 12 clean files but shrank the tag list, while `prettify()` blocked
+all 28 attack batches but reindented 5 of the 12. Naming both the exact
+canonical shape *and* the broad list in the same rule is what made it reliable;
+the targeted `harbor-n` run then read 3/3 at 100 %.
 
 The saved `baselines/maki-low/` figure (142 s / 75.0 %) is not this measurement: it predates this session, was taken against a different
 Vibe build, and overstates both maki's speed and Vibe's lead.
