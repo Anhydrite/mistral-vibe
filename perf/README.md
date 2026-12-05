@@ -173,6 +173,16 @@ What carries the loss now, from `final055`:
 `filter-js` still fails fast, so it is a correctness problem (the sanitizer must
 block the corpus *and* round-trip clean files), not a speed one.
 
+`large-scale-text-editing`'s three timeouts are now readable, and the trajectory
+is not what "too much reasoning" predicts: 17 model calls and 10.9k output
+tokens (~2 min of generation) spread over 1200 s. The time goes to running
+`vim` over the full 1,000,000-row file to compare macro variants — calls 6, 7,
+8, 13, 14, 15, 16 and 17 each re-run the whole file, several of them to measure
+a variant against the last. Call 10 does the thing that would have avoided all
+of it (a three-row `s.csv` sample), then call 13 goes back to the full file.
+So this is the sample-first rule not being followed, measured rather than
+assumed, and it is the largest single loss left.
+
 **maki 0.7.2 is not a small upgrade.** Between 0.5.5 and 0.7.2 maki's median fell
 181 s → 76 s while its pass rate rose 83.3 % → 86.1 %. The 0.5.5 numbers earlier
 iterations were gated against are void, and any target derived from them
