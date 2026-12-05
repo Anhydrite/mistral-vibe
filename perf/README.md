@@ -145,27 +145,33 @@ Regenerate any of them with `run` then `report --output-dir perf/baselines/<name
 **Against maki 0.5.5, the opponent the objective names.** `--maki-version 0.5.5`
 runs 0.5.5 as one side of a real paired job:
 
-| run | Vibe median (s) | Vibe pass | maki 0.5.5 median (s) | maki 0.5.5 pass |
-|---|---|---|---|---|
-| `pair055` | **72** | 72.2 % | 79 | **88.9 %** |
+| run | Vibe median (s) | Vibe pass | maki 0.5.5 median (s) | maki 0.5.5 pass | ratio |
+|---|---|---|---|---|---|
+| `pair055` | 72 | 72.2 % | 79 | 88.9 % | 0.92x |
+| `final055` (after `supports_images`) | 121 | 75.0 % | 152 | 86.1 % | **0.80x** |
 
-Vibe is faster — 0.92x, the only paired run where it beats the opponent on time —
-and **loses 16.7 points of pass rate**, which fails the "without losing pass
-rate" half of the target. The saved `baselines/maki-low/` figure (142 s / 75.0 %)
-is not this measurement: it predates this session, was taken against a different
+Vibe is faster in both, and the image fix moved the pass rate 72.2 % -> 75.0 %
+while `chess-best-move` went 67 % -> 100 % and `gcode-to-text` 0 % -> 33 %. It
+still **loses 11.1 points of pass rate**, so the "without losing pass rate" half
+of the target does not hold yet. The timing half now clears the 25 % bar on this
+pair (0.80x), but maki's own median moved 79 s -> 152 s between the two runs with
+no change to maki, so the ratio is not stable enough to call on one pair.
+
+The saved `baselines/maki-low/` figure (142 s / 75.0 %) is not this measurement: it predates this session, was taken against a different
 Vibe build, and overstates both maki's speed and Vibe's lead.
 
-The four tasks that carry the loss:
+What carries the loss now, from `final055`:
 
 | task | Vibe | maki 0.5.5 | Vibe time |
 |---|---|---|---|
-| `large-scale-text-editing` | 0 % | 67 % | 1200 s (timeout) |
-| `gcode-to-text` | 0 % | 67 % | 900 s (timeout) |
-| `filter-js-from-html` | 0 % | 33 % | 103 s (not a timeout) |
-| `chess-best-move` | 67 % | 100 % | 246 s |
+| `large-scale-text-editing` | 0 % | 33 % | 1200 s (timeout) |
+| `filter-js-from-html` | 0 % | 33 % | 141 s (not a timeout) |
+| `gcode-to-text` | 33 % | 100 % | 900 s (one trial timed out) |
+| `vulnerable-secret` | 67 % | 100 % | 32 s |
 
-Two of the four are agent timeouts, and `filter-js` fails fast, so the sanitizer
-is a separate correctness problem rather than a speed one.
+`chess-best-move` left this list when the image fix landed: 67 % -> 100 %.
+`filter-js` still fails fast, so it is a correctness problem (the sanitizer must
+block the corpus *and* round-trip clean files), not a speed one.
 
 **maki 0.7.2 is not a small upgrade.** Between 0.5.5 and 0.7.2 maki's median fell
 181 s → 76 s while its pass rate rose 83.3 % → 86.1 %. The 0.5.5 numbers earlier
