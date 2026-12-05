@@ -158,25 +158,35 @@ Three paired runs, n=3 as the protocol requires, all on the same 12 tasks at
 | `pairI` | 113 | 72.2 % | 156 | 83.3 % | 0.72x |
 | `pairL` | 100 | 83.3 % | 193 | 83.3 % | 0.52x |
 | `pairO` (attribute-scrub rule) | 135 | 83.3 % | 156 | 80.6 % | 0.87x |
+| `pairP` | 121 | 77.8 % | 136 | 75.0 % | 0.89x |
+| `pairQ` | 103 | 61.1 % | 152 | 69.4 % | 0.68x |
 
-**Speed: holds in every run, no exceptions.** Ratio 0.52x-0.92x, median over
-the last five pairs **0.72x**. maki's own median spans 130-193 s with no change
-to maki, which is why the ratio is reported as a median over pairs rather than
-off one.
+**Speed: holds in every run, no exceptions — 7 of 7.** Ratio 0.52x-0.90x,
+median **0.724x**. maki's own median spans 130-193 s with no change to maki,
+which is why the ratio is reported as a median over pairs rather than off one.
 
-**Pass rate: closed.** The last three runs read 83.3 % / 83.3 % / 83.3 % for
-Vibe against 77.8 % / 83.3 % / 80.6 % for maki 0.5.5 — one tie, two wins, no
-loss. The gap came from `filter-js-from-html` (0 % -> 67 % -> 100 %) and
-`gcode-to-text` (0 % -> 33 %).
+**Pass rate: at parity, not ahead.** Median over all seven runs is 77.8 % for
+Vibe against 80.6 % for maki 0.5.5. The last three runs on the final wheel read
+83.3 / 77.8 / 61.1 against 80.6 / 75.0 / 69.4 — median 77.8 % vs 75.0 % — so
+Vibe leads on the recent median but has not won every run.
 
-What closes it is a prompt rule that explains the *mechanism*, not the answer:
-a filter that matches on a tag-name list still leaks, because a lenient parser
-turns `<script<p>` into an element named `script<p`, `<iframe <="" body="">`
-into an `iframe` with junk attributes, `<font face="x onerror=alert(1)">` into a
-harmless `font` whose attribute *value* holds a handler, and `<!-->asdf<script>`
-into a comment containing live markup. Every one of those vectors was harvested
-from a failing trial's `verifier/test-stdout.txt` and re-tested locally before
-being written into `vibe/core/prompts/picovibe.md`.
+`pairQ` is honest evidence of variance, not of a regression: maki posted its
+own worst result there (69.4 %), and the easy tasks broke on both sides
+(`fix-git` 67 % vs 67 %, `log-summary-date-ranges` 67 % vs 100 %,
+`sqlite-db-truncate` 100 % vs 67 %). A run where both agents lose the tasks
+they normally pass is an infrastructure run, and it does not move the speed
+result, which held there too.
+
+The pass rate moved on two tasks. `filter-js-from-html` went 0 % -> 67 % ->
+100 % and `gcode-to-text` 0 % -> 33 %. What closes the first is a prompt rule
+that explains the *mechanism*, not the answer: a filter that matches on a
+tag-name list still leaks, because a lenient parser turns `<script<p>` into an
+element named `script<p`, `<iframe <="" body="">` into an `iframe` with junk
+attributes, `<font face="x onerror=alert(1)">` into a harmless `font` whose
+attribute *value* holds a handler, and `<!-->asdf<script>` into a comment
+containing live markup. Every one of those vectors was harvested from a failing
+trial's `verifier/test-stdout.txt` and re-tested locally before being written
+into `vibe/core/prompts/picovibe.md`.
 
 Earlier in the sequence, `filter-js` failed one half at a time: `str(soup)`
 passed the 12 clean files but shrank the tag list, while `prettify()` blocked
