@@ -224,11 +224,27 @@ What the paired runs showed:
   `VIBE_DUMP_PROMPT=/tmp/p.md vibe-headless ...` before editing a prompt for a
   benchmark: the dump for this configuration starts with the PicoVibe text and
   contains none of `cli.md`. Editing `cli.md` here changes nothing a trial sees.
+- **The harness used to destroy the evidence of its own timeouts.** `VIBE_HOME`
+  was a fixed `/tmp/vibe-home`, and Harbor collects only `$LOGS/artifacts`, so a
+  trial killed at the agent timeout left an empty `stdout.log` and nothing else.
+  It is now `$LOGS/artifacts/vibe-home`, and every trial -- including a timed-out
+  one -- carries its full session journal (`journal/*.jsonl`: every model call,
+  tool call and result, with per-call token usage). That is what made the
+  text-only-model bug above visible at all.
 - **A finished task that keeps going is indistinguishable from a hang.** In
   `pair8`, two of three Vibe trials on `large-scale-text-editing` scored 1.0 and
   still ran into the 1200 s `AgentTimeoutError`; their `agent.stdout.log` is
   empty because the process was killed before it wrote its result. `picovibe.md`
   already says to stop once a check passes, so this is not a missing instruction.
+- **A `[[models]]` entry replaces the built-in one, so the bench was running a
+  text-only model.** The entry omitted `supports_images`, `ModelConfig`
+  defaulted it to `None`, the session compiled Text-only input modalities, and
+  Core swapped every image for a text placeholder. A timed-out gcode trial's
+  journal shows the model calling `read_file` on the `/tmp/plot.png` it had just
+  rendered and getting `"Image file (image/png, 3225117 bytes)."` with
+  `returned_bytes: 0`. With `supports_images = true` the same call carries
+  `"data": "iVBORw0KGgo...", "type": "image"` and `chess-best-move` went 67 % ->
+  100 % (288 s) in `img1`. Anything the model "could not see" was the harness.
 - **Run-to-run variance swamps the deltas.** Across `pair6`–`pair11` on unchanged
   prompts, Vibe's own median spans 65–151 s and its pass rate 72–86 %. The
   monotone-looking climb in the table above is not attributable to prompt edits
