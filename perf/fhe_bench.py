@@ -100,9 +100,15 @@ VIBE_RUN = [
     # stdout.log and nothing else to diagnose. Set before the CLI starts.
     "export VIBE_HOME=$LOGS/artifacts/vibe-home",
     'mkdir -p "$VIBE_HOME"',
+    # supports_images must be set here: a [[models]] entry replaces the built-in
+    # one, and without it the session compiles Text-only input modalities. Core
+    # then swaps every image for a text placeholder, so read_file on a PNG hands
+    # the model "Image file (...)" instead of the picture -- which is exactly the
+    # work gcode-to-text and chess-best-move need.
     'printf \'active_model = "deepseek-v4.1-flash"\\n'
     '[[models]]\\nname = "deepseek-v4.1-flash"\\n'
     'provider = "opencode-go"\\nalias = "deepseek-v4.1-flash"\\n'
+    'supports_images = true\\n'
     'thinking = "{thinking}"\\n\' > "$VIBE_HOME/config.toml"',
     "/opt/vibe/bin/vibe-headless --model deepseek-v4.1-flash --trust "
     '--output json --max-turns 200 < "$INSTRUCTION_FILE"',
