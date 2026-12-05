@@ -1,0 +1,1439 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-05T17:22:28.441862+00:00",
+  "jobs_dir": "/tmp/harbor-q/fhe-q",
+  "n_trials": 72,
+  "agents": {
+    "vibe": {
+      "n_trials": 36,
+      "n_tasks": 12,
+      "version": "3.2.0",
+      "pass_rate": 0.6111111111111112,
+      "median_agent_execution_sec": 103.2318075,
+      "mean_agent_execution_sec": 267.6607915833333,
+      "median_tokens": {
+        "input_tokens": 61392.0,
+        "output_tokens": 2313.0,
+        "cached_tokens": 52416.0,
+        "turns": 2.0,
+        "model_calls": 7.5
+      },
+      "tasks": {
+        "cancel-async-tasks": {
+          "n_trials": 3,
+          "pass_rate": 0.3333333333333333,
+          "median_agent_execution_sec": 111.950278,
+          "input_tokens": 41101.0,
+          "output_tokens": 5710.0,
+          "cached_tokens": 32896.0,
+          "turns": 2.0,
+          "model_calls": 6.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__HFKJYMy"
+            },
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__cSckrnD"
+            }
+          ]
+        },
+        "chess-best-move": {
+          "n_trials": 3,
+          "pass_rate": 0.3333333333333333,
+          "median_agent_execution_sec": 262.03574,
+          "input_tokens": 67975.0,
+          "output_tokens": 6721.0,
+          "cached_tokens": 58880.0,
+          "turns": 2.0,
+          "model_calls": 10.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/chess-best-move__GB5aD9m"
+            },
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/chess-best-move__KHR422p"
+            }
+          ]
+        },
+        "code-from-image": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 40.069754,
+          "input_tokens": 17418.0,
+          "output_tokens": 300.0,
+          "cached_tokens": 16128.0,
+          "turns": 3.0,
+          "model_calls": 3.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/code-from-image__ehETBgr"
+            }
+          ]
+        },
+        "filter-js-from-html": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 177.554959,
+          "input_tokens": 226958.0,
+          "output_tokens": 11429.0,
+          "cached_tokens": 210432.0,
+          "turns": 2.0,
+          "model_calls": 18.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__uxrmMpL"
+            }
+          ]
+        },
+        "fix-git": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 66.287351,
+          "input_tokens": 71417.0,
+          "output_tokens": 1932.0,
+          "cached_tokens": 61312.0,
+          "turns": 5.0,
+          "model_calls": 9.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/fix-git__YQE9FmR"
+            }
+          ]
+        },
+        "gcode-to-text": {
+          "n_trials": 3,
+          "pass_rate": 0.0,
+          "median_agent_execution_sec": 900.000928,
+          "input_tokens": 90384.0,
+          "output_tokens": 4109.0,
+          "cached_tokens": 80000.0,
+          "turns": 1.0,
+          "model_calls": 12.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/gcode-to-text__BTjDDz6"
+            },
+            {
+              "exception": "AgentTimeoutError",
+              "path": "/tmp/harbor-q/fhe-q/gcode-to-text__hBnqEAx"
+            },
+            {
+              "exception": "AgentTimeoutError",
+              "path": "/tmp/harbor-q/fhe-q/gcode-to-text__qL4ARrn"
+            }
+          ]
+        },
+        "large-scale-text-editing": {
+          "n_trials": 3,
+          "pass_rate": 0.0,
+          "median_agent_execution_sec": 1200.001274,
+          "input_tokens": 0.0,
+          "output_tokens": 0.0,
+          "cached_tokens": 0.0,
+          "turns": 1.0,
+          "model_calls": 1.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__82uBm6g"
+            },
+            {
+              "exception": "AgentTimeoutError",
+              "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__eThYZ49"
+            },
+            {
+              "exception": "AgentTimeoutError",
+              "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__tqHbSEz"
+            }
+          ]
+        },
+        "log-summary-date-ranges": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 51.632856,
+          "input_tokens": 25685.0,
+          "output_tokens": 670.0,
+          "cached_tokens": 18048.0,
+          "turns": 2.0,
+          "model_calls": 4.0,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/log-summary-date-ranges__ciwUjPm"
+            }
+          ]
+        },
+        "openssl-selfsigned-cert": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 52.732122,
+          "input_tokens": 41048.0,
+          "output_tokens": 1658.0,
+          "cached_tokens": 32768.0,
+          "turns": 3.0,
+          "model_calls": 6.0,
+          "failures": []
+        },
+        "regex-log": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 94.513337,
+          "input_tokens": 34153.0,
+          "output_tokens": 6410.0,
+          "cached_tokens": 25216.0,
+          "turns": 2.0,
+          "model_calls": 5.0,
+          "failures": []
+        },
+        "sqlite-db-truncate": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 205.035831,
+          "input_tokens": 111634.0,
+          "output_tokens": 19684.0,
+          "cached_tokens": 95488.0,
+          "turns": 5.0,
+          "model_calls": 11.0,
+          "failures": []
+        },
+        "vulnerable-secret": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 50.115069,
+          "input_tokens": 87133.0,
+          "output_tokens": 1281.0,
+          "cached_tokens": 73856.0,
+          "turns": 4.0,
+          "model_calls": 11.0,
+          "failures": []
+        }
+      }
+    },
+    "maki": {
+      "n_trials": 36,
+      "n_tasks": 12,
+      "version": "0.5.5",
+      "pass_rate": 0.6944444444444444,
+      "median_agent_execution_sec": 152.3884735,
+      "mean_agent_execution_sec": 391.1177870833333,
+      "median_tokens": {
+        "input_tokens": 17863.5,
+        "output_tokens": 2212.0,
+        "cached_tokens": 46080.0,
+        "turns": 7.5,
+        "model_calls": null
+      },
+      "tasks": {
+        "cancel-async-tasks": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 139.121428,
+          "input_tokens": 21053.0,
+          "output_tokens": 9725.0,
+          "cached_tokens": 45312.0,
+          "turns": 6.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__nT8SVMN"
+            }
+          ]
+        },
+        "chess-best-move": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 420.24304,
+          "input_tokens": 45605.0,
+          "output_tokens": 27118.0,
+          "cached_tokens": 604288.0,
+          "turns": 28.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/chess-best-move__iqCZsZH"
+            }
+          ]
+        },
+        "code-from-image": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 431.596672,
+          "input_tokens": 25870.0,
+          "output_tokens": 9267.0,
+          "cached_tokens": 209024.0,
+          "turns": 24.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/code-from-image__RiajTeG"
+            }
+          ]
+        },
+        "filter-js-from-html": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 1800.003645,
+          "input_tokens": 0.0,
+          "output_tokens": 0.0,
+          "cached_tokens": 0.0,
+          "turns": 0.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": "AgentTimeoutError",
+              "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__pUZNFaJ"
+            }
+          ]
+        },
+        "fix-git": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 29.865464,
+          "input_tokens": 16058.0,
+          "output_tokens": 1858.0,
+          "cached_tokens": 56320.0,
+          "turns": 9.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/fix-git__YmREn4m"
+            }
+          ]
+        },
+        "gcode-to-text": {
+          "n_trials": 3,
+          "pass_rate": 0.3333333333333333,
+          "median_agent_execution_sec": 900.000521,
+          "input_tokens": 0.0,
+          "output_tokens": 0.0,
+          "cached_tokens": 0.0,
+          "turns": 0.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/gcode-to-text__DywgHJq"
+            },
+            {
+              "exception": "AgentTimeoutError",
+              "path": "/tmp/harbor-q/fhe-q/gcode-to-text__NJ2nw4G"
+            }
+          ]
+        },
+        "large-scale-text-editing": {
+          "n_trials": 3,
+          "pass_rate": 0.0,
+          "median_agent_execution_sec": 644.435641,
+          "input_tokens": 34783.0,
+          "output_tokens": 20759.0,
+          "cached_tokens": 363136.0,
+          "turns": 20.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__6D3XzFA"
+            },
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__MsPNnwA"
+            },
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__cX9soBv"
+            }
+          ]
+        },
+        "log-summary-date-ranges": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 20.698401,
+          "input_tokens": 15539.0,
+          "output_tokens": 942.0,
+          "cached_tokens": 12416.0,
+          "turns": 4.0,
+          "model_calls": null,
+          "failures": []
+        },
+        "openssl-selfsigned-cert": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 44.205747,
+          "input_tokens": 9271.0,
+          "output_tokens": 2572.0,
+          "cached_tokens": 34304.0,
+          "turns": 6.0,
+          "model_calls": null,
+          "failures": []
+        },
+        "regex-log": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 165.655519,
+          "input_tokens": 26997.0,
+          "output_tokens": 15115.0,
+          "cached_tokens": 108032.0,
+          "turns": 9.0,
+          "model_calls": null,
+          "failures": []
+        },
+        "sqlite-db-truncate": {
+          "n_trials": 3,
+          "pass_rate": 0.6666666666666666,
+          "median_agent_execution_sec": 62.695042,
+          "input_tokens": 17550.0,
+          "output_tokens": 5445.0,
+          "cached_tokens": 23680.0,
+          "turns": 5.0,
+          "model_calls": null,
+          "failures": [
+            {
+              "exception": null,
+              "path": "/tmp/harbor-q/fhe-q/sqlite-db-truncate__BZAkcmm"
+            }
+          ]
+        },
+        "vulnerable-secret": {
+          "n_trials": 3,
+          "pass_rate": 1.0,
+          "median_agent_execution_sec": 34.892325,
+          "input_tokens": 19675.0,
+          "output_tokens": 1797.0,
+          "cached_tokens": 65024.0,
+          "turns": 10.0,
+          "model_calls": null,
+          "failures": []
+        }
+      }
+    }
+  },
+  "baseline": null,
+  "comparison": null,
+  "metric": {
+    "time": "median over tasks of each task's median agent_execution_sec",
+    "gate": "vibe median <= 0.75 * baseline maki median",
+    "pass_rate": "passed trials / scored trials; must not regress"
+  },
+  "trials": [
+    {
+      "agent": "vibe",
+      "task": "cancel-async-tasks",
+      "passed": false,
+      "agent_execution_sec": 22.49551,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 1,
+      "model_calls": 1,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__HFKJYMy"
+    },
+    {
+      "agent": "maki",
+      "task": "cancel-async-tasks",
+      "passed": true,
+      "agent_execution_sec": 191.019055,
+      "input_tokens": 21053,
+      "output_tokens": 9725,
+      "cached_tokens": 45312,
+      "turns": 6,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__JMCCLQF"
+    },
+    {
+      "agent": "vibe",
+      "task": "cancel-async-tasks",
+      "passed": true,
+      "agent_execution_sec": 217.982244,
+      "input_tokens": 64799,
+      "output_tokens": 19260,
+      "cached_tokens": 55296,
+      "turns": 2,
+      "model_calls": 9,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__TcRckRf"
+    },
+    {
+      "agent": "vibe",
+      "task": "cancel-async-tasks",
+      "passed": false,
+      "agent_execution_sec": 111.950278,
+      "input_tokens": 41101,
+      "output_tokens": 5710,
+      "cached_tokens": 32896,
+      "turns": 2,
+      "model_calls": 6,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__cSckrnD"
+    },
+    {
+      "agent": "maki",
+      "task": "cancel-async-tasks",
+      "passed": false,
+      "agent_execution_sec": 4.498197,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__nT8SVMN"
+    },
+    {
+      "agent": "maki",
+      "task": "cancel-async-tasks",
+      "passed": true,
+      "agent_execution_sec": 139.121428,
+      "input_tokens": 26128,
+      "output_tokens": 14217,
+      "cached_tokens": 119296,
+      "turns": 9,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/cancel-async-tasks__zpGzcsD"
+    },
+    {
+      "agent": "maki",
+      "task": "chess-best-move",
+      "passed": true,
+      "agent_execution_sec": 851.969341,
+      "input_tokens": 63651,
+      "output_tokens": 33253,
+      "cached_tokens": 1062144,
+      "turns": 40,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/chess-best-move__9zMEt7C"
+    },
+    {
+      "agent": "vibe",
+      "task": "chess-best-move",
+      "passed": false,
+      "agent_execution_sec": 280.048796,
+      "input_tokens": 211903,
+      "output_tokens": 12474,
+      "cached_tokens": 196096,
+      "turns": 2,
+      "model_calls": 23,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/chess-best-move__GB5aD9m"
+    },
+    {
+      "agent": "vibe",
+      "task": "chess-best-move",
+      "passed": false,
+      "agent_execution_sec": 26.471386,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 1,
+      "model_calls": 1,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/chess-best-move__KHR422p"
+    },
+    {
+      "agent": "maki",
+      "task": "chess-best-move",
+      "passed": true,
+      "agent_execution_sec": 420.24304,
+      "input_tokens": 45605,
+      "output_tokens": 27118,
+      "cached_tokens": 604288,
+      "turns": 28,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/chess-best-move__NN24ods"
+    },
+    {
+      "agent": "maki",
+      "task": "chess-best-move",
+      "passed": false,
+      "agent_execution_sec": 4.068851,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/chess-best-move__iqCZsZH"
+    },
+    {
+      "agent": "vibe",
+      "task": "chess-best-move",
+      "passed": true,
+      "agent_execution_sec": 262.03574,
+      "input_tokens": 67975,
+      "output_tokens": 6721,
+      "cached_tokens": 58880,
+      "turns": 3,
+      "model_calls": 10,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/chess-best-move__ypAg69b"
+    },
+    {
+      "agent": "maki",
+      "task": "code-from-image",
+      "passed": true,
+      "agent_execution_sec": 892.21725,
+      "input_tokens": 25870,
+      "output_tokens": 9267,
+      "cached_tokens": 209024,
+      "turns": 24,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/code-from-image__3rwcFmk"
+    },
+    {
+      "agent": "vibe",
+      "task": "code-from-image",
+      "passed": true,
+      "agent_execution_sec": 40.069754,
+      "input_tokens": 17418,
+      "output_tokens": 300,
+      "cached_tokens": 16128,
+      "turns": 3,
+      "model_calls": 3,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/code-from-image__4zKWsVk"
+    },
+    {
+      "agent": "maki",
+      "task": "code-from-image",
+      "passed": false,
+      "agent_execution_sec": 3.974432,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/code-from-image__RiajTeG"
+    },
+    {
+      "agent": "maki",
+      "task": "code-from-image",
+      "passed": true,
+      "agent_execution_sec": 431.596672,
+      "input_tokens": 47798,
+      "output_tokens": 15595,
+      "cached_tokens": 417920,
+      "turns": 30,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/code-from-image__TBs9yi7"
+    },
+    {
+      "agent": "vibe",
+      "task": "code-from-image",
+      "passed": true,
+      "agent_execution_sec": 44.741113,
+      "input_tokens": 24059,
+      "output_tokens": 584,
+      "cached_tokens": 17280,
+      "turns": 3,
+      "model_calls": 4,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/code-from-image__caNj7zP"
+    },
+    {
+      "agent": "vibe",
+      "task": "code-from-image",
+      "passed": false,
+      "agent_execution_sec": 35.887389,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 1,
+      "model_calls": 1,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/code-from-image__ehETBgr"
+    },
+    {
+      "agent": "vibe",
+      "task": "filter-js-from-html",
+      "passed": true,
+      "agent_execution_sec": 310.980816,
+      "input_tokens": 570578,
+      "output_tokens": 18954,
+      "cached_tokens": 542208,
+      "turns": 2,
+      "model_calls": 34,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__5TYdoRN"
+    },
+    {
+      "agent": "vibe",
+      "task": "filter-js-from-html",
+      "passed": true,
+      "agent_execution_sec": 92.389891,
+      "input_tokens": 95584,
+      "output_tokens": 4642,
+      "cached_tokens": 83200,
+      "turns": 2,
+      "model_calls": 11,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__FkFZvZU"
+    },
+    {
+      "agent": "maki",
+      "task": "filter-js-from-html",
+      "passed": true,
+      "agent_execution_sec": 1800.003645,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__adnLtgh"
+    },
+    {
+      "agent": "maki",
+      "task": "filter-js-from-html",
+      "passed": false,
+      "agent_execution_sec": 1800.01177,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__pUZNFaJ"
+    },
+    {
+      "agent": "maki",
+      "task": "filter-js-from-html",
+      "passed": true,
+      "agent_execution_sec": 521.569258,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__t9PfsyJ"
+    },
+    {
+      "agent": "vibe",
+      "task": "filter-js-from-html",
+      "passed": false,
+      "agent_execution_sec": 177.554959,
+      "input_tokens": 226958,
+      "output_tokens": 11429,
+      "cached_tokens": 210432,
+      "turns": 2,
+      "model_calls": 18,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/filter-js-from-html__uxrmMpL"
+    },
+    {
+      "agent": "vibe",
+      "task": "fix-git",
+      "passed": true,
+      "agent_execution_sec": 66.287351,
+      "input_tokens": 71417,
+      "output_tokens": 1932,
+      "cached_tokens": 61312,
+      "turns": 5,
+      "model_calls": 9,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/fix-git__PAock6C"
+    },
+    {
+      "agent": "vibe",
+      "task": "fix-git",
+      "passed": false,
+      "agent_execution_sec": 33.520519,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 1,
+      "model_calls": 1,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/fix-git__YQE9FmR"
+    },
+    {
+      "agent": "maki",
+      "task": "fix-git",
+      "passed": false,
+      "agent_execution_sec": 3.469933,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/fix-git__YmREn4m"
+    },
+    {
+      "agent": "maki",
+      "task": "fix-git",
+      "passed": true,
+      "agent_execution_sec": 29.865464,
+      "input_tokens": 16058,
+      "output_tokens": 1858,
+      "cached_tokens": 56320,
+      "turns": 9,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/fix-git__arPny4U"
+    },
+    {
+      "agent": "maki",
+      "task": "fix-git",
+      "passed": true,
+      "agent_execution_sec": 32.2369,
+      "input_tokens": 16264,
+      "output_tokens": 2317,
+      "cached_tokens": 58112,
+      "turns": 9,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/fix-git__oT5sjJ4"
+    },
+    {
+      "agent": "vibe",
+      "task": "fix-git",
+      "passed": true,
+      "agent_execution_sec": 66.48995,
+      "input_tokens": 96810,
+      "output_tokens": 2167,
+      "cached_tokens": 85376,
+      "turns": 10,
+      "model_calls": 12,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/fix-git__tPgiJdV"
+    },
+    {
+      "agent": "vibe",
+      "task": "gcode-to-text",
+      "passed": false,
+      "agent_execution_sec": 361.509355,
+      "input_tokens": 90384,
+      "output_tokens": 4109,
+      "cached_tokens": 80000,
+      "turns": 1,
+      "model_calls": 12,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/gcode-to-text__BTjDDz6"
+    },
+    {
+      "agent": "maki",
+      "task": "gcode-to-text",
+      "passed": false,
+      "agent_execution_sec": 258.220782,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/gcode-to-text__DywgHJq"
+    },
+    {
+      "agent": "maki",
+      "task": "gcode-to-text",
+      "passed": false,
+      "agent_execution_sec": 900.005531,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/gcode-to-text__NJ2nw4G"
+    },
+    {
+      "agent": "maki",
+      "task": "gcode-to-text",
+      "passed": true,
+      "agent_execution_sec": 900.000521,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/gcode-to-text__aPtMdxb"
+    },
+    {
+      "agent": "vibe",
+      "task": "gcode-to-text",
+      "passed": false,
+      "agent_execution_sec": 900.103659,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "3.2.0",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/gcode-to-text__hBnqEAx"
+    },
+    {
+      "agent": "vibe",
+      "task": "gcode-to-text",
+      "passed": false,
+      "agent_execution_sec": 900.000928,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "3.2.0",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/gcode-to-text__qL4ARrn"
+    },
+    {
+      "agent": "maki",
+      "task": "large-scale-text-editing",
+      "passed": false,
+      "agent_execution_sec": 4.635982,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__6D3XzFA"
+    },
+    {
+      "agent": "vibe",
+      "task": "large-scale-text-editing",
+      "passed": false,
+      "agent_execution_sec": 32.214361,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 1,
+      "model_calls": 1,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__82uBm6g"
+    },
+    {
+      "agent": "maki",
+      "task": "large-scale-text-editing",
+      "passed": false,
+      "agent_execution_sec": 644.435641,
+      "input_tokens": 34783,
+      "output_tokens": 20759,
+      "cached_tokens": 363136,
+      "turns": 24,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__MsPNnwA"
+    },
+    {
+      "agent": "maki",
+      "task": "large-scale-text-editing",
+      "passed": false,
+      "agent_execution_sec": 1068.484345,
+      "input_tokens": 64206,
+      "output_tokens": 28390,
+      "cached_tokens": 569216,
+      "turns": 20,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__cX9soBv"
+    },
+    {
+      "agent": "vibe",
+      "task": "large-scale-text-editing",
+      "passed": false,
+      "agent_execution_sec": 1200.002138,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "3.2.0",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__eThYZ49"
+    },
+    {
+      "agent": "vibe",
+      "task": "large-scale-text-editing",
+      "passed": false,
+      "agent_execution_sec": 1200.001274,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_tokens": null,
+      "turns": null,
+      "model_calls": null,
+      "version": "3.2.0",
+      "exception": "AgentTimeoutError",
+      "path": "/tmp/harbor-q/fhe-q/large-scale-text-editing__tqHbSEz"
+    },
+    {
+      "agent": "maki",
+      "task": "log-summary-date-ranges",
+      "passed": true,
+      "agent_execution_sec": 14.247259,
+      "input_tokens": 18521,
+      "output_tokens": 755,
+      "cached_tokens": 11776,
+      "turns": 3,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/log-summary-date-ranges__AV5WuMg"
+    },
+    {
+      "agent": "vibe",
+      "task": "log-summary-date-ranges",
+      "passed": true,
+      "agent_execution_sec": 39.200506,
+      "input_tokens": 25685,
+      "output_tokens": 670,
+      "cached_tokens": 18048,
+      "turns": 2,
+      "model_calls": 4,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/log-summary-date-ranges__QiktvDr"
+    },
+    {
+      "agent": "maki",
+      "task": "log-summary-date-ranges",
+      "passed": true,
+      "agent_execution_sec": 21.923982,
+      "input_tokens": 13060,
+      "output_tokens": 942,
+      "cached_tokens": 12416,
+      "turns": 4,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/log-summary-date-ranges__SULkMym"
+    },
+    {
+      "agent": "vibe",
+      "task": "log-summary-date-ranges",
+      "passed": false,
+      "agent_execution_sec": 64.385919,
+      "input_tokens": 60820,
+      "output_tokens": 1632,
+      "cached_tokens": 54912,
+      "turns": 2,
+      "model_calls": 7,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/log-summary-date-ranges__ciwUjPm"
+    },
+    {
+      "agent": "maki",
+      "task": "log-summary-date-ranges",
+      "passed": true,
+      "agent_execution_sec": 20.698401,
+      "input_tokens": 15539,
+      "output_tokens": 1338,
+      "cached_tokens": 17152,
+      "turns": 4,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/log-summary-date-ranges__zGhCwuv"
+    },
+    {
+      "agent": "vibe",
+      "task": "log-summary-date-ranges",
+      "passed": true,
+      "agent_execution_sec": 51.632856,
+      "input_tokens": 25549,
+      "output_tokens": 636,
+      "cached_tokens": 18048,
+      "turns": 2,
+      "model_calls": 4,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/log-summary-date-ranges__zZPQ2FZ"
+    },
+    {
+      "agent": "vibe",
+      "task": "openssl-selfsigned-cert",
+      "passed": true,
+      "agent_execution_sec": 52.732122,
+      "input_tokens": 41048,
+      "output_tokens": 1658,
+      "cached_tokens": 32768,
+      "turns": 3,
+      "model_calls": 6,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/openssl-selfsigned-cert__46K7eaW"
+    },
+    {
+      "agent": "maki",
+      "task": "openssl-selfsigned-cert",
+      "passed": true,
+      "agent_execution_sec": 17.879966,
+      "input_tokens": 7590,
+      "output_tokens": 1075,
+      "cached_tokens": 24448,
+      "turns": 5,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/openssl-selfsigned-cert__EEM8EqH"
+    },
+    {
+      "agent": "maki",
+      "task": "openssl-selfsigned-cert",
+      "passed": true,
+      "agent_execution_sec": 56.411399,
+      "input_tokens": 17121,
+      "output_tokens": 4174,
+      "cached_tokens": 73344,
+      "turns": 11,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/openssl-selfsigned-cert__EXr6ESP"
+    },
+    {
+      "agent": "vibe",
+      "task": "openssl-selfsigned-cert",
+      "passed": true,
+      "agent_execution_sec": 41.911099,
+      "input_tokens": 39982,
+      "output_tokens": 1395,
+      "cached_tokens": 31872,
+      "turns": 3,
+      "model_calls": 6,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/openssl-selfsigned-cert__ULS849C"
+    },
+    {
+      "agent": "vibe",
+      "task": "openssl-selfsigned-cert",
+      "passed": true,
+      "agent_execution_sec": 64.782318,
+      "input_tokens": 85563,
+      "output_tokens": 3132,
+      "cached_tokens": 74880,
+      "turns": 5,
+      "model_calls": 11,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/openssl-selfsigned-cert__VvxXLeb"
+    },
+    {
+      "agent": "maki",
+      "task": "openssl-selfsigned-cert",
+      "passed": true,
+      "agent_execution_sec": 44.205747,
+      "input_tokens": 9271,
+      "output_tokens": 2572,
+      "cached_tokens": 34304,
+      "turns": 6,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/openssl-selfsigned-cert__ocRfFdY"
+    },
+    {
+      "agent": "maki",
+      "task": "regex-log",
+      "passed": true,
+      "agent_execution_sec": 174.063476,
+      "input_tokens": 26997,
+      "output_tokens": 15459,
+      "cached_tokens": 111872,
+      "turns": 10,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/regex-log__HLP9DTF"
+    },
+    {
+      "agent": "maki",
+      "task": "regex-log",
+      "passed": true,
+      "agent_execution_sec": 165.655519,
+      "input_tokens": 28155,
+      "output_tokens": 15115,
+      "cached_tokens": 108032,
+      "turns": 9,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/regex-log__KeBoRY9"
+    },
+    {
+      "agent": "vibe",
+      "task": "regex-log",
+      "passed": true,
+      "agent_execution_sec": 100.415944,
+      "input_tokens": 34153,
+      "output_tokens": 6410,
+      "cached_tokens": 25216,
+      "turns": 2,
+      "model_calls": 5,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/regex-log__b5v5WjG"
+    },
+    {
+      "agent": "maki",
+      "task": "regex-log",
+      "passed": true,
+      "agent_execution_sec": 125.067933,
+      "input_tokens": 18177,
+      "output_tokens": 11450,
+      "cached_tokens": 89472,
+      "turns": 8,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/regex-log__bqbtHZp"
+    },
+    {
+      "agent": "vibe",
+      "task": "regex-log",
+      "passed": true,
+      "agent_execution_sec": 94.513337,
+      "input_tokens": 31179,
+      "output_tokens": 6965,
+      "cached_tokens": 23552,
+      "turns": 2,
+      "model_calls": 5,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/regex-log__gcnBVqz"
+    },
+    {
+      "agent": "vibe",
+      "task": "regex-log",
+      "passed": true,
+      "agent_execution_sec": 88.757676,
+      "input_tokens": 37597,
+      "output_tokens": 5436,
+      "cached_tokens": 30208,
+      "turns": 2,
+      "model_calls": 6,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/regex-log__vE8gPEp"
+    },
+    {
+      "agent": "vibe",
+      "task": "sqlite-db-truncate",
+      "passed": true,
+      "agent_execution_sec": 328.249254,
+      "input_tokens": 111634,
+      "output_tokens": 26366,
+      "cached_tokens": 95488,
+      "turns": 10,
+      "model_calls": 11,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/sqlite-db-truncate__BQgz4iQ"
+    },
+    {
+      "agent": "maki",
+      "task": "sqlite-db-truncate",
+      "passed": false,
+      "agent_execution_sec": 20.542129,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "turns": 0,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/sqlite-db-truncate__BZAkcmm"
+    },
+    {
+      "agent": "maki",
+      "task": "sqlite-db-truncate",
+      "passed": true,
+      "agent_execution_sec": 62.695042,
+      "input_tokens": 17550,
+      "output_tokens": 5445,
+      "cached_tokens": 23680,
+      "turns": 5,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/sqlite-db-truncate__LLVu6x8"
+    },
+    {
+      "agent": "vibe",
+      "task": "sqlite-db-truncate",
+      "passed": true,
+      "agent_execution_sec": 187.596823,
+      "input_tokens": 139490,
+      "output_tokens": 17752,
+      "cached_tokens": 121728,
+      "turns": 5,
+      "model_calls": 13,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/sqlite-db-truncate__V6gTXN4"
+    },
+    {
+      "agent": "vibe",
+      "task": "sqlite-db-truncate",
+      "passed": true,
+      "agent_execution_sec": 205.035831,
+      "input_tokens": 61964,
+      "output_tokens": 19684,
+      "cached_tokens": 49920,
+      "turns": 4,
+      "model_calls": 8,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/sqlite-db-truncate__ZBLbjh8"
+    },
+    {
+      "agent": "maki",
+      "task": "sqlite-db-truncate",
+      "passed": true,
+      "agent_execution_sec": 109.027067,
+      "input_tokens": 21894,
+      "output_tokens": 8683,
+      "cached_tokens": 46848,
+      "turns": 8,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/sqlite-db-truncate__gsoZDxy"
+    },
+    {
+      "agent": "maki",
+      "task": "vulnerable-secret",
+      "passed": true,
+      "agent_execution_sec": 37.951994,
+      "input_tokens": 19675,
+      "output_tokens": 1797,
+      "cached_tokens": 80256,
+      "turns": 12,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/vulnerable-secret__75JwHZA"
+    },
+    {
+      "agent": "maki",
+      "task": "vulnerable-secret",
+      "passed": true,
+      "agent_execution_sec": 34.892325,
+      "input_tokens": 19461,
+      "output_tokens": 2107,
+      "cached_tokens": 65024,
+      "turns": 10,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/vulnerable-secret__KjuyCk5"
+    },
+    {
+      "agent": "vibe",
+      "task": "vulnerable-secret",
+      "passed": true,
+      "agent_execution_sec": 50.115069,
+      "input_tokens": 87133,
+      "output_tokens": 1281,
+      "cached_tokens": 73856,
+      "turns": 4,
+      "model_calls": 11,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/vulnerable-secret__RnWEMhS"
+    },
+    {
+      "agent": "maki",
+      "task": "vulnerable-secret",
+      "passed": true,
+      "agent_execution_sec": 27.258866,
+      "input_tokens": 20012,
+      "output_tokens": 1501,
+      "cached_tokens": 45184,
+      "turns": 7,
+      "model_calls": null,
+      "version": "0.5.5",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/vulnerable-secret__iQqo4MJ"
+    },
+    {
+      "agent": "vibe",
+      "task": "vulnerable-secret",
+      "passed": true,
+      "agent_execution_sec": 46.420492,
+      "input_tokens": 83942,
+      "output_tokens": 837,
+      "cached_tokens": 70528,
+      "turns": 4,
+      "model_calls": 10,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/vulnerable-secret__m7uuxsh"
+    },
+    {
+      "agent": "vibe",
+      "task": "vulnerable-secret",
+      "passed": true,
+      "agent_execution_sec": 59.453875,
+      "input_tokens": 150625,
+      "output_tokens": 2459,
+      "cached_tokens": 134016,
+      "turns": 3,
+      "model_calls": 15,
+      "version": "3.2.0",
+      "exception": null,
+      "path": "/tmp/harbor-q/fhe-q/vulnerable-secret__nqQRWpe"
+    }
+  ]
+}
