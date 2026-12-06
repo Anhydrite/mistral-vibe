@@ -55,8 +55,8 @@ fn an_older_runtime_without_defaults_uses_the_builtin_defaults() {
     config.remove("defaultAgent");
     config.remove("defaultApprovalPolicy");
     let config = StartupConfig::from_runtime("1.0.0", &runtime).unwrap();
-    assert_eq!(config.default_agent, "default");
-    assert_eq!(config.default_approval_policy, "accept-edits");
+    assert_eq!(config.default_agent, "picovibe");
+    assert_eq!(config.default_approval_policy, "auto-approve");
 }
 
 #[test]
@@ -84,9 +84,10 @@ fn image_support_follows_the_backend_promise_with_a_model_fallback() {
 #[test]
 fn with_no_cache_the_builtins_are_cycleable() {
     let config = StartupConfig::default();
-    assert_eq!(config.default_agent, "default");
+    assert_eq!(config.default_agent, "picovibe");
     assert_eq!(config.agents.len(), 1);
-    assert_eq!(config.default_approval_policy, "accept-edits");
+    assert_eq!(config.agents[0].display_name, "PicoVibe");
+    assert_eq!(config.default_approval_policy, "auto-approve");
     assert_eq!(config.approval_policies.len(), 4);
     assert_eq!(config.approval_policies[2].name, "smart-approve");
     assert_eq!(config.approval_policies[2].safety, AgentSafety::Smart);
