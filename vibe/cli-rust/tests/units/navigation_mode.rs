@@ -11,7 +11,7 @@ use crate::rail::with_items;
 use crate::support::{ctrl, press, redraw, row, send_key};
 
 /// A ready session with two approval policies, painted at 80x24.
-fn ready(mut app: App) -> App {
+pub fn ready(mut app: App) -> App {
     vibe_rs::agents::apply_runtime(
         &mut app,
         &json!({"runtime": {
@@ -250,15 +250,17 @@ fn enter_on_the_model_names_why_the_session_cannot_take_it() {
     app.session.startup_config.active_model = "mistral-medium-3.5".into();
     redraw(&mut app);
     app.session.shell_operation_id = Some("shell".into());
+
+    app.compacting = true;
     send_key(&mut app, ctrl('x'));
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Left);
     assert_eq!(nav::focused(&app), Some(Chrome::Model));
     press(&mut app, KeyCode::Enter);
     let notice = crate::feedback_support::notice_text(&app).unwrap_or_default();
-    assert!(notice.contains("shell command"), "{notice:?}");
+    assert!(notice.contains("wait for the current job"), "{notice:?}");
 
-    app.session.shell_operation_id = None;
+    app.compacting = false;
     app.set_status(Status::Starting);
     press(&mut app, KeyCode::Enter);
     let notice = crate::feedback_support::notice_text(&app).unwrap_or_default();

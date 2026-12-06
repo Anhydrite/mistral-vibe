@@ -8,6 +8,7 @@ use unicode_width::UnicodeWidthStr;
 use super::theme;
 use crate::agents;
 use crate::app::App;
+use crate::rail::nav::Chrome;
 use crate::server::AgentSafety;
 
 /// Between the model, the rate, the agent and the policy.
@@ -45,20 +46,22 @@ pub struct Title {
 
 /// ` 42 tok/s · lean · accept edits ─`, dropping the rate first when the line is too narrow.
 pub fn title(app: &App, width: u16) -> Title {
+    let letter = |chrome| super::rail::chrome_letter(app, chrome);
+    let cells = |span: &Option<Span>| span.as_ref().map_or(0, Span::width);
     let policy = agents::displayed(app);
     let bypass = agents::bypass_tool_permissions(app);
     let policy_name = agents::indicator_policy_name(policy, bypass);
-    let policy_width = policy_name.width();
-    let mode = match agents::indicator_agent_name(app) {
-        Some(agent) => format!("{agent}{SEP}{policy_name}"),
-        None => policy_name,
-    };
+    let mode_letter = letter(Chrome::Mode).filter(|_| !policy_name.is_empty());
+    let policy_width = cells(&mode_letter) + policy_name.width();
+    let agent = agents::indicator_agent_name(app).map(|agent| format!("{agent}{SEP}"));
+    let agent = agent.unwrap_or_default();
+    let mode_width = agent.width() + policy_width;
     let mode_style = theme::text(safety_color(agents::indicator_safety(policy, bypass)));
     let border = theme::border_style();
     let rate = rate(app.session.stats.tokens_per_second);
     // The border keeps a corner of its own on each side of the title.
     let room = (width as usize).saturating_sub(2);
-    let rate = match rate.width() + SEP.width() + mode.width() <= room {
+    let rate = match rate.width() + SEP.width() + mode_width <= room {
         true => rate,
         false => String::new(),
     };
@@ -68,10 +71,14 @@ pub fn title(app: &App, width: u16) -> Title {
         spans.push(Span::styled(SEP, theme::muted_style()));
     }
     // Only the policy name opens the mode picker; an agent prefix is no approval policy.
-    let at = spans.iter().map(Span::width).sum::<usize>() + mode.width() - policy_width;
+    let at = spans.iter().map(Span::width).sum::<usize>() + agent.width();
     let mode_cells = (at as u16, policy_width as u16);
-    if !mode.is_empty() {
-        spans.push(Span::styled(format!("{mode} "), mode_style));
+    if mode_width > 0 {
+        if !agent.is_empty() {
+            spans.push(Span::styled(agent, mode_style));
+        }
+        spans.extend(mode_letter);
+        spans.push(Span::styled(format!("{policy_name} "), mode_style));
     }
     spans.push(Span::styled("─", border));
     // The model's name lives in the bottom bar; the title keeps no cells for it.
@@ -136,9 +143,9 @@ pub fn mode_at(app: &App, at: (u16, u16)) -> bool {
     app.focus() == crate::focus::Focus::Composer && app.view.mode_area.contains(at.into())
 }
 
-/// Whether `at` is on the composer's model name while a click there may open `/model`, which needs an idle session like the typed command.
+/// Whether `at` is on the composer's model name while a click there may open `/model`, gated like the typed command.
 pub fn model_at(app: &App, at: (u16, u16)) -> bool {
     app.focus() == crate::focus::Focus::Composer
         && app.view.model_area.contains(at.into())
-        && crate::commands::submission::accepts_idle_command(app)
+        && crate::commands::submission::model_command_refusal(app).is_none()
 }

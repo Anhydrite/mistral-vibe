@@ -136,6 +136,12 @@ fn draw_option(app: &App, f: &mut Frame, area: Rect, row: Row, marks: Marks) {
             f.buffer_mut()
                 .set_string(x + 2, y, model_picker::NO_MATCHES_LABEL, dim);
         }
+        Row::Gap => {}
+        // Outdented to the marker column, so it reads as a heading, not a model.
+        Row::NeedsApiKey => {
+            f.buffer_mut()
+                .set_string(x, y, model_picker::NEEDS_API_KEY_LABEL, dim);
+        }
         Row::Default => {
             let label = model_picker::DEFAULT_LABEL;
             f.buffer_mut().set_string(x + 2, y, label, name_style);
@@ -144,10 +150,15 @@ fn draw_option(app: &App, f: &mut Frame, area: Rect, row: Row, marks: Marks) {
             f.buffer_mut().set_string(hint_x, y, hint, dim);
         }
         Row::Model(m) => {
-            let option = &app.model_picker.models[m];
-            let label = option.display_name.as_str();
+            let model = &app.model_picker.models[m];
+            let label = model.display_name.as_str();
             f.buffer_mut().set_string(x + 2, y, label, name_style);
-            draw_provider(f, area, label, option.provider.as_deref(), dim);
+            draw_provider(f, area, label, model.provider.as_deref(), dim);
+            if let Some(missing) = &model.missing_api_key {
+                let hint_x = x + 2 + label.chars().count() as u16;
+                let hint = format!("  {}", missing.env_var);
+                f.buffer_mut().set_string(hint_x, y, hint, dim);
+            }
         }
     }
 }

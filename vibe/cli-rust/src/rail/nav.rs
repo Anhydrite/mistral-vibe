@@ -11,6 +11,11 @@ use crate::focus::Focus;
 use crate::hints::{self, action, key, Hint};
 use crate::server::Client;
 
+mod letters;
+
+pub(super) use letters::jump;
+pub use letters::{here, letters, restore, returning, Back};
+
 /// A navigable target outside the rail's chips.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Chrome {
@@ -54,13 +59,15 @@ pub fn focused(app: &App) -> Option<Chrome> {
 pub fn area(app: &App, chrome: Chrome) -> Rect {
     let view = &app.view;
     match chrome {
-        Chrome::Model => Rect {
-            width: view
-                .model_area
-                .width
-                .saturating_sub(view.thinking_area.width),
-            ..view.model_area
-        },
+        Chrome::Model => {
+            // While letters show, a space parts the model name from the thinking level's letter.
+            let gap = u16::from(letters(app) && !view.thinking_area.is_empty());
+            let thinking = view.thinking_area.width + gap;
+            Rect {
+                width: view.model_area.width.saturating_sub(thinking),
+                ..view.model_area
+            }
+        }
         Chrome::Thinking => view.thinking_area,
         Chrome::Mode => view.mode_area,
         Chrome::Cwd => view.footer_cwd_area,
@@ -83,8 +90,13 @@ fn rows(app: &App) -> Vec<Vec<Spot>> {
         painted.map(|c| Spot::Chrome(*c)).collect()
     };
     let chips = painted(app).into_iter().map(Spot::Item).collect();
-    let title = chrome(&[Chrome::Thinking, Chrome::Mode]);
-    let footer = chrome(&[Chrome::Cwd, Chrome::Model, Chrome::Context]);
+    let title = chrome(&[Chrome::Mode]);
+    let footer = chrome(&[
+        Chrome::Cwd,
+        Chrome::Model,
+        Chrome::Thinking,
+        Chrome::Context,
+    ]);
     let mut rows = vec![chips, title, footer];
     rows.retain(|row| !row.is_empty());
     rows
@@ -211,7 +223,7 @@ fn activate(app: &mut App, client: &Arc<Client>) {
     let Some(spot) = current(app) else {
         return;
     };
-    let refusal = crate::commands::submission::idle_command_refusal(app);
+    let refusal = crate::commands::submission::model_command_refusal(app);
     match spot {
         Spot::Item(item) => super::open_recorded(app, client, item, "navigation"),
         Spot::Chrome(Chrome::Model | Chrome::Thinking) if refusal.is_some() => {

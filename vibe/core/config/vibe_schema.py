@@ -27,9 +27,13 @@ from vibe.core.agents.models import (
     BUILTIN_APPROVAL_POLICIES,
     PICOVIBE,
     REMOVED_BUILTIN_AGENTS,
+    RETIRED_BUILTIN_AGENTS,
     ApprovalPolicyName,
 )
-from vibe.core.config._catalog_filter import with_remote_models
+from vibe.core.config._catalog_filter import (
+    with_remote_models,
+    without_settings_on_hidden_models,
+)
 from vibe.core.config._defaults import (
     DEFAULT_API_RETRY_MAX_ELAPSED_TIME,
     DEFAULT_API_STREAM_IDLE_TIMEOUT,
@@ -820,12 +824,11 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
     def prepare_layers(
         cls, layers: list[tuple[str, dict[str, Any]]]
     ) -> list[tuple[str, dict[str, Any]]]:
-        layers = [(name, _with_policy_default(data)) for name, data in layers]
-        layers = _without_vibe_bot_local_tools(
-            _without_vibe_bot_ceiling(
-                with_remote_models(without_telemetry_opt_ins(layers))
-            )
-        )
+        layers = without_telemetry_opt_ins([
+            (name, _with_policy_default(data)) for name, data in layers
+        ])
+        layers = without_settings_on_hidden_models(layers, with_remote_models(layers))
+        layers = _without_vibe_bot_local_tools(_without_vibe_bot_ceiling(layers))
         layers = [
             (name, data if name in _REQUIREMENT_LAYERS else _without_requirements(data))
             for name, data in layers
@@ -1216,12 +1219,6 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             " is set. Supports glob patterns and regex with 're:' prefix."
         ),
     )
-    installed_agents: Annotated[list[str], WithConcatMerge()] = Field(
-        default_factory=list,
-        description=(
-            "A list of opt-in builtin agent names that have been explicitly installed."
-        ),
-    )
     default_agent: Annotated[str, WithReplaceMerge()] = Field(
         default=PICOVIBE.name,
         description=(
@@ -1239,6 +1236,16 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             "the agent names none. Builtin: ask, accept-edits, smart-approve, "
             "auto-approve. Applies in both interactive and programmatic "
             "(-p/--prompt) mode."
+        ),
+    )
+    approval_timeout_seconds: Annotated[int | None, WithReplaceMerge()] = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Seconds an unanswered tool approval prompt waits before being denied "
+            "automatically so the agent can continue. Unset uses the mode default "
+            "(300s in smart-approve; disabled in other modes). 0 disables the "
+            "timeout in every mode. Any positive value applies in every mode."
         ),
     )
     vibe_bot_max_approval_policy: Annotated[str, WithReplaceMerge()] = Field(
@@ -1401,6 +1408,16 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             " bundled)."
         ),
     )
+    experimental_enable_pr_auto_fix: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description=(
+            "Experimental: offer PR auto-fix in Vibe Desktop local sessions. While"
+            " on, the user can turn auto-fix on for a session's GitHub pull"
+            " request, and the session then wakes up on its own to fix a failed"
+            " required check, a merge conflict or a trusted review comment."
+            " Needs enable_pr_monitoring."
+        ),
+    )
     experimental_local_runtime_session_api: Annotated[bool, WithReplaceMerge()] = Field(
         default=True,
         description=(
@@ -1489,6 +1506,13 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
         description=(
             "Pin the prompt of the conversation section at the top of the "
             "transcript while scrolling; a click scrolls back to it."
+        ),
+    )
+    enable_user_hints: Annotated[bool, WithReplaceMerge()] = Field(
+        default=True,
+        description=(
+            "Show occasional tips about Vibe CLI shortcuts and commands while a "
+            "turn runs or after a reply."
         ),
     )
     collapse_turn_details: Annotated[bool, WithReplaceMerge()] = Field(
@@ -1949,11 +1973,22 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             # model call, which reports what is missing.
             return
         api_key_env = provider.api_key_env_var
-        if api_key_env and not resolve_api_key(api_key_env):
+        if not api_key_env:
+            return
+        from vibe.utils.api_keys import (
+            has_resolved_credential,
+            uses_cli_oidc_credential,
+        )
+
+        if not has_resolved_credential(api_key_env):
             raise MissingAPIKeyError(
                 api_key_env,
                 provider.name,
-                keyring_error=keyring_read_failure(api_key_env),
+                keyring_error=(
+                    None
+                    if uses_cli_oidc_credential(api_key_env)
+                    else keyring_read_failure(api_key_env)
+                ),
             )
 
     def get_mistral_provider(self) -> ProviderConfig | None:
@@ -2275,6 +2310,13 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
 
     @model_validator(mode="after")
     def _warn_removed_default_agent(self) -> VibeConfigSchema:
+        if self.default_agent in RETIRED_BUILTIN_AGENTS:
+            self._validation_warnings.append(
+                f"Default agent '{self.default_agent}' is no longer built in — "
+                f"sessions start on the '{PICOVIBE.name}' agent unless a "
+                f"custom agent is named '{self.default_agent}'."
+            )
+            return self
         if (replacement := REMOVED_BUILTIN_AGENTS.get(self.default_agent)) is None:
             return self
         self._validation_warnings.append(

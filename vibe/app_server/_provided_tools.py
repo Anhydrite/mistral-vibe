@@ -57,6 +57,7 @@ from vibe.app_server._cron import (
     CronArgs,
     CronResult,
     cron_input_schema,
+    cron_operation,
     run_cron,
 )
 from vibe.app_server._enter_worktree import (
@@ -215,6 +216,7 @@ from vibe.core.tools.builtins.todo import (
     write_todos,
 )
 from vibe.core.utils.matching import name_matches
+from vibe.observability.logging import logger
 
 VIBE_TOOL_GROUP = "vibe"
 
@@ -584,6 +586,8 @@ class VibeProvidedTools:
         enter_worktree: WorktreeEnterer | None = None,
         list_projects: ProjectLister | None = None,
         move_to_project: ProjectMover | None = None,
+        loop_anchor_of: Callable[[str], str | None] | None = None,
+        cron_finished: Callable[[str, str, ToolOutcome], None] | None = None,
     ) -> ToolRunnerFactory:
         """Build the runner of Vibe's own tools for one Session."""
         root = Path(storage_root).expanduser().resolve()
@@ -593,7 +597,7 @@ class VibeProvidedTools:
             directory = scratchpad_dir(root, session_id)
             workspace = cwd or Path.cwd
 
-            async def execute(call: ToolCall) -> ToolOutcome:
+            async def run(call: ToolCall) -> ToolOutcome:
                 try:
                     if call.tool == CRON_TOOL_NAME:
                         if scheduled_loops is None:
@@ -603,6 +607,11 @@ class VibeProvidedTools:
                         result = await run_cron(
                             CronArgs.model_validate(call.arguments),
                             scheduled_loops=await scheduled_loops(session_id),
+                            request_anchor=(
+                                loop_anchor_of(session_id)
+                                if loop_anchor_of is not None
+                                else None
+                            ),
                         )
                     elif call.tool == START_SESSION_TOOL_NAME:
                         if session_spawner is None or session_origin is None:
@@ -700,6 +709,19 @@ class VibeProvidedTools:
                         log_timeout(error, tool=call.tool, session_id=session_id)
                     return _failed(error)
                 return _succeeded(result)
+
+            async def execute(call: ToolCall) -> ToolOutcome:
+                outcome = await run(call)
+                if call.tool == CRON_TOOL_NAME and cron_finished is not None:
+                    try:
+                        cron_finished(
+                            session_id, cron_operation(call.arguments), outcome
+                        )
+                    except Exception:
+                        logger.warning(
+                            "Failed to send schedule telemetry", exc_info=True
+                        )
+                return outcome
 
             return execute
 

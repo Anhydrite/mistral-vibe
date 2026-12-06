@@ -1,4 +1,4 @@
-//! The footer names the active model left of the gauges; a plain click on it opens `/model`, busy turns, drags and double clicks do not.
+//! The footer names the active model left of the gauges; a plain click on it opens `/model`, busy turns, compactions, drags and double clicks do not.
 
 use crossterm::event::{MouseButton, MouseEventKind};
 use ratatui::buffer::Buffer;
@@ -111,6 +111,14 @@ fn the_model_is_neither_clickable_nor_hovered_while_a_turn_runs() {
 }
 
 #[test]
+fn the_model_is_neither_clickable_nor_hovered_while_a_compaction_runs() {
+    let (mut app, at) = footer();
+    app.compacting = true;
+
+    assert_inert(&mut app, at);
+}
+
+#[test]
 fn the_model_is_neither_clickable_nor_hovered_while_the_session_starts() {
     let (mut app, at) = footer();
     app.set_status(Status::Starting);
@@ -127,6 +135,7 @@ fn the_model_is_neither_clickable_nor_hovered_while_a_shell_command_runs() {
 }
 
 #[test]
+
 fn the_model_shows_the_link_style_and_pointer_hand_once_ready() {
     let (mut app, (x, y)) = footer();
     let plain = redraw(&mut app)[(x + 2, y)].style();
