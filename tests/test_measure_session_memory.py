@@ -347,6 +347,82 @@ def test_cwd_that_is_a_file_is_a_usage_error(tmp_path: Path, capsys) -> None:
     assert "--cwd" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("settle", ["nan", "inf", "-inf"])
+def test_non_finite_settle_is_rejected(settle: str, capsys) -> None:
+    # time.sleep raises ValueError/OverflowError on these instead of sleeping.
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--settle", settle])
+
+    assert exit_info.value.code == 2
+    assert "--settle" in capsys.readouterr().err
+
+
+def test_home_that_is_a_file_is_a_usage_error(tmp_path: Path, capsys) -> None:
+    regular_file = tmp_path / "not-a-home"
+    regular_file.write_text("x", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--home", str(regular_file)])
+
+    assert exit_info.value.code == 2
+    assert "--home" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("cmd", "expected"),
+    [
+        ("   ", "--app-server-cmd is empty"),
+        ("vibe-app-server-that-does-not-exist", "app server command not found"),
+        ("vibe-app-server '", "not a valid command"),
+    ],
+)
+def test_unusable_app_server_command_is_a_usage_error(
+    cmd: str, expected: str, capsys
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--app-server-cmd", cmd])
+
+    assert exit_info.value.code == 2
+    assert expected in capsys.readouterr().err
+
+
+def test_interpreter_that_is_not_executable_is_a_usage_error(
+    tmp_path: Path, capsys
+) -> None:
+    interpreter = tmp_path / ".venv" / "bin" / "python"
+    interpreter.parent.mkdir(parents=True)
+    interpreter.write_text("", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--checkout", str(tmp_path)])
+
+    assert exit_info.value.code == 2
+    assert "not executable" in capsys.readouterr().err
+
+
+def test_python_resolved_on_path_is_accepted(monkeypatch, tmp_path: Path) -> None:
+    # Popen would run a PATH name, so the boundary must not reject it.
+    name = next(
+        (
+            candidate
+            for candidate in ("python3", Path(sys.executable).name)
+            if measure.shutil.which(candidate) is not None
+        ),
+        None,
+    )
+    if name is None:
+        pytest.skip("no interpreter name is on PATH")
+
+    monkeypatch.setattr(measure, "spawn_sessions", lambda args, home: [])
+
+    assert (
+        measure.main(
+            ["--spawn", "1", "--checkout", str(tmp_path), "--python", name]
+        )
+        == 1
+    )
+
+
 def test_initialize_without_a_reported_pid_uses_the_spawned_one() -> None:
     server = (
         "import json, sys\n"

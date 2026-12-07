@@ -12,8 +12,9 @@ Two ways to measure, so that a before/after comparison runs on the same base:
   Reads them where they are, without touching them.
 - **spawn** (``--spawn N``): start ``N`` fresh app servers on the code you point
   it at, initialize one connection on each the way a client does, wait
-  ``--settle`` seconds, then measure. Every process it starts is stopped again
-  by the pid it recorded, so it never touches another session.
+  ``--settle`` seconds, then measure. Every process it starts is terminated
+  when the run ends (SIGTERM, then SIGKILL after a grace period), so it never
+  touches another session.
 
 ``--detail`` adds each process's anonymous and file-backed resident bytes
 (``RssAnon``/``RssFile``), which separates the heap from the mapped shared
@@ -50,6 +51,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
 import select
@@ -464,14 +466,17 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
             flags = ", ".join("--" + name.replace("_", "-") for name in given)
             parser.error(f"{flags} require --spawn")
     args.settle = 10.0 if args.settle is None else args.settle
-    if args.settle < 0:
-        parser.error(f"--settle must not be negative, not {args.settle}")
+    if not math.isfinite(args.settle) or args.settle < 0:
+        parser.error(f"--settle must be a finite non-negative number, not {args.settle}")
     if args.python is not None and args.checkout is None:
         parser.error("--python requires --checkout")
     if args.checkout is not None and args.app_server_cmd is not None:
         parser.error("--checkout and --app-server-cmd cannot be combined")
     if args.app_server_cmd is not None:
-        command = shlex.split(args.app_server_cmd)
+        try:
+            command = shlex.split(args.app_server_cmd)
+        except ValueError as error:
+            parser.error(f"--app-server-cmd is not a valid command: {error}")
         if not command:
             parser.error("--app-server-cmd is empty")
         if shutil.which(command[0]) is None:
@@ -488,9 +493,11 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
     if args.home is not None and args.home.exists() and not args.home.is_dir():
         parser.error(f"--home is not a directory: {args.home}")
     if args.checkout is not None:
-        interpreter = Path(_checkout_interpreter(args))
-        if not interpreter.is_file():
-            parser.error(f"interpreter does not exist: {interpreter}")
+        interpreter = _checkout_interpreter(args)
+        if shutil.which(interpreter) is None:
+            parser.error(
+                f"interpreter does not exist or is not executable: {interpreter}"
+            )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -501,7 +508,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.spawn is not None:
         if args.home is not None:
             home = args.home
-            home.mkdir(parents=True, exist_ok=True)
+            try:
+                home.mkdir(parents=True, exist_ok=True)
+            except OSError as error:
+                parser.error(f"--home cannot be created: {error}")
         else:
             scratch = Path(tempfile.mkdtemp(prefix="vibe-memory-"))
             home = scratch

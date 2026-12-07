@@ -81,8 +81,8 @@ uv run python scripts/measure_session_memory.py --spawn 3 --json
 
 `--detail` adds each app server's anonymous and file-backed resident bytes
 (`RssAnon`/`RssFile`), separating the heap from mapped shared objects. In
-`--spawn` mode every process the tool starts is stopped again by the pid it
-recorded, and `--checkout ROOT` (with `--python` naming its interpreter,
+`--spawn` mode every process the tool starts is terminated when the run ends
+(SIGTERM, then SIGKILL after a grace period), and `--checkout ROOT` (with `--python` naming its interpreter,
 defaulting to `ROOT/.venv/bin/python`) runs the app server from another tree,
 which is how a before/after comparison runs on the same measurement.
 
