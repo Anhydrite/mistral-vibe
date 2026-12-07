@@ -251,10 +251,17 @@ def render_table(sessions: list[Session], *, detail: bool) -> str:
     return "\n".join(lines)
 
 
+def _checkout_interpreter(args: argparse.Namespace) -> str:
+    return args.python or str(Path(args.checkout) / ".venv" / "bin" / "python")
+
+
 def _spawn_command(args: argparse.Namespace) -> list[str]:
     if args.checkout is not None:
-        python = args.python or str(Path(args.checkout) / ".venv" / "bin" / "python")
-        return [python, "-c", "from vibe.app_server.stdio import main; main()"]
+        return [
+            _checkout_interpreter(args),
+            "-c",
+            "from vibe.app_server.stdio import main; main()",
+        ]
     return shlex.split(args.app_server_cmd or SERVER_COMMAND)
 
 
@@ -317,7 +324,8 @@ def _initialize(process: subprocess.Popen[bytes]) -> int | None:
             raise SystemExit(f"initialize failed: {message['error']}")
         process.stdin.write(b'{"jsonrpc":"2.0","method":"initialized","params":{}}\n')
         process.stdin.flush()
-        return int(message.get("result", {}).get("process_id") or process.pid)
+        result = message.get("result", {})
+        return int(result.get("processId") or result.get("process_id") or process.pid)
 
 
 def spawn_sessions(args: argparse.Namespace, home: Path) -> list[Session]:
@@ -456,20 +464,25 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
             flags = ", ".join("--" + name.replace("_", "-") for name in given)
             parser.error(f"{flags} require --spawn")
     args.settle = 10.0 if args.settle is None else args.settle
-    args.app_server_cmd = args.app_server_cmd or SERVER_COMMAND
     if args.settle < 0:
         parser.error(f"--settle must not be negative, not {args.settle}")
+    if args.python is not None and args.checkout is None:
+        parser.error("--python requires --checkout")
+    if args.checkout is not None and args.app_server_cmd is not None:
+        parser.error("--checkout and --app-server-cmd cannot be combined")
+    args.app_server_cmd = args.app_server_cmd or SERVER_COMMAND
     if args.spawn is None:
         return
     if args.spawn < 1:
         parser.error(f"--spawn must be at least 1, not {args.spawn}")
-    for flag, path in (
-        ("--checkout", args.checkout),
-        ("--python", args.python),
-        ("--cwd", args.cwd),
-    ):
-        if path is not None and not Path(path).exists():
-            parser.error(f"{flag} does not exist: {path}")
+    if args.checkout is not None and not args.checkout.is_dir():
+        parser.error(f"--checkout is not a directory: {args.checkout}")
+    if args.cwd is not None and not args.cwd.is_dir():
+        parser.error(f"--cwd is not a directory: {args.cwd}")
+    if args.checkout is not None:
+        interpreter = Path(_checkout_interpreter(args))
+        if not interpreter.is_file():
+            parser.error(f"interpreter does not exist: {interpreter}")
 
 
 def main(argv: list[str] | None = None) -> int:

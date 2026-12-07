@@ -8,13 +8,14 @@ again, and the conversation data the session holds.
 Measured on the machine these numbers come from, with
 [`scripts/measure_session_memory.py`](../scripts/README.md#session-memory):
 
-| measurement | launcher | app server | total / delta |
+| measurement | launcher | app server | what the figure is |
 | --- | ---: | ---: | :--- |
-| seven live sessions, 2026-12-07T14:08Z | 26.3–57.1 MiB | 218.0–384.0 MiB | 244.3–441.0 MiB per session |
-| sum of those seven | — | — | 2261.1 MiB total |
-| six fresh sessions, no conversation | — | 132.9–133.8 MiB each | 798.9 MiB total for six |
-| one app server holding six sessions | — | 150.7 MiB | 150.7 MiB for the process, 25.1 MiB per held session |
-| one app server, six sessions with turns | — | 194.6 MiB | +43.9 MiB over six idle sessions, 7.3 MiB per held session |
+| seven live sessions, 2026-12-07T14:08Z | 26.3–57.1 MiB each | 218.0–384.0 MiB each | one process per session |
+| those seven, total | — | 2261.1 MiB | seven processes, launchers included |
+| six fresh sessions, no conversation | — | 132.9–133.8 MiB each | one process per session |
+| those six, total | — | 798.9 MiB | six processes |
+| one process, six idle sessions | — | 150.7 MiB | the whole process, 25.1 MiB per held session |
+| one process, six sessions after their turns | — | 194.6 MiB | the whole process, 32.4 MiB per held session; the turns add 43.9 MiB (7.3 MiB per held session) |
 
 ## Where the memory goes
 
@@ -29,7 +30,8 @@ of Python objects, 33.6 MB of it import machinery (module and code objects).
 **Conversation data is the rest.** Loading a 14 MiB session journal into a fresh
 server costs 23 MiB (`session/read` after `initialize`: 123.7 → 146.9 MiB); a
 1 MiB journal costs 12 MiB. Running turns adds more: the budget workload's six
-scripted sessions took a server from 128.6 MiB to 178.8 MiB, 8.4 MiB per session,
+scripted sessions took a server from 128.6 MiB to 178.8 MiB, adding 8.4 MiB per
+held session,
 and the real sessions measured above sit 85–250 MiB over the base after hours of
 tool output.
 That part is the conversation the session is keeping, not a cache that can be

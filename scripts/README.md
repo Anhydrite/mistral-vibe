@@ -82,8 +82,9 @@ uv run python scripts/measure_session_memory.py --spawn 3 --json
 `--detail` adds each app server's anonymous and file-backed resident bytes
 (`RssAnon`/`RssFile`), separating the heap from mapped shared objects. In
 `--spawn` mode every process the tool starts is stopped again by the pid it
-recorded, and `--checkout`/`--python` run the app server from another tree, which
-is how a before/after comparison runs on the same measurement.
+recorded, and `--checkout ROOT` (with `--python` naming its interpreter,
+defaulting to `ROOT/.venv/bin/python`) runs the app server from another tree,
+which is how a before/after comparison runs on the same measurement.
 
 Method notes, so two runs compare: RSS comes from `/proc/<pid>/status` in
 kibibytes and is reported in MiB; shared file mappings are counted in every

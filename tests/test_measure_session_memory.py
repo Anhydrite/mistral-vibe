@@ -206,14 +206,16 @@ def test_render_table_ends_every_column_where_its_header_ends() -> None:
 
 
 def test_initialize_reads_the_process_id_off_the_channel() -> None:
-    # The stdio channel's contract: one JSON-RPC message per line, answered by id.
+    # The stdio channel's contract: one JSON-RPC message per line, answered by
+    # id, with the result serialized by alias (processId), as the app server's
+    # own InitializeResponse is.
     server = (
         "import json, sys\n"
         "for line in sys.stdin:\n"
         "    message = json.loads(line)\n"
         "    if message.get('method') == 'initialize':\n"
         "        print(json.dumps({'jsonrpc': '2.0', 'id': message['id'],\n"
-        "            'result': {'process_id': 4242}}), flush=True)\n"
+        "            'result': {'processId': 4242}}), flush=True)\n"
     )
     process = subprocess.Popen(
         [sys.executable, "-c", server],
@@ -299,3 +301,69 @@ def test_missing_checkout_is_a_usage_error(tmp_path: Path, capsys) -> None:
 
     assert exit_info.value.code == 2
     assert "--checkout" in capsys.readouterr().err
+
+
+def test_checkout_without_its_interpreter_is_a_usage_error(
+    tmp_path: Path, capsys
+) -> None:
+    # A checkout with no .venv would otherwise surface as a Popen traceback.
+    (tmp_path / "vibe").mkdir()
+
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--checkout", str(tmp_path)])
+
+    assert exit_info.value.code == 2
+    assert "interpreter does not exist" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        (["--python", sys.executable], "--python requires --checkout"),
+        (
+            ["--checkout", ".", "--app-server-cmd", "vibe-app-server"],
+            "cannot be combined",
+        ),
+    ],
+)
+def test_ignored_spawn_combinations_are_usage_errors(
+    argv, expected, capsys
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", *argv])
+
+    assert exit_info.value.code == 2
+    assert expected in capsys.readouterr().err
+
+
+def test_cwd_that_is_a_file_is_a_usage_error(tmp_path: Path, capsys) -> None:
+    regular_file = tmp_path / "not-a-dir"
+    regular_file.write_text("x", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--cwd", str(regular_file)])
+
+    assert exit_info.value.code == 2
+    assert "--cwd" in capsys.readouterr().err
+
+
+def test_initialize_without_a_reported_pid_uses_the_spawned_one() -> None:
+    server = (
+        "import json, sys\n"
+        "for line in sys.stdin:\n"
+        "    message = json.loads(line)\n"
+        "    if message.get('method') == 'initialize':\n"
+        "        print(json.dumps({'jsonrpc': '2.0', 'id': message['id'],\n"
+        "            'result': {}}), flush=True)\n"
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-c", server],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        assert measure._initialize(process) == process.pid
+    finally:
+        process.kill()
+        process.wait()

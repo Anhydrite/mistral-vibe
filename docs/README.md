@@ -9,3 +9,4 @@ Welcome to the Mistral Vibe documentation! For basic setup, see the [main README
 - **[Proxy Setup](proxy-setup.md)** - Configure proxy and SSL certificate settings for corporate networks or firewalls.
 - **[Programmatic Mode](programmatic-mode.md)** - `vibe --prompt` options, exit codes, and the experimental agent socket and run server.
 - **[Managed Shell Tools](managed-shell-tools.md)** - OS-native shell tools and their Windows configuration.
+- **[Session Memory](session-memory.md)** - What a Vibe session costs in memory, where it goes, and the one next track that would cut it.
