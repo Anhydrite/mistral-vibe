@@ -1,0 +1,82 @@
+# What a Vibe session costs in memory
+
+A Vibe session is two processes: the Rust launcher (`vibe-rs`, 26–57 MiB) and the
+Python app server it starts (`vibe-app-server`, 218–384 MiB). The app server is
+the whole cost, and it splits into a per-process base that every session pays
+again, and the conversation data the session holds.
+
+Measured on the machine these numbers come from, with
+[`scripts/measure_session_memory.py`](../scripts/README.md#session-memory):
+
+| measurement | launcher | app server | per session |
+| --- | ---: | ---: | ---: |
+| seven live sessions, 2026-12-07T14:08Z | 26.3–57.1 MiB | 218.0–384.0 MiB | 244.3–441.0 MiB |
+| sum of those seven | — | — | 2261.1 MiB |
+| six fresh sessions, no conversation | — | 132.9–133.8 MiB each | 798.9 MiB |
+| one app server holding six sessions | — | 150.7 MiB | 150.7 MiB |
+| one app server, six sessions with turns | — | 194.6 MiB | 1.0 MiB per held session |
+
+## Where the memory goes
+
+**A fresh app server costs 133 MiB before it has a conversation.** Of that,
+22.3 MiB is file-backed (mapped shared objects) and 110.7 MiB is anonymous heap.
+It is the import graph the session path needs, not a cache: `import
+vibe.app_server.stdio` alone is 26 MiB, and the server's first `initialize`
+takes the process to 124 MiB. `python -X importtime`-style accounting puts 945
+modules on that path, and a `tracemalloc` snapshot at that point traces 63.6 MB
+of Python objects, 33.6 MB of it import machinery (module and code objects).
+
+**Conversation data is the rest.** Loading a 14 MiB session journal into a fresh
+server costs 23 MiB (`session/read` after `initialize`: 123.7 → 146.9 MiB); a
+1 MiB journal costs 12 MiB. Running turns adds more: the budget workload's six
+scripted sessions took a server from 128.6 MiB to 178.8 MiB, and the real
+sessions measured above sit 85–250 MiB over the base after hours of tool output.
+That part is the conversation the session is keeping, not a cache that can be
+evicted without changing what the session knows.
+
+**Nothing grows while a session is idle.** A server measured 25 s after its last
+request was the same size, and the `empty` shared scenario of
+[`scripts.perf`](../scripts/perf/README.md) keeps the same footprint after
+closing every session (only GC objects drop, 157k → 65k).
+
+## What does not help, measured
+
+The base is live memory, not fragmentation or an unused import block:
+
+| change | result |
+| --- | --- |
+| `MALLOC_ARENA_MAX=2` | 127.4 MiB vs 127.8 MiB baseline: noise |
+| `PYTHONMALLOC=malloc` | 132.8 MiB: worse |
+| `malloc_trim(0)` after startup | no change |
+| deferring the multiplex import off the single-connection stdio path | 132.9 vs 133.0 MiB: 0.1 MiB, and the multiplex module is on the session path anyway |
+
+Every module the server imports at startup is imported on a session's own path,
+so moving an import later moves the cost to the first request that needs it
+instead of removing it. Shaving the base means changing what a session runs, not
+when it imports it.
+
+## The lever is one app server per home, not one per session
+
+The launcher starts a separate app server per session, so six sessions pay the
+133 MiB base six times: 798.9 MiB for six empty sessions, on top of 2261.1 MiB
+for the seven real ones measured above. The app server already serves several
+sessions in one process (`vibe-app-server --multiplex`, one channel per client),
+which is what Vibe Desktop's pool does, and what `run_server/pool.rs` in the Rust
+CLI already does for headless runs: one process, one channel per run.
+
+Measured with the same tools on those shapes, six sessions cost 150.7 MiB empty
+and 194.6 MiB with turns in one process, against 798.9 MiB in six. The saving is
+the duplicated base, 5 × 133 MiB ≈ 665 MiB of the 2261.1 MiB, and it needs no
+change to what a session holds: the per-session data (85–250 MiB on those real
+sessions) moves with the session either way.
+
+Making the terminal client share one app server across sessions is an
+architecture decision, not a bounded fix: a shared process has one crash domain,
+one plugin and trust view per channel instead of per process, and the client-side
+state rules of ADR 0016 apply. Measure either shape with:
+
+```bash
+uv run python scripts/measure_session_memory.py --spawn 6 --settle 10
+uv run python -m scripts.perf.budget run            # six sessions, turns, one process
+uv run python -m scripts.perf shared run .@local --scenarios empty --counts 1,6
+```

@@ -59,3 +59,41 @@ uv run scripts/check_startup_import_cost.py --python .venv/bin/python
 # Override the project or config
 uv run scripts/check_startup_import_cost.py --project vibe --config path/to/config.toml
 ```
+
+## Session memory
+
+`measure_session_memory.py` reports the resident memory (RSS) of a Vibe session:
+the Rust launcher and the Python app server it runs, plus their sum — the number
+a user feels. It reads `/proc` only, so it works on any build and never touches
+a session it measures.
+
+```bash
+# The sessions running on this machine, largest first
+uv run python scripts/measure_session_memory.py --detail
+
+# Three fresh sessions from this checkout, measured 20 s after they initialize
+uv run python scripts/measure_session_memory.py --spawn 3 --settle 20 \
+    --python .venv/bin/python --checkout .
+
+# The same shape on the installed build, with the rows as JSON
+uv run python scripts/measure_session_memory.py --spawn 3 --json
+```
+
+`--detail` adds each app server's anonymous and file-backed resident bytes
+(`RssAnon`/`RssFile`), separating the heap from mapped shared objects. In
+`--spawn` mode every process the tool starts is stopped again by the pid it
+recorded, and `--checkout`/`--python` run the app server from another tree, which
+is how a before/after comparison runs on the same measurement.
+
+Method notes, so two runs compare: RSS comes from `/proc/<pid>/status` in
+kibibytes and is reported in MiB; shared file mappings are counted in every
+process that maps them (the `file` column is that part); a server's own child
+processes (a tool subprocess, an MCP server) are not part of the row. Spawn
+measurements need the same interpreter, the same `VIBE_HOME` content and the
+same `--settle` on both sides; `--home` defaults to a fresh scratch home, which
+is what keeps them comparable.
+
+For the shape of a whole workload rather than one session, use
+`scripts.perf.budget` (with turns and tool calls, ~40 s) or `scripts.perf` (a
+five-minute load test across many sessions); both report per-process memory
+next to the work a server did.
