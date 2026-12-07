@@ -459,31 +459,38 @@ def _rows(sessions: list[Session]) -> list[dict[str, object]]:
 SPAWN_ONLY_OPTIONS = ("settle", "home", "checkout", "python", "cwd", "app_server_cmd")
 
 
-def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    if args.spawn is None:
-        given = [name for name in SPAWN_ONLY_OPTIONS if getattr(args, name) is not None]
-        if given:
-            flags = ", ".join("--" + name.replace("_", "-") for name in given)
-            parser.error(f"{flags} require --spawn")
-    args.settle = 10.0 if args.settle is None else args.settle
-    if not math.isfinite(args.settle) or args.settle < 0:
-        parser.error(f"--settle must be a finite non-negative number, not {args.settle}")
-    if args.python is not None and args.checkout is None:
-        parser.error("--python requires --checkout")
-    if args.checkout is not None and args.app_server_cmd is not None:
-        parser.error("--checkout and --app-server-cmd cannot be combined")
-    if args.app_server_cmd is not None:
-        try:
-            command = shlex.split(args.app_server_cmd)
-        except ValueError as error:
-            parser.error(f"--app-server-cmd is not a valid command: {error}")
-        if not command:
-            parser.error("--app-server-cmd is empty")
-        if shutil.which(command[0]) is None:
-            parser.error(f"app server command not found: {command[0]}")
-    args.app_server_cmd = args.app_server_cmd or SERVER_COMMAND
-    if args.spawn is None:
+def _reject_spawn_only_options(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> None:
+    """Refuse a spawn-only option given without ``--spawn``, rather than ignore it."""
+    if args.spawn is not None:
         return
+    given = [name for name in SPAWN_ONLY_OPTIONS if getattr(args, name) is not None]
+    if given:
+        flags = ", ".join("--" + name.replace("_", "-") for name in given)
+        parser.error(f"{flags} require --spawn")
+
+
+def _validate_app_server_command(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> None:
+    """Check an explicit ``--app-server-cmd`` before it reaches ``Popen``."""
+    if args.app_server_cmd is None:
+        return
+    try:
+        command = shlex.split(args.app_server_cmd)
+    except ValueError as error:
+        parser.error(f"--app-server-cmd is not a valid command: {error}")
+    if not command:
+        parser.error("--app-server-cmd is empty")
+    if shutil.which(command[0]) is None:
+        parser.error(f"app server command not found: {command[0]}")
+
+
+def _validate_spawn_paths(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> None:
+    """Check the paths spawn mode will use, so a typo is a usage error."""
     if args.spawn < 1:
         parser.error(f"--spawn must be at least 1, not {args.spawn}")
     if args.checkout is not None and not args.checkout.is_dir():
@@ -498,6 +505,23 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
             parser.error(
                 f"interpreter does not exist or is not executable: {interpreter}"
             )
+
+
+def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    _reject_spawn_only_options(parser, args)
+    args.settle = 10.0 if args.settle is None else args.settle
+    if not math.isfinite(args.settle) or args.settle < 0:
+        parser.error(
+            f"--settle must be a finite non-negative number, not {args.settle}"
+        )
+    if args.python is not None and args.checkout is None:
+        parser.error("--python requires --checkout")
+    if args.checkout is not None and args.app_server_cmd is not None:
+        parser.error("--checkout and --app-server-cmd cannot be combined")
+    _validate_app_server_command(parser, args)
+    args.app_server_cmd = args.app_server_cmd or SERVER_COMMAND
+    if args.spawn is not None:
+        _validate_spawn_paths(parser, args)
 
 
 def main(argv: list[str] | None = None) -> int:

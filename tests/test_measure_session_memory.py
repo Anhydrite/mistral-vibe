@@ -326,9 +326,7 @@ def test_checkout_without_its_interpreter_is_a_usage_error(
         ),
     ],
 )
-def test_ignored_spawn_combinations_are_usage_errors(
-    argv, expected, capsys
-) -> None:
+def test_ignored_spawn_combinations_are_usage_errors(argv, expected, capsys) -> None:
     with pytest.raises(SystemExit) as exit_info:
         measure.main(["--spawn", "1", *argv])
 
@@ -416,9 +414,7 @@ def test_python_resolved_on_path_is_accepted(monkeypatch, tmp_path: Path) -> Non
     monkeypatch.setattr(measure, "spawn_sessions", lambda args, home: [])
 
     assert (
-        measure.main(
-            ["--spawn", "1", "--checkout", str(tmp_path), "--python", name]
-        )
+        measure.main(["--spawn", "1", "--checkout", str(tmp_path), "--python", name])
         == 1
     )
 
