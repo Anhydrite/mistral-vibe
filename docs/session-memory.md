@@ -8,13 +8,13 @@ again, and the conversation data the session holds.
 Measured on the machine these numbers come from, with
 [`scripts/measure_session_memory.py`](../scripts/README.md#session-memory):
 
-| measurement | launcher | app server | per session |
-| --- | ---: | ---: | ---: |
-| seven live sessions, 2026-12-07T14:08Z | 26.3–57.1 MiB | 218.0–384.0 MiB | 244.3–441.0 MiB |
-| sum of those seven | — | — | 2261.1 MiB |
-| six fresh sessions, no conversation | — | 132.9–133.8 MiB each | 798.9 MiB |
-| one app server holding six sessions | — | 150.7 MiB | 150.7 MiB |
-| one app server, six sessions with turns | — | 194.6 MiB | +43.9 MiB over six idle sessions |
+| measurement | launcher | app server | total / delta |
+| --- | ---: | ---: | :--- |
+| seven live sessions, 2026-12-07T14:08Z | 26.3–57.1 MiB | 218.0–384.0 MiB | 244.3–441.0 MiB per session |
+| sum of those seven | — | — | 2261.1 MiB total |
+| six fresh sessions, no conversation | — | 132.9–133.8 MiB each | 798.9 MiB total for six |
+| one app server holding six sessions | — | 150.7 MiB | 150.7 MiB for the process, 25.1 MiB per held session |
+| one app server, six sessions with turns | — | 194.6 MiB | +43.9 MiB over six idle sessions, 7.3 MiB per held session |
 
 ## Where the memory goes
 
@@ -59,18 +59,19 @@ when it imports it.
 ## The lever is one app server per home, not one per session
 
 The launcher starts a separate app server per session, so six sessions pay the
-133 MiB base six times: 798.9 MiB for six empty sessions, on top of 2261.1 MiB
-for the seven real ones measured above. The app server already serves several
-sessions in one process (`vibe-app-server --multiplex`, one channel per client),
-which is what Vibe Desktop's pool does, and what `run_server/pool.rs` in the Rust
-CLI already does for headless runs: one process, one channel per run.
+133 MiB base six times: 798.9 MiB for six empty sessions, against 244.3–441.0 MiB
+per real session for the seven measured above. The app server already serves
+several sessions in one process (`vibe-app-server --multiplex`, one channel per
+client), which is what Vibe Desktop's pool does, and what `run_server/pool.rs` in
+the Rust CLI already does for headless runs: one process, one channel per run.
 
-Measured with the same tools on those shapes, six sessions cost 150.7 MiB empty
-and 194.6 MiB with turns in one process (7.3 MiB per held session), against
-798.9 MiB in six separate ones. The saving is the duplicated base, 5 × 133 MiB
-≈ 665 MiB of the 2261.1 MiB, and it needs no change to what a session holds: the
-per-session data (85–250 MiB on those real sessions) moves with the session
-either way.
+Measured with the same tools on those shapes, one process holds six sessions for
+150.7 MiB empty (25.1 MiB per held session) and 194.6 MiB once each has run its
+turns (32.4 MiB per held session), where six separate ones cost 798.9 MiB: the
+turns add 43.9 MiB, 7.3 MiB per held session, on top of the shared base. The
+saving is the duplicated base, 5 × 133 MiB ≈ 665 MiB of the 2261.1 MiB, and it
+needs no change to what a session holds: the per-session data (85–250 MiB on
+those real sessions) moves with the session either way.
 
 Making the terminal client share one app server across sessions is an
 architecture decision, not a bounded fix: a shared process has one crash domain,
