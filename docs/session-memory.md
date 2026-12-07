@@ -14,7 +14,7 @@ Measured on the machine these numbers come from, with
 | sum of those seven | — | — | 2261.1 MiB |
 | six fresh sessions, no conversation | — | 132.9–133.8 MiB each | 798.9 MiB |
 | one app server holding six sessions | — | 150.7 MiB | 150.7 MiB |
-| one app server, six sessions with turns | — | 194.6 MiB | 1.0 MiB per held session |
+| one app server, six sessions with turns | — | 194.6 MiB | +43.9 MiB over six idle sessions |
 
 ## Where the memory goes
 
@@ -29,8 +29,9 @@ of Python objects, 33.6 MB of it import machinery (module and code objects).
 **Conversation data is the rest.** Loading a 14 MiB session journal into a fresh
 server costs 23 MiB (`session/read` after `initialize`: 123.7 → 146.9 MiB); a
 1 MiB journal costs 12 MiB. Running turns adds more: the budget workload's six
-scripted sessions took a server from 128.6 MiB to 178.8 MiB, and the real
-sessions measured above sit 85–250 MiB over the base after hours of tool output.
+scripted sessions took a server from 128.6 MiB to 178.8 MiB, 8.4 MiB per session,
+and the real sessions measured above sit 85–250 MiB over the base after hours of
+tool output.
 That part is the conversation the session is keeping, not a cache that can be
 evicted without changing what the session knows.
 
@@ -65,10 +66,11 @@ which is what Vibe Desktop's pool does, and what `run_server/pool.rs` in the Rus
 CLI already does for headless runs: one process, one channel per run.
 
 Measured with the same tools on those shapes, six sessions cost 150.7 MiB empty
-and 194.6 MiB with turns in one process, against 798.9 MiB in six. The saving is
-the duplicated base, 5 × 133 MiB ≈ 665 MiB of the 2261.1 MiB, and it needs no
-change to what a session holds: the per-session data (85–250 MiB on those real
-sessions) moves with the session either way.
+and 194.6 MiB with turns in one process (7.3 MiB per held session), against
+798.9 MiB in six separate ones. The saving is the duplicated base, 5 × 133 MiB
+≈ 665 MiB of the 2261.1 MiB, and it needs no change to what a session holds: the
+per-session data (85–250 MiB on those real sessions) moves with the session
+either way.
 
 Making the terminal client share one app server across sessions is an
 architecture decision, not a bounded fix: a shared process has one crash domain,

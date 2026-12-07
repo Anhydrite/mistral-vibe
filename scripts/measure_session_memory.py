@@ -52,6 +52,7 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import select
 import shlex
 import shutil
 import statistics
@@ -71,6 +72,7 @@ CLIENT_INFO = {
     "version": "1",
 }
 INITIALIZE_TIMEOUT_S = 120.0
+VALUE_WIDTH = 12
 
 
 @dataclass(frozen=True)
@@ -210,17 +212,24 @@ def summarize(sessions: list[Session]) -> dict[str, float | int]:
 
 
 def _mib(kib: int) -> str:
-    return f"{kib / 1024:8.1f}"
+    return f"{kib / 1024:{VALUE_WIDTH}.1f}"
 
 
 def render_table(sessions: list[Session], *, detail: bool) -> str:
     """The rows and their summary, in MiB."""
-    header = f"{'session':<14}{'launcher':>10}{'app server':>12}{'total':>10}"
+    header = (
+        f"{'session':<14}{'launcher':>{VALUE_WIDTH}}{'app server':>{VALUE_WIDTH}}"
+        f"{'total':>{VALUE_WIDTH}}"
+    )
     if detail:
-        header += f"{'anon':>10}{'file':>10}"
+        header += f"{'anon':>{VALUE_WIDTH}}{'file':>{VALUE_WIDTH}}"
     lines = [header]
     for session in sessions:
-        launcher = _mib(session.launcher.rss_kb) if session.launcher else f"{'-':>8}"
+        launcher = (
+            _mib(session.launcher.rss_kb)
+            if session.launcher
+            else f"{'-':>{VALUE_WIDTH}}"
+        )
         row = (
             f"{session.label:<14}{launcher}{_mib(session.server.rss_kb)}"
             f"{_mib(session.total_kb())}"
@@ -260,6 +269,26 @@ def _spawn_env(args: argparse.Namespace, home: Path) -> dict[str, str]:
     return env
 
 
+def _read_line(fd: int, pending: bytearray, deadline: float) -> bytes | None:
+    """One line from ``fd``, or ``None`` at end of file or past ``deadline``."""
+    while True:
+        end = pending.find(b"\n")
+        if end >= 0:
+            line = bytes(pending[:end])
+            del pending[: end + 1]
+            return line
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        ready, _, _ = select.select([fd], [], [], remaining)
+        if not ready:
+            return None
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            return None
+        pending += chunk
+
+
 def _initialize(process: subprocess.Popen[bytes]) -> int | None:
     """Send ``initialize`` on the server's channel; return its pid once answered."""
     assert process.stdin is not None and process.stdout is not None
@@ -271,10 +300,12 @@ def _initialize(process: subprocess.Popen[bytes]) -> int | None:
     }
     process.stdin.write(json.dumps(request).encode() + b"\n")
     process.stdin.flush()
+    fd = process.stdout.fileno()
+    pending = bytearray()
     deadline = time.monotonic() + INITIALIZE_TIMEOUT_S
-    while time.monotonic() < deadline:
-        line = process.stdout.readline()
-        if not line:
+    while True:
+        line = _read_line(fd, pending, deadline)
+        if line is None:
             return None
         try:
             message = json.loads(line)
@@ -287,7 +318,6 @@ def _initialize(process: subprocess.Popen[bytes]) -> int | None:
         process.stdin.write(b'{"jsonrpc":"2.0","method":"initialized","params":{}}\n')
         process.stdin.flush()
         return int(message.get("result", {}).get("process_id") or process.pid)
-    return None
 
 
 def spawn_sessions(args: argparse.Namespace, home: Path) -> list[Session]:
@@ -419,9 +449,12 @@ def _rows(sessions: list[Session]) -> list[dict[str, object]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.spawn is not None and args.spawn < 1:
+        parser.error(f"--spawn must be at least 1, not {args.spawn}")
     scratch: Path | None = None
-    if args.spawn:
+    if args.spawn is not None:
         if args.home is not None:
             home = args.home
             home.mkdir(parents=True, exist_ok=True)
@@ -431,11 +464,16 @@ def main(argv: list[str] | None = None) -> int:
         sessions = spawn_sessions(args, home)
     else:
         sessions = pair_sessions(read_processes())
-        if not sessions:
-            print("no running Vibe session found", file=sys.stderr)
-            return 1
     if scratch is not None:
         shutil.rmtree(scratch, ignore_errors=True)
+    if not sessions:
+        reason = (
+            "no running Vibe session found"
+            if args.spawn is None
+            else "no spawned app server was still running to be measured"
+        )
+        print(reason, file=sys.stderr)
+        return 1
     if args.json:
         print(
             json.dumps(

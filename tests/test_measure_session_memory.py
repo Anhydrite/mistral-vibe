@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
 import sys
+import time
+
+import pytest
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
@@ -178,3 +183,79 @@ def test_render_table_prints_a_row_per_session_and_the_summary() -> None:
     assert "pid 300" in rendered
     assert "140.0" in rendered  # the row's launcher + app server sum
     assert "sum 140.0 MiB over 1 sessions" in rendered
+
+
+def test_render_table_ends_every_column_where_its_header_ends() -> None:
+    sessions = [
+        measure.Session(
+            "pid 300",
+            _process(200, 0, "vibe", 40 * 1024),
+            _process(300, 200, "s", 100 * 1024),
+        )
+    ]
+
+    for detail in (False, True):
+        header, row = measure.render_table(sessions, detail=detail).splitlines()[:2]
+        assert len(header) == len(row)
+        for label, value in (
+            ("launcher", "40.0"),
+            ("app server", "100.0"),
+            ("total", "140.0"),
+        ):
+            end = header.index(label) + len(label)
+            assert row[:end].endswith(value)
+
+
+def test_initialize_reads_the_process_id_off_the_channel() -> None:
+    # The stdio channel's contract: one JSON-RPC message per line, answered by id.
+    server = (
+        "import json, sys\n"
+        "for line in sys.stdin:\n"
+        "    message = json.loads(line)\n"
+        "    if message.get('method') == 'initialize':\n"
+        "        print(json.dumps({'jsonrpc': '2.0', 'id': message['id'],\n"
+        "            'result': {'process_id': 4242}}), flush=True)\n"
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-c", server],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        assert measure._initialize(process) == 4242
+    finally:
+        process.kill()
+        process.wait()
+
+
+def test_initialize_gives_up_on_a_server_that_never_answers(monkeypatch) -> None:
+    monkeypatch.setattr(measure, "INITIALIZE_TIMEOUT_S", 0.3)
+    process = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        started = time.monotonic()
+        assert measure._initialize(process) is None
+        assert time.monotonic() - started < 5
+    finally:
+        process.kill()
+        process.wait()
+
+
+@pytest.mark.parametrize("spawn", ["0", "-2"])
+def test_spawn_below_one_is_rejected(spawn: str, capsys) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", spawn])
+
+    assert exit_info.value.code == 2
+    assert "--spawn" in capsys.readouterr().err
+
+
+def test_main_fails_when_every_spawned_server_stopped(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(measure, "spawn_sessions", lambda args, home: [])
+
+    assert measure.main(["--spawn", "1", "--home", str(tmp_path)]) == 1
