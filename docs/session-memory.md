@@ -58,9 +58,11 @@ when it imports it.
 
 ## The lever is one app server per home, not one per session
 
-The launcher starts a separate app server per session, so six sessions pay the
-133 MiB base six times: 798.9 MiB for six empty sessions, against 244.3–441.0 MiB
-per real session for the seven measured above. The app server already serves
+The launcher starts a separate app server per session, so the six measured empty
+sessions paid the 133 MiB base six times: 798.9 MiB, where one app-server process
+holding the same six costs 150.7 MiB. On the seven real sessions measured above,
+6 × 133 MiB ≈ 798 MiB of their 2261.1 MiB total is that same base repeated, which
+is why they cost 244.3–441.0 MiB each. The app server already serves
 several sessions in one process (`vibe-app-server --multiplex`, one channel per
 client), which is what Vibe Desktop's pool does, and what `run_server/pool.rs` in
 the Rust CLI already does for headless runs: one process, one channel per run.
@@ -69,9 +71,9 @@ Measured with the same tools on those shapes, one process holds six sessions for
 150.7 MiB empty (25.1 MiB per held session) and 194.6 MiB once each has run its
 turns (32.4 MiB per held session), where six separate ones cost 798.9 MiB: the
 turns add 43.9 MiB, 7.3 MiB per held session, on top of the shared base. The
-saving is the duplicated base, 5 × 133 MiB ≈ 665 MiB of the 2261.1 MiB, and it
-needs no change to what a session holds: the per-session data (85–250 MiB on
-those real sessions) moves with the session either way.
+saving is that duplicated base, and it needs no change to what a session holds:
+the per-session data (85–250 MiB on those real sessions) moves with the session
+either way.
 
 Making the terminal client share one app server across sessions is an
 architecture decision, not a bounded fix: a shared process has one crash domain,

@@ -64,8 +64,8 @@ uv run scripts/check_startup_import_cost.py --project vibe --config path/to/conf
 
 `measure_session_memory.py` reports the resident memory (RSS) of a Vibe session:
 the Rust launcher and the Python app server it runs, plus their sum — the number
-a user feels. It reads `/proc` only, so it works on any build and never touches
-a session it measures.
+a user feels. In its default live mode it reads `/proc` only, so it works on any
+build and never touches a session it measures.
 
 ```bash
 # The sessions running on this machine, largest first

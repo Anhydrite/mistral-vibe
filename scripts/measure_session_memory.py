@@ -255,7 +255,7 @@ def _spawn_command(args: argparse.Namespace) -> list[str]:
     if args.checkout is not None:
         python = args.python or str(Path(args.checkout) / ".venv" / "bin" / "python")
         return [python, "-c", "from vibe.app_server.stdio import main; main()"]
-    return shlex.split(args.app_server_cmd)
+    return shlex.split(args.app_server_cmd or SERVER_COMMAND)
 
 
 def _spawn_env(args: argparse.Namespace, home: Path) -> dict[str, str]:
@@ -389,7 +389,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--settle",
         type=float,
-        default=10.0,
         metavar="S",
         help="spawn mode: seconds to wait after initialize before measuring (10)",
     )
@@ -412,7 +411,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--app-server-cmd",
-        default=SERVER_COMMAND,
         metavar="CMD",
         help=f"spawn mode: app-server command without --checkout ({SERVER_COMMAND})",
     )
@@ -448,11 +446,36 @@ def _rows(sessions: list[Session]) -> list[dict[str, object]]:
     ]
 
 
+SPAWN_ONLY_OPTIONS = ("settle", "home", "checkout", "python", "cwd", "app_server_cmd")
+
+
+def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.spawn is None:
+        given = [name for name in SPAWN_ONLY_OPTIONS if getattr(args, name) is not None]
+        if given:
+            flags = ", ".join("--" + name.replace("_", "-") for name in given)
+            parser.error(f"{flags} require --spawn")
+    args.settle = 10.0 if args.settle is None else args.settle
+    args.app_server_cmd = args.app_server_cmd or SERVER_COMMAND
+    if args.settle < 0:
+        parser.error(f"--settle must not be negative, not {args.settle}")
+    if args.spawn is None:
+        return
+    if args.spawn < 1:
+        parser.error(f"--spawn must be at least 1, not {args.spawn}")
+    for flag, path in (
+        ("--checkout", args.checkout),
+        ("--python", args.python),
+        ("--cwd", args.cwd),
+    ):
+        if path is not None and not Path(path).exists():
+            parser.error(f"{flag} does not exist: {path}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.spawn is not None and args.spawn < 1:
-        parser.error(f"--spawn must be at least 1, not {args.spawn}")
+    _validate_args(parser, args)
     scratch: Path | None = None
     if args.spawn is not None:
         if args.home is not None:

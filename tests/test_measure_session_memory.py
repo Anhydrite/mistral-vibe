@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 from pathlib import Path
 import subprocess
 import sys
@@ -255,7 +254,48 @@ def test_spawn_below_one_is_rejected(spawn: str, capsys) -> None:
     assert "--spawn" in capsys.readouterr().err
 
 
-def test_main_fails_when_every_spawned_server_stopped(monkeypatch, tmp_path: Path) -> None:
+def test_main_fails_when_every_spawned_server_stopped(
+    monkeypatch, tmp_path: Path
+) -> None:
     monkeypatch.setattr(measure, "spawn_sessions", lambda args, home: [])
 
     assert measure.main(["--spawn", "1", "--home", str(tmp_path)]) == 1
+
+
+def test_negative_settle_is_rejected(capsys) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--settle", "-5"])
+
+    assert exit_info.value.code == 2
+    assert "--settle" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--checkout", "."],
+        ["--python", "python3"],
+        ["--home", "somewhere"],
+        ["--cwd", "."],
+        ["--settle", "5"],
+        ["--app-server-cmd", "vibe-app-server"],
+    ],
+)
+def test_spawn_only_options_need_spawn(argv, monkeypatch, capsys) -> None:
+    def fail(*_args, **_kwargs):
+        raise AssertionError("a live measurement must not run")
+
+    monkeypatch.setattr(measure, "read_processes", fail)
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(argv)
+
+    assert exit_info.value.code == 2
+    assert argv[0] in capsys.readouterr().err
+
+
+def test_missing_checkout_is_a_usage_error(tmp_path: Path, capsys) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        measure.main(["--spawn", "1", "--checkout", str(tmp_path / "absent")])
+
+    assert exit_info.value.code == 2
+    assert "--checkout" in capsys.readouterr().err
