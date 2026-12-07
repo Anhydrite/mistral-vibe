@@ -470,6 +470,12 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         parser.error("--python requires --checkout")
     if args.checkout is not None and args.app_server_cmd is not None:
         parser.error("--checkout and --app-server-cmd cannot be combined")
+    if args.app_server_cmd is not None:
+        command = shlex.split(args.app_server_cmd)
+        if not command:
+            parser.error("--app-server-cmd is empty")
+        if shutil.which(command[0]) is None:
+            parser.error(f"app server command not found: {command[0]}")
     args.app_server_cmd = args.app_server_cmd or SERVER_COMMAND
     if args.spawn is None:
         return
@@ -479,6 +485,8 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         parser.error(f"--checkout is not a directory: {args.checkout}")
     if args.cwd is not None and not args.cwd.is_dir():
         parser.error(f"--cwd is not a directory: {args.cwd}")
+    if args.home is not None and args.home.exists() and not args.home.is_dir():
+        parser.error(f"--home is not a directory: {args.home}")
     if args.checkout is not None:
         interpreter = Path(_checkout_interpreter(args))
         if not interpreter.is_file():

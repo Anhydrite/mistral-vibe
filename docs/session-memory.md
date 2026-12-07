@@ -8,14 +8,16 @@ again, and the conversation data the session holds.
 Measured on the machine these numbers come from, with
 [`scripts/measure_session_memory.py`](../scripts/README.md#session-memory):
 
-| measurement | launcher | app server | what the figure is |
-| --- | ---: | ---: | :--- |
-| seven live sessions, 2026-12-07T14:08Z | 26.3–57.1 MiB each | 218.0–384.0 MiB each | one process per session |
-| those seven, total | — | 2261.1 MiB | seven processes, launchers included |
-| six fresh sessions, no conversation | — | 132.9–133.8 MiB each | one process per session |
-| those six, total | — | 798.9 MiB | six processes |
-| one process, six idle sessions | — | 150.7 MiB | the whole process, 25.1 MiB per held session |
-| one process, six sessions after their turns | — | 194.6 MiB | the whole process, 32.4 MiB per held session; the turns add 43.9 MiB (7.3 MiB per held session) |
+| measurement | what the figure covers | MiB |
+| --- | --- | ---: |
+| one live session, seven measured | its launcher | 26.3-57.1 |
+| one live session, seven measured | its app server | 218.0-384.0 |
+| one live session, seven measured | the session: launcher plus app server | 244.3-441.0 |
+| the seven live sessions | all seven sessions, launchers and app servers | 2261.1 |
+| one fresh session, no conversation, six measured | its app server | 132.9-133.8 |
+| the six fresh sessions | their six app servers only | 798.9 |
+| one app server holding six idle sessions | that process | 150.7 |
+| the same process after its six sessions each ran a turn | that process | 194.6 |
 
 ## Where the memory goes
 
