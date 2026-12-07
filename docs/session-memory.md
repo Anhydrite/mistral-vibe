@@ -89,3 +89,45 @@ uv run python scripts/measure_session_memory.py --spawn 6 --settle 10
 uv run python -m scripts.perf.budget run            # six sessions, turns, one process
 uv run python -m scripts.perf shared run .@local --scenarios empty --counts 1,6
 ```
+
+## What was measured here, and what was not
+
+Every figure in the table above was read on the machine this was written on, with
+the tools in this repository, in December 2026: seven live sessions read from
+`/proc`, six app servers spawned from this checkout, one multiplexed app server
+holding six sessions with a scripted model, and one real session journal loaded
+into a fresh server. None of the table's numbers is an estimate, and the commands
+below reproduce them.
+
+Three things were not exercised while this was written, and none of them is
+claimed as covered:
+
+1. The script's argument checks against a running installation: the usage errors
+   are covered by tests, not driven against the installed CLI.
+2. The table's figures against values the product reports about itself: they come
+   from `/proc`, the kernel's accounting for the process, not from a metric the
+   app server exposes.
+3. A parseable verdict field in the ACP pipeline agent's output: the live
+   validation pass of this change produced no structured verdict, which is why
+   the coverage below is what these commands reproduce, not a scenario matrix.
+
+To reproduce the table:
+
+```bash
+# the seven live sessions: launcher, app server, total, and the anon/file split
+uv run python scripts/measure_session_memory.py --detail
+
+# six fresh sessions, one process each (the launcher-free rows)
+uv run python scripts/measure_session_memory.py --spawn 6 --settle 10 --detail \
+    --checkout . --python .venv/bin/python
+
+# one process holding six sessions: idle, and after each has run a turn
+uv run python -m scripts.perf shared run .@local --scenarios empty --counts 1,6
+uv run python -m scripts.perf.budget run
+```
+
+The journal-load figures (a 14 MiB session costing 23 MiB, a 1 MiB one costing
+12 MiB) came from an ad-hoc probe that opened a real session on a fresh app
+server and read `/proc/<pid>/statm` after `initialize` and again after
+`session/read`; that probe is not kept in the tree, so treat those two numbers as
+the reading they are rather than as a reproducible run.
