@@ -36,6 +36,7 @@ from vibe.core.trusted_folders import trusted_folders_manager
 if TYPE_CHECKING:
     from vibe.app_server._agent_socket import AgentSocketMount
     from vibe.app_server._process_services import ProcessServices
+    from vibe.app_server._shared_endpoint import SharedEndpointMount
     from vibe.app_server.multiplex import ChannelOpen, ChannelServer
     from vibe.app_server.transport import JsonRpcTransport
 
@@ -43,14 +44,15 @@ logger = logging.getLogger(__name__)
 
 
 async def serve_with(
-    transport: JsonRpcTransport,
+    transport: JsonRpcTransport | None,
     services: ProcessServices,
     *,
     multiplex: bool,
+    shared_endpoint: SharedEndpointMount | None,
     additional_builtin_plugin_roots: Sequence[Path],
     agent_socket: AgentSocketMount | None,
 ) -> None:
-    if multiplex:
+    if multiplex or shared_endpoint is not None:
 
         async def create_channel(
             channel: JsonRpcTransport,
@@ -147,7 +149,11 @@ async def serve_with(
             # The other processes then miss this one's turns: say so loudly.
             logger.error("Could not answer other app-server processes", exc_info=True)
         try:
-            await serve_multiplexed(transport, create_channel)
+            if shared_endpoint is None:
+                assert transport is not None
+                await serve_multiplexed(transport, create_channel)
+            else:
+                await shared_endpoint.serve(create_channel)
         finally:
             # Before the sessions it reads stop.
             await peers.close()
@@ -159,6 +165,7 @@ async def serve_with(
             )
         return
     if agent_socket is None:
+        assert transport is not None
         process = HarnessProcess(
             services=services,
             additional_builtin_plugin_roots=additional_builtin_plugin_roots,
@@ -167,6 +174,7 @@ async def serve_with(
             transport, transport_kind="stdio", process=process, warm_connectors=True
         )
     else:
+        assert transport is not None
         harness = await create_harness_server(
             transport,
             transport_kind="stdio",

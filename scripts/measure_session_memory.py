@@ -57,12 +57,15 @@ from pathlib import Path
 import select
 import shlex
 import shutil
+import socket
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
+from typing import Any
 
+SHARED_START_TIMEOUT_S = 60.0
 SERVER_COMMAND = "vibe-app-server"
 # The Rust TUI sets its own process title; a launcher that kept its argv[0].
 LAUNCHER_COMMANDS = frozenset({"vibe-rs", "vibe"})
@@ -375,6 +378,78 @@ def spawn_sessions(args: argparse.Namespace, home: Path) -> list[Session]:
             _stop(process)
 
 
+SHARED_KEY = "memory-probe"
+
+
+def _shared_record(home: Path) -> Path:
+    return home / "active" / "mux" / f"{SHARED_KEY}.json"
+
+
+def shared_sessions(args: argparse.Namespace, home: Path) -> list[Session]:
+    """Start one shared app server, open ``args.shared`` sessions on it, and
+    measure that one process: what every session of a workspace then costs.
+    """
+    command = [*_spawn_command(args), "--shared-endpoint", SHARED_KEY]
+    env = _spawn_env(args, home)
+    stderr_path = home / "shared-stderr.log"
+    record_path = _shared_record(home)
+    opened: list[tuple[socket.socket, Any]] = []
+    with stderr_path.open("wb") as stderr:
+        process = subprocess.Popen(
+            command,
+            cwd=str(args.cwd or os.getcwd()),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=stderr,
+            start_new_session=True,
+        )
+        try:
+            deadline = time.monotonic() + SHARED_START_TIMEOUT_S
+            while not record_path.exists():
+                if process.poll() is not None or time.monotonic() > deadline:
+                    raise SystemExit(
+                        f"the shared app server did not register; see {stderr_path}"
+                    )
+                time.sleep(0.05)
+            record = json.loads(record_path.read_text())
+            for _ in range(args.shared):
+                sock = socket.create_connection(
+                    ("127.0.0.1", record["port"]), timeout=INITIALIZE_TIMEOUT_S
+                )
+                file = sock.makefile("rwb")
+                file.write(json.dumps({"token": record["token"]}).encode() + b"\n")
+                file.flush()
+                if not json.loads(file.readline()).get("ok"):
+                    raise SystemExit("the shared app server refused this session")
+                request = {
+                    "jsonrpc": "2.0",
+                    "id": "memory-probe",
+                    "method": "initialize",
+                    "params": {"clientInfo": CLIENT_INFO, "capabilities": {}},
+                }
+                file.write(json.dumps(request).encode() + b"\n")
+                file.flush()
+                file.write(b'{"jsonrpc":"2.0","method":"initialized","params":{}}\n')
+                file.flush()
+                opened.append((sock, file))
+            time.sleep(args.settle)
+            by_pid = {entry.pid: entry for entry in read_processes()}
+            server = by_pid.get(int(record["processId"]))
+            if server is None:
+                print(
+                    "warning: the shared app server stopped before it was measured",
+                    file=sys.stderr,
+                )
+                return []
+            return [Session(f"one process, {args.shared} session(s)", None, server)]
+        finally:
+            for sock, file in opened:
+                file.close()
+                sock.close()
+            _stop(process)
+
+
 def _stop(process: subprocess.Popen[bytes]) -> None:
     if process.poll() is not None:
         return
@@ -395,6 +470,15 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         metavar="N",
         help="start N fresh app servers on the given code instead of reading live sessions",
+    )
+    parser.add_argument(
+        "--shared",
+        type=int,
+        metavar="N",
+        help=(
+            "start one shared app-server (--shared-endpoint) and open N sessions "
+            "on it, instead of one process each"
+        ),
     )
     parser.add_argument(
         "--settle",
@@ -463,12 +547,12 @@ def _reject_spawn_only_options(
     parser: argparse.ArgumentParser, args: argparse.Namespace
 ) -> None:
     """Refuse a spawn-only option given without ``--spawn``, rather than ignore it."""
-    if args.spawn is not None:
+    if args.spawn is not None or args.shared is not None:
         return
     given = [name for name in SPAWN_ONLY_OPTIONS if getattr(args, name) is not None]
     if given:
         flags = ", ".join("--" + name.replace("_", "-") for name in given)
-        parser.error(f"{flags} require --spawn")
+        parser.error(f"{flags} require --spawn or --shared")
 
 
 def _validate_app_server_command(
@@ -520,8 +604,14 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         parser.error("--checkout and --app-server-cmd cannot be combined")
     _validate_app_server_command(parser, args)
     args.app_server_cmd = args.app_server_cmd or SERVER_COMMAND
+    if args.spawn is not None and args.shared is not None:
+        parser.error("--spawn and --shared cannot be combined")
     if args.spawn is not None:
         _validate_spawn_paths(parser, args)
+    if args.shared is not None and args.shared < 1:
+        parser.error(f"--shared must be at least 1, not {args.shared}")
+    if args.shared is not None:
+        _validate_spawn_paths(parser, argparse.Namespace(**{**vars(args), "spawn": 1}))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -529,7 +619,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     _validate_args(parser, args)
     scratch: Path | None = None
-    if args.spawn is not None:
+    if args.spawn is not None or args.shared is not None:
         if args.home is not None:
             home = args.home
             try:
@@ -539,7 +629,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             scratch = Path(tempfile.mkdtemp(prefix="vibe-memory-"))
             home = scratch
-        sessions = spawn_sessions(args, home)
+        sessions = (
+            shared_sessions(args, home)
+            if args.shared is not None
+            else spawn_sessions(args, home)
+        )
     else:
         sessions = pair_sessions(read_processes())
     if scratch is not None:
@@ -547,7 +641,7 @@ def main(argv: list[str] | None = None) -> int:
     if not sessions:
         reason = (
             "no running Vibe session found"
-            if args.spawn is None
+            if args.spawn is None and args.shared is None
             else "no spawned app server was still running to be measured"
         )
         print(reason, file=sys.stderr)

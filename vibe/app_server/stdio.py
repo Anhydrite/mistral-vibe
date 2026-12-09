@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from vibe.app_server._agent_socket import AgentSocketMount
+    from vibe.app_server._shared_endpoint import SharedEndpointMount
     from vibe.app_server.transport import (
         BinaryLineReader,
         BinaryLineWriter,
@@ -60,13 +61,14 @@ async def serve_stdio(
 
 
 async def _serve(
-    transport: JsonRpcTransport,
+    transport: JsonRpcTransport | None,
     *,
     multiplex: bool,
     additional_builtin_plugin_roots: Sequence[Path],
     agent_socket: AgentSocketMount | None,
     tune_gc: bool,
     startup_started_at: float | None = None,
+    shared_endpoint: SharedEndpointMount | None = None,
 ) -> None:
     from vibe._experimental_harness import require_experimental_harness
     from vibe.app_server._process_services import ProcessServices, StartupTiming
@@ -100,6 +102,7 @@ async def _serve(
             transport,
             services,
             multiplex=multiplex,
+            shared_endpoint=shared_endpoint,
             additional_builtin_plugin_roots=additional_builtin_plugin_roots,
             agent_socket=agent_socket,
         )
@@ -119,6 +122,15 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     # the protocol (vibe.app_server._agent_socket) may change without notice.
     mode.add_argument(
         "--agent-socket", type=Path, metavar="PATH", help=argparse.SUPPRESS
+    )
+    # One process per workspace, one connection per session: see ADR 0023.
+    mode.add_argument(
+        "--shared-endpoint",
+        metavar="KEY",
+        help=(
+            "Serve every session of one workspace on loopback TCP, registered in "
+            "$VIBE_HOME/active/mux; exits once its last connection closes."
+        ),
     )
     parser.add_argument(
         "--additional-builtin-plugin-root",
@@ -203,21 +215,38 @@ def main(argv: Sequence[str] | None = None) -> None:
     # error instead of serving on the legacy fallback. Stdout stays clean for
     # the JSON-RPC stream; the error goes to stderr with a non-zero exit.
     try:
-        asyncio.run(
-            serve_stdio(
-                multiplex=args.multiplex,
-                additional_builtin_plugin_roots=_builtin_plugin_roots(args),
-                agent_socket=agent_socket,
-                end_on_sigterm=True,
-                tune_gc=True,
-                startup_started_at=started_at,
+        if args.shared_endpoint is not None:
+            from vibe.app_server._shared_endpoint import serve_shared_endpoint
+
+            asyncio.run(
+                serve_shared_endpoint(
+                    args.shared_endpoint,
+                    version=_version(),
+                    additional_builtin_plugin_roots=tuple(_builtin_plugin_roots(args)),
+                )
             )
-        )
+        else:
+            asyncio.run(
+                serve_stdio(
+                    multiplex=args.multiplex,
+                    additional_builtin_plugin_roots=_builtin_plugin_roots(args),
+                    agent_socket=agent_socket,
+                    end_on_sigterm=True,
+                    tune_gc=True,
+                    startup_started_at=started_at,
+                )
+            )
     except ExperimentalHarnessUnavailableError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
     finally:
         _neutralize_stdout()
+
+
+def _version() -> str:
+    from vibe import __version__
+
+    return __version__
 
 
 def _connect_agent_socket(path: Path) -> AgentSocketMount:

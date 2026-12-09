@@ -79,13 +79,29 @@ saving is that duplicated base, and it needs no change to what a session holds:
 the per-session data (85–250 MiB on those real sessions) moves with the session
 either way.
 
-Making the terminal client share one app server across sessions is an
-architecture decision, not a bounded fix: a shared process has one crash domain,
-one plugin and trust view per channel instead of per process, and the client-side
-state rules of ADR 0016 apply. Measure either shape with:
+**The terminal client now does this.** One app server serves every session of a
+workspace (`vibe-app-server --shared-endpoint`, [ADR
+0023](adr/0023-shared-app-server-endpoint.md)): a session connects to it over
+loopback TCP instead of starting a process of its own, and the endpoint exits
+when its last session does. Measured with the same tool on the same day, one
+process holding N empty sessions against N separate app servers:
+
+| sessions | N separate app servers | one shared app server | saved |
+| ---: | ---: | ---: | ---: |
+| 1 | 132.6 MiB | 130.2 MiB | 2.4 |
+| 2 | 264.3 MiB | 129.7 MiB | 134.6 |
+| 3 | 396.0 MiB | 129.9 MiB | 266.1 |
+
+The saving is the base each extra process paid: 133.0 MiB per additional
+session, and it does not grow with the sessions the shared one holds. What made
+it an architecture decision rather than a bounded fix is unchanged: a shared
+process has one crash domain per workspace, one plugin and trust view per
+connection, and the client-side state rules of ADR 0016 still apply. Measure
+either shape with:
 
 ```bash
 uv run python scripts/measure_session_memory.py --spawn 6 --settle 10
+uv run python scripts/measure_session_memory.py --shared 6 --settle 10
 uv run python -m scripts.perf.budget run            # six sessions, turns, one process
 uv run python -m scripts.perf shared run .@local --scenarios empty --counts 1,6
 ```
