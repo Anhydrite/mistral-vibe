@@ -576,6 +576,8 @@ mod setup_probe;
 mod setup_welcome_gate;
 #[path = "units/setup_wire.rs"]
 mod setup_wire;
+#[path = "units/shared_sharing.rs"]
+mod shared_sharing;
 #[path = "units/shell_submission.rs"]
 mod shell_submission;
 #[path = "units/shift_tab.rs"]

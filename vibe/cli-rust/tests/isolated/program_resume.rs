@@ -115,6 +115,8 @@ for line in sys.stdin:
             .current_dir(home.path())
             .env("VIBE_HOME", home.path())
             .env("VIBE_APP_SERVER_BIN", &backend)
+            // These tests own their backend: one process per session.
+            .env("VIBE_SHARED_APP_SERVER", "0")
             .env("VIBE_INVOCATION_BIN", "vibe")
             .env("MISTRAL_API_KEY", "osc7577-test-key")
             .env("VIBE_TEST_DISABLE_KEYRING", "1")

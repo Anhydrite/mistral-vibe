@@ -63,6 +63,8 @@ impl TerminalSession {
             .current_dir(home.path())
             .env("VIBE_HOME", home.path())
             .env("VIBE_APP_SERVER_BIN", &backend)
+            // These tests own their backend: one process per session.
+            .env("VIBE_SHARED_APP_SERVER", "0")
             // The pre-engine onboarding wizard opens when no API key resolves;
             // these tests exercise the session path, so pin a key explicitly
             // instead of depending on the developer's keychain.

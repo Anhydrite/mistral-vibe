@@ -21,7 +21,9 @@ app server per session.
   registration. Every client, that one included, then connects.
 
 **Failure domain.** One workspace, one process, one crash domain: a crash ends
-every session attached to that workspace, and nothing else. A pool of two or
+every session attached to that workspace, and nothing else. Because this is now
+the default for everyone, it is the counterpart a user accepts by not opting
+out: a workspace that cannot afford one restart sets `VIBE_SHARED_APP_SERVER=0`. A pool of two or
 more endpoints shrinks that radius but re-pays the 133 MiB per-process base the
 sharing exists to remove, so the domain is one endpoint per workspace, with a
 pool reconsidered only if a workspace cannot carry a single restart. A lost
@@ -43,9 +45,20 @@ exits on the same timer. A connection that sends no valid token within
 `VIBE_MUX_HANDSHAKE_MS` is closed. No endpoint is killed by a client: it is
 detached, and the last session's exit is what stops it.
 
-Existing shapes keep their own processes: a run over a test, replay or
-`VIBE_APP_SERVER_CMD` backend, `vibe run-server`'s pool, `--agent-socket` runs,
-and the desktop client's pool. `VIBE_SHARED_APP_SERVER=0` opts a terminal out.
+**Sharing is the default.** Every session of a workspace shares its endpoint,
+including a package install whose launcher exports `VIBE_APP_SERVER_BIN` to name
+the installed app server: that backend is the installation the endpoint key
+already names, so naming it does not exempt the session, and a session that
+attached to nothing would pay the base again. Only two things refuse:
+
+- `VIBE_SHARED_APP_SERVER=0` (`false`, `no`), the user's explicit opt-out.
+- A backend that measures something: `VIBE_REPLAY_BIN`, `VIBE_REPLAY_FIXTURE`,
+  or a diagnostic `VIBE_APP_SERVER_CMD`. A session attached to another
+  measurement's endpoint would measure that endpoint's sessions, so these never
+  share, whatever the flag says.
+
+Other shapes keep their own processes: `vibe run-server`'s pool, `--agent-socket`
+runs, and the desktop client's pool.
 
 ## Rationale
 
