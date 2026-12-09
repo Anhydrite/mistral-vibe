@@ -39,6 +39,7 @@ pub mod proto_trust;
 pub mod proto_turn;
 pub mod reader;
 pub mod request_error;
+pub mod shared;
 pub mod signal;
 pub mod stderr;
 pub mod types;

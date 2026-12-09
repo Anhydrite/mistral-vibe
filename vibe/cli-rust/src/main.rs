@@ -17,6 +17,31 @@ use vibe_rs::update_flow;
 use vibe_rs::worktree_gate;
 use vibe_rs::{agents, event_loop, observability, session_exit, setup, terminal, ui, utils};
 
+type Connection = (
+    vibe_rs::server::Client,
+    Option<vibe_rs::server::ChildHandle>,
+    mpsc::Receiver<vibe_rs::server::Notification>,
+    tokio::sync::watch::Receiver<bool>,
+);
+
+/// A session's app-server: its workspace's shared endpoint when this run uses
+/// one, else a child of its own.
+async fn connect_app_server(launch: &vibe_rs::server::Launch) -> Result<Connection> {
+    use vibe_rs::server::{shared, Client};
+    if shared::enabled() {
+        match shared::connect(launch).await {
+            Ok(shared) => {
+                tracing::info!("Serving this session from its workspace's shared app-server");
+                return Ok((shared.client, None, shared.notifications, shared.crash));
+            }
+            // At worst this costs a startup: the session then gets its own.
+            Err(error) => tracing::warn!("No shared app-server: {error:#}"),
+        }
+    }
+    let (client, child, notifications, crash) = Client::spawn(launch.clone()).await?;
+    Ok((client, Some(child), notifications, crash))
+}
+
 fn main() -> std::process::ExitCode {
     // Capture and scrub OSC7577_TOKEN before any thread or child process spawns.
     let resume_token = vibe_rs::program_resume::capture_and_scrub_token();
@@ -420,7 +445,7 @@ async fn run(
                 drop(early.ready);
                 (
                     early.client,
-                    early.child,
+                    Some(early.child),
                     early.notifications,
                     early.crash_rx,
                     ready_tx,
@@ -465,7 +490,7 @@ async fn run(
                         let (ready_tx, ready_rx) = mpsc::channel::<StartupEvent>(1);
                         (
                             booted.client,
-                            booted.child,
+                            Some(booted.child),
                             booted.notifications,
                             booted.crash_rx,
                             ready_tx,
@@ -478,7 +503,7 @@ async fn run(
             }
             None => {
                 let (client, child, notifications, crash_rx) =
-                    match vibe_rs::server::Client::spawn(launch.clone()).await {
+                    match connect_app_server(&launch).await {
                         Ok(spawned) => spawned,
                         Err(error) => {
                             vibe_rs::startup::failure::log_spawn(&error);
@@ -532,7 +557,7 @@ async fn run(
         terminal_guard,
         app,
         client,
-        child: Some(child),
+        child,
         launch,
         config_tx,
         ready_tx,

@@ -12,6 +12,16 @@ its slash commands and its terminal UI.
 
 ## Lifecycle: Exit, Update, Version, Resume
 
+### The app server a session runs on
+
+Every session of a directory connects to one shared app server for that
+directory, instead of starting a process of its own; it exits when the last
+session of the directory does. `VIBE_SHARED_APP_SERVER=0` gives a session a
+process of its own again (a test, replay or `VIBE_APP_SERVER_CMD` backend always
+does). The endpoint registers itself in `$VIBE_HOME/active/mux`, and an
+interrupted session loses nothing: `--continue` resumes it from disk. See
+`docs/session-memory.md` and ADR 0023.
+
 ### Exit
 
 Chat input (case-insensitive): `/exit`, `exit`, `quit`, `:q`, `:quit`.

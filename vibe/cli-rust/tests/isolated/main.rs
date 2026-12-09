@@ -80,6 +80,7 @@ mod replay_clock;
 mod runtime_config_refresh;
 mod server_multiplex;
 mod session_exit;
+mod shared_endpoint;
 mod shutdown_signal;
 mod startup_banners;
 mod startup_cache_disk;
