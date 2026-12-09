@@ -115,6 +115,7 @@ def _executor(
     session_spawner: SessionSpawner | None = None,
     session_origin: SessionOriginResolver | None = None,
     loop_anchor_of: Callable[[str], str | None] | None = None,
+    cwd: Callable[[], Path] | None = None,
 ) -> _Executor:
     holder = tools if tools is not None else VibeProvidedTools()
 
@@ -125,6 +126,7 @@ def _executor(
     return provided_tool_executor_factory(
         holder.runner_factory(
             root,
+            cwd=cwd,
             max_todos=max_todos or (lambda: TodoConfig().max_todos),
             scheduled_loops=resolve_loops if scheduled_loops is not None else None,
             session_spawner=session_spawner,
@@ -2490,3 +2492,58 @@ async def test_cron_telemetry_ignores_other_tools(tmp_path: Path) -> None:
     # Assert
     assert isinstance(result, RustToolSucceededEvent)
     assert reported == []
+
+
+def _long_module(path: Path) -> Path:
+    body = ["import os", ""]
+    for number in range(80):
+        body.extend([
+            f"def handler_{number}(value):",
+            f"    return value + {number}",
+            "",
+        ])
+    path.write_text("\n".join(body), encoding="utf-8")
+    return path
+
+
+@pytest.mark.asyncio
+async def test_a_wide_read_reminds_the_session_to_index_first(tmp_path: Path) -> None:
+    _long_module(tmp_path / "service.py")
+    execute = _executor(tmp_path, cwd=lambda: tmp_path)
+
+    read = await execute(
+        _call("a1", tool_name=READ_FILES_TOOL_NAME, paths=["service.py"])
+    )
+
+    assert isinstance(read, RustToolSucceededEvent)
+    [file] = read.result.structured_content["files"]
+    assert "index" in file["notice"]
+    assert "def handler_0(value):" in file["skeleton"]
+
+
+@pytest.mark.asyncio
+async def test_indexing_in_a_session_quiets_its_next_wide_read(tmp_path: Path) -> None:
+    _long_module(tmp_path / "service.py")
+    tools = VibeProvidedTools()
+    execute = _executor(tmp_path, tools=tools, cwd=lambda: tmp_path)
+    another = _executor(
+        tmp_path, session_id="session-2", tools=tools, cwd=lambda: tmp_path
+    )
+
+    indexed = await execute(_call("a1", tool_name=INDEX_TOOL_NAME, path="service.py"))
+    read = await execute(
+        _call("a2", tool_name=READ_FILES_TOOL_NAME, paths=["service.py"])
+    )
+    other = await another(
+        _call("a3", tool_name=READ_FILES_TOOL_NAME, paths=["service.py"])
+    )
+
+    assert isinstance(indexed, RustToolSucceededEvent)
+    assert indexed.result.structured_content["symbols"] == 80
+    assert isinstance(read, RustToolSucceededEvent)
+    [quiet] = read.result.structured_content["files"]
+    assert quiet["notice"] is None
+    # Another Session's read must not lean on this one's index.
+    assert isinstance(other, RustToolSucceededEvent)
+    [reminded] = other.result.structured_content["files"]
+    assert "index" in reminded["notice"]

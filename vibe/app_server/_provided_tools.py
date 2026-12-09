@@ -561,6 +561,10 @@ class VibeProvidedTools:
         # in-place rewind keeps the session alive, and a list that outlived the
         # truncated history would let `todo read` return the discarded entries.
         self._todos: dict[str, list[TodoItem]] = {}
+        # Which files this session already indexed, so a wide read that skipped
+        # `index` gets its reminder and an indexed one stays quiet. Per session:
+        # another Session's read must not excuse this one's.
+        self._indexed: dict[str, set[str]] = {}
 
     def runner_factory(  # noqa: PLR0913 - one optional hook per tool family, all keyword-only
         self,
@@ -594,6 +598,7 @@ class VibeProvidedTools:
 
         def build(session_id: str) -> ToolRunner:
             todos = self._todos.setdefault(session_id, [])
+            indexed = self._indexed.setdefault(session_id, set())
             directory = scratchpad_dir(root, session_id)
             workspace = cwd or Path.cwd
 
@@ -689,6 +694,7 @@ class VibeProvidedTools:
                             directory=directory,
                             max_todos=max_todos(),
                             cwd=workspace(),
+                            indexed=indexed,
                         )
                 # A rejected call reaches the model as a correctable tool failure
                 # rather than killing the turn.
@@ -735,10 +741,17 @@ class VibeProvidedTools:
         # By reference: a live session's executor closes over the lists the previous
         # holder handed out, so a copy would leave them unreachable.
         self._todos = other._todos
+        self._indexed = other._indexed
 
 
 async def _run(  # noqa: PLR0911 - one return per provided tool family
-    call: ToolCall, *, todos: list[TodoItem], directory: Path, max_todos: int, cwd: Path
+    call: ToolCall,
+    *,
+    todos: list[TodoItem],
+    directory: Path,
+    max_todos: int,
+    cwd: Path,
+    indexed: set[str] | None = None,
 ) -> BaseModel:
     if call.tool == TODO_TOOL_NAME:
         return _run_todo(call.arguments, todos, max_todos=max_todos)
@@ -747,11 +760,17 @@ async def _run(  # noqa: PLR0911 - one return per provided tool family
         return await asyncio.to_thread(run_scratchpad, args, directory=directory)
     if call.tool == READ_FILES_TOOL_NAME:
         return await asyncio.to_thread(
-            run_read_files, ReadFilesArgs.model_validate(call.arguments), cwd=cwd
+            run_read_files,
+            ReadFilesArgs.model_validate(call.arguments),
+            cwd=cwd,
+            indexed=indexed,
         )
     if call.tool == INDEX_TOOL_NAME:
         return await asyncio.to_thread(
-            run_index, IndexArgs.model_validate(call.arguments), cwd=cwd
+            run_index,
+            IndexArgs.model_validate(call.arguments),
+            cwd=cwd,
+            indexed=indexed,
         )
     if call.tool == GLOB_TOOL_NAME:
         return await asyncio.to_thread(

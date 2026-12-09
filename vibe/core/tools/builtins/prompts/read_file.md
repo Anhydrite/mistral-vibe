@@ -1,1 +1,3 @@
 Read a file. Use absolute paths and `offset`/`limit` for large files. Read only the sections you need rather than paging through everything. To read several independent files, call `read_files` once instead of several calls.
+
+Index before you read. On a source file you have not opened yet that is longer than 200 lines, call `index` first: it returns the imports and the signatures with their exact line numbers for a fraction of the tokens. Then read only the ranges it points at with `offset`/`limit`. A read without `offset` and `limit`, or one that pages across a long file, is the wide read this avoids. Passing `offset`/`limit` explicitly is how you force a full read when you really need every line.
