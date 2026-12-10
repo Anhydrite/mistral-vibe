@@ -626,6 +626,8 @@ mod shared_server_registry;
 mod shared_server_report;
 #[path = "units/shared_server_support.rs"]
 mod shared_server_support;
+#[path = "units/shared_sharing.rs"]
+mod shared_sharing;
 #[path = "units/shell_submission.rs"]
 mod shell_submission;
 #[path = "units/shift_tab.rs"]

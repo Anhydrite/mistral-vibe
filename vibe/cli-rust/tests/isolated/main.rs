@@ -84,6 +84,7 @@ mod runtime_config_refresh;
 mod server_multiplex;
 mod session_exit;
 mod setup_exit_teardown;
+mod shared_endpoint;
 #[cfg(unix)]
 mod shared_server;
 #[cfg(unix)]

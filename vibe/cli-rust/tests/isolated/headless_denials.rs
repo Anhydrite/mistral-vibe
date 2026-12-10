@@ -104,6 +104,8 @@ fn run(scenario: &str, args: &[&str]) -> Run {
         .arg(dir.path())
         .args(args)
         .env("VIBE_HOME", dir.path().join("home"))
+        // These tests own their backend: one process per session.
+        .env("VIBE_SHARED_APP_SERVER", "0")
         .env(
             "VIBE_APP_SERVER_CMD",
             shlex::try_join(server.iter().map(String::as_str)).unwrap(),

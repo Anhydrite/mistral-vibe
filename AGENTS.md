@@ -29,6 +29,7 @@ Before architecture-affecting changes, read [0002 Ownership Boundaries](docs/adr
 | Calling the runtime from the app server, adding a direct runtime call or a `vibe.*` extension item, the Session API path switch, the target runtime opt-in or a Session's saved runtime, or moving work between the app server and the runtime | [0020 Runtime Access Through the Session API](docs/adr/0020-runtime-access-through-the-session-api.md) |
 | Registry skill resolution, the machine's skill store, its sync, leases or cleanup, or the sandbox copy of registry skills | [0021 Registry Skills Resolution and Store](docs/adr/0021-registry-skills-resolution-and-store.md) |
 | Starting, finding or connecting to the shared app server, its socket or named pipe, the hello handshake, its access checks, which connection may write to a session, or which commands keep a private app server | [0023 Shared App Server](docs/adr/0023-shared-app-server.md) |
+| Sharing one app server across the sessions of a workspace, the `--shared-endpoint` registry, its token or its exit, or a client connecting to rather than spawning a server | [0023 Shared App-Server Endpoint](docs/adr/0023-shared-app-server-endpoint.md) |
 
 Superseded records: [0003](docs/adr/0003-event-driven-agent-loop.md) → 0009; [0011](docs/adr/0011-unified-harness-backend.md) → 0002. Their paths remain for existing links.
 

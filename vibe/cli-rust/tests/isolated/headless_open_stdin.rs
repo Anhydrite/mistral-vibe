@@ -17,6 +17,8 @@ fn prompt_file_run_ends_while_stdin_stays_open() {
         .arg(dir.path())
         .env("VIBE_HOME", dir.path().join("home"))
         .env("VIBE_APP_SERVER_BIN", dir.path().join("no-such-app-server"))
+        // This test wants the launch itself to fail, not a shared endpoint.
+        .env("VIBE_SHARED_APP_SERVER", "0")
         .env_remove("VIBE_APP_SERVER_CMD")
         .env_remove("VIBE_CWD")
         .stdin(Stdio::piped())

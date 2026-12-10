@@ -12,6 +12,7 @@ pub mod frames;
 pub mod images;
 pub mod lines;
 pub mod multiplex;
+pub mod shared;
 mod pending;
 pub mod process;
 pub mod proto_agent_result;

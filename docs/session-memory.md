@@ -79,12 +79,22 @@ saving is that duplicated base, and it needs no change to what a session holds:
 the per-session data (85–250 MiB on those real sessions) moves with the session
 either way.
 
-**The terminal client now does this.** Behind `experimental_shared_app_server`,
-one app server serves every interactive terminal of one build (`vibe-app-server
---shared`, [ADR 0023](adr/0023-shared-app-server.md)): a session connects to it
-over a local socket instead of starting a process of its own, and the server
-stops once its last session does. Measured on one process holding N empty
-sessions against N separate app servers:
+**The terminal client does this, by default.** One app server serves every
+session of a workspace (`vibe-app-server --shared-endpoint`, [ADR
+0023](adr/0023-shared-app-server-endpoint.md)): a session connects to it over
+loopback TCP instead of starting a process of its own, and the endpoint exits
+when its last session does. Nothing has to be configured: an installed `vibe`
+shares, and two sessions of one directory cost one 133 MiB base instead of two.
+
+**What that shares, and the failure it shares.** One process serves one
+workspace, and its crash domain is that workspace: if the shared app server dies,
+every session of that directory dies with it, and no session of any other
+directory is affected. A lost session is not lost work, since journals are on
+disk and `vibe --continue` resumes it, but the terminal closes. Opt out with
+`VIBE_SHARED_APP_SERVER=0` when a workspace cannot afford one restart; replays
+and a diagnostic `VIBE_APP_SERVER_CMD` never share, so a measurement always
+starts its own server. Measured with the same tool on the same day, one
+process holding N empty sessions against N separate app servers:
 
 | sessions | N separate app servers | one shared app server | saved |
 | ---: | ---: | ---: | ---: |

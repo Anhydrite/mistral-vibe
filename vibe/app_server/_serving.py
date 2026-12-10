@@ -17,6 +17,7 @@ from vibe.app_server.multiplex import serve_multiplexed
 if TYPE_CHECKING:
     from vibe.app_server._agent_socket import AgentSocketMount
     from vibe.app_server._process_services import ProcessServices
+    from vibe.app_server._shared_endpoint import SharedEndpointMount
     from vibe.app_server.transport import JsonRpcTransport
 
 
@@ -27,7 +28,16 @@ async def serve_with(
     multiplex: bool,
     additional_builtin_plugin_roots: Sequence[Path],
     agent_socket: AgentSocketMount | None,
+    shared_endpoint: SharedEndpointMount | None = None,
 ) -> None:
+    if shared_endpoint is not None:
+        # The workspace's endpoint (ADR 0023): one channel per connection, each
+        # with its own harness, and the process exits with its last connection.
+        async with ChannelHost(
+            services, additional_builtin_plugin_roots=additional_builtin_plugin_roots
+        ) as host:
+            await shared_endpoint.serve(host.create_channel)
+        return
     if multiplex:
         async with ChannelHost(
             services, additional_builtin_plugin_roots=additional_builtin_plugin_roots

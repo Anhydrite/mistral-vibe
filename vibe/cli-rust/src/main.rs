@@ -16,6 +16,34 @@ use vibe_rs::update_flow;
 use vibe_rs::worktree_gate;
 use vibe_rs::{agents, event_loop, observability, session_exit, setup, terminal, ui, utils};
 
+/// The workspace's shared endpoint connection, when this run may use one: the
+/// fork's default sharing (ADR 0023), tried before any private server.
+async fn workspace_connection(
+    launch: &vibe_rs::server::Launch,
+    stdin_tty: bool,
+) -> Option<vibe_rs::server::shared::Shared> {
+    use vibe_rs::server::shared;
+    if !shared::enabled() {
+        return None;
+    }
+    // Upstream's shared app server (its own ADR 0023, behind its gates) is served
+    // by its own launch below; the workspace endpoint is this fork's default.
+    if vibe_rs::shared_server::gates::shared_build_from_process(stdin_tty).is_ok() {
+        return None;
+    }
+    match shared::connect(launch).await {
+        Ok(conn) => {
+            tracing::info!("Serving this session from its workspace's shared app-server");
+            Some(conn)
+        }
+        // At worst this costs a startup: the session then gets its own.
+        Err(error) => {
+            tracing::warn!("No shared app-server: {error:#}");
+            None
+        }
+    }
+}
+
 fn main() -> std::process::ExitCode {
     // Capture and scrub OSC7577_TOKEN before any thread or child process spawns.
     let resume_token = vibe_rs::program_resume::capture_and_scrub_token();
@@ -501,19 +529,40 @@ async fn run(
                 }
             }
             None => {
-                // The shared app server when the flag and its gates hold (ADR 0023), else a private child.
-                let started =
-                    vibe_rs::shared_server::start_server(&launch, &cwd_text, stdin_was_terminal)
-                        .await?;
-                let client = started.client;
-                if let Some(line) = started
-                    .shared
+                let (client, server, notifications, crash_rx, pre_initialized, shared_launch) =
+                    match workspace_connection(&launch, stdin_was_terminal).await {
+                        Some(conn) => (
+                            Arc::new(conn.client),
+                            vibe_rs::server::ServerHandle::Shared,
+                            conn.notifications,
+                            conn.crash,
+                            None,
+                            None,
+                        ),
+                        None => {
+                            let started = vibe_rs::shared_server::start_server(
+                                &launch,
+                                &cwd_text,
+                                stdin_was_terminal,
+                            )
+                            .await?;
+                            (
+                                started.client,
+                                started.server,
+                                started.notifications,
+                                started.crash_rx,
+                                started.pre_initialized,
+                                started.shared,
+                            )
+                        }
+                    };
+                if let Some(line) = shared_launch
                     .as_ref()
                     .and_then(|s| s.report.fallback_line())
                 {
                     vibe_rs::notices::warn(&mut app, &line);
                 }
-                app.session.shared_launch = started.shared;
+                app.session.shared_launch = shared_launch;
                 timings.record("child_spawned");
                 // One boot task owns the ready channel end to end: it
                 // initializes the connection and runs the session
@@ -532,15 +581,15 @@ async fn run(
                         agent_config: interactive_agent_config.clone(),
                         start_model,
                         notifications: None,
-                        pre_initialized: started.pre_initialized,
+                        pre_initialized,
                         trust_already_resolved: false,
                     },
                 ));
                 (
                     client,
-                    started.server,
-                    started.notifications,
-                    started.crash_rx,
+                    server,
+                    notifications,
+                    crash_rx,
                     ready_tx,
                     ready_rx,
                     Some(trust_tx),

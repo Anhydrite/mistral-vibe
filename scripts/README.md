@@ -78,13 +78,15 @@ uv run python scripts/measure_session_memory.py --spawn 3 --settle 20 \
 # The same shape on the installed build, with the rows as JSON
 uv run python scripts/measure_session_memory.py --spawn 3 --json
 
-# N sessions on one shared app server (ADR 0023), through the perf harness
-uv run python -m scripts.perf shared run .@local --scenarios empty --counts 1,3
+# Three sessions on ONE shared app-server (`--shared-endpoint`, ADR 0023)
+uv run python scripts/measure_session_memory.py --shared 3 --settle 4 \
+    --python .venv/bin/python --checkout .
 ```
 
-The shared app server is measured by `scripts/perf/shared*` rather than here:
-`--spawn N` reports what N separate app servers cost, and the perf run reports
-what the one they share costs.
+`--shared N` starts a single app server with `--shared-endpoint`, opens N
+sessions on it through the registry it writes to `$VIBE_HOME/active/mux`, and
+reports that one process: the row is what N sessions cost together, so compare
+it with the `sum` of a `--spawn N` run to see what the shared base saves.
 
 `--detail` adds each app server's anonymous and file-backed resident bytes
 (`RssAnon`/`RssFile`), separating the heap from mapped shared objects. In

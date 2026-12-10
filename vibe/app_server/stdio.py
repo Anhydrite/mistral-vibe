@@ -15,6 +15,7 @@ _SINGLE_CHANNEL_EXECUTOR_WORKERS = 8
 
 if TYPE_CHECKING:
     from vibe.app_server._agent_socket import AgentSocketMount
+    from vibe.app_server._shared_endpoint import SharedEndpointMount
     from vibe.app_server._shared_server import SharedServerEndpoint
     from vibe.app_server.transport import (
         BinaryLineReader,
@@ -35,6 +36,7 @@ async def serve_stdio(
     end_on_sigterm: bool = False,
     tune_gc: bool = False,
     startup_started_at: float | None = None,
+    shared_endpoint: SharedEndpointMount | None = None,
 ) -> None:
     """``end_on_sigterm``: SIGTERM ends the input as its end does; the process
     exits once serving has wound down. ``tune_gc``: freeze the loaded modules
@@ -71,6 +73,7 @@ async def serve_stdio(
             agent_socket=agent_socket,
             tune_gc=tune_gc,
             startup_started_at=startup_started_at,
+            shared_endpoint=shared_endpoint,
         )
 
 
@@ -82,6 +85,7 @@ async def _serve(
     agent_socket: AgentSocketMount | None,
     tune_gc: bool,
     startup_started_at: float | None = None,
+    shared_endpoint: SharedEndpointMount | None = None,
 ) -> None:
     from vibe._experimental_harness import require_experimental_harness
     from vibe.app_server._process_services import ProcessServices, StartupTiming
@@ -117,6 +121,7 @@ async def _serve(
             multiplex=multiplex,
             additional_builtin_plugin_roots=additional_builtin_plugin_roots,
             agent_socket=agent_socket,
+            shared_endpoint=shared_endpoint,
         )
     finally:
         await services.close()
@@ -139,6 +144,14 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     # starts this process detached, and it serves the CLIs of one build on a
     # local socket (a named pipe on Windows) instead of stdio.
     mode.add_argument("--shared", action="store_true", help=argparse.SUPPRESS)
+    mode.add_argument(
+        "--shared-endpoint",
+        metavar="KEY",
+        help=(
+            "Serve every session of one workspace on loopback TCP, registered in "
+            "$VIBE_HOME/active/mux; exits once its last connection closes."
+        ),
+    )
     parser.add_argument("--build", metavar="ID", help=argparse.SUPPRESS)
     parser.add_argument("--run-dir", type=Path, metavar="PATH", help=argparse.SUPPRESS)
     parser.add_argument(
@@ -248,6 +261,17 @@ def main(argv: Sequence[str] | None = None) -> None:
     # error instead of serving on the legacy fallback. Stdout stays clean for
     # the JSON-RPC stream; the error goes to stderr with a non-zero exit.
     try:
+        if args.shared_endpoint is not None:
+            from vibe.app_server._shared_endpoint import serve_shared_endpoint
+
+            asyncio.run(
+                serve_shared_endpoint(
+                    args.shared_endpoint,
+                    version=_version(),
+                    additional_builtin_plugin_roots=tuple(_builtin_plugin_roots(args)),
+                )
+            )
+            return
         if shared is not None:
             from vibe.app_server._shared_serving import serve_shared
 
@@ -275,6 +299,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         sys.exit(1)
     finally:
         _neutralize_stdout()
+
+
+def _version() -> str:
+    from vibe import __version__
+
+    return __version__
 
 
 def _refuse_another_users_vibe_home() -> None:

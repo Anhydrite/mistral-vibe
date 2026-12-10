@@ -14,13 +14,22 @@ its slash commands and its terminal UI.
 
 ### The app server a session runs on
 
-By default every session starts an app server of its own. Behind
-`experimental_shared_app_server`, the interactive terminals of one build share
-one app server per user, `VIBE_HOME` and build, which the CLI starts detached on
-a local socket (a named pipe on Windows) and which stops once no session is left.
-`vibe -p`, `vibe-acp`, Desktop, replays and `--agent-socket` runs always keep a
-private one. An interrupted session loses nothing: `--continue` resumes it from
-disk. See `docs/session-memory.md` and ADR 0023.
+Every session of a directory connects to one shared app server for that
+directory instead of starting a process of its own, and it exits when the last
+session of the directory does. This is the default on a checkout and on an
+installed package: two sessions of one directory cost one app-server base
+instead of two. The counterpart is the failure domain: that one process serves
+that one directory, so if it crashes every session of that directory ends with
+it (other directories are unaffected), and `--continue` resumes the work from
+disk. `VIBE_SHARED_APP_SERVER=0` gives a session a process of its own again; a
+replay (`VIBE_REPLAY_BIN`, `VIBE_REPLAY_FIXTURE`) or a diagnostic
+`VIBE_APP_SERVER_CMD` backend never shares. The endpoint registers itself in
+`$VIBE_HOME/active/mux`. See `docs/session-memory.md` and ADR 0023.
+
+Upstream's own shared app server also ships here, behind
+`experimental_shared_app_server` (one server per user, `VIBE_HOME` and build, on
+a local socket or a named pipe, used only when the workspace endpoint above is
+off).
 
 ### Exit
 
