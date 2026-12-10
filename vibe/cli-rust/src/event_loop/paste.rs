@@ -23,7 +23,8 @@ pub fn route(app: &mut App, client: &Arc<Client>, text: String) {
         | Focus::LogLevelPicker
         | Focus::ThinkingPicker
         | Focus::ModePicker
-        | Focus::ContextApp => {}
+        | Focus::ContextApp
+        | Focus::Btw => {}
         Focus::RailWindow => {
             if !crate::transcript_search::paste(app, &text) {
                 crate::tasks_panel::paste(app, &text);
@@ -32,6 +33,7 @@ pub fn route(app: &mut App, client: &Arc<Client>, text: String) {
         Focus::Loops => crate::loops::paste(app, &text),
         Focus::Goal => crate::goal::paste(app, &text),
         Focus::Question => crate::question_input::handle_paste(app, text),
+        Focus::ProviderToken => crate::provider_token::paste(app, &text),
         Focus::ProxySetup => crate::proxy_setup::paste(app, &text),
         Focus::ProviderKey => crate::provider_key::paste(app, &text),
         Focus::Config => config::handle_paste(app, text),

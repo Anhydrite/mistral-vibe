@@ -79,12 +79,12 @@ saving is that duplicated base, and it needs no change to what a session holds:
 the per-session data (85–250 MiB on those real sessions) moves with the session
 either way.
 
-**The terminal client now does this.** One app server serves every session of a
-workspace (`vibe-app-server --shared-endpoint`, [ADR
-0023](adr/0023-shared-app-server-endpoint.md)): a session connects to it over
-loopback TCP instead of starting a process of its own, and the endpoint exits
-when its last session does. Measured with the same tool on the same day, one
-process holding N empty sessions against N separate app servers:
+**The terminal client now does this.** Behind `experimental_shared_app_server`,
+one app server serves every interactive terminal of one build (`vibe-app-server
+--shared`, [ADR 0023](adr/0023-shared-app-server.md)): a session connects to it
+over a local socket instead of starting a process of its own, and the server
+stops once its last session does. Measured on one process holding N empty
+sessions against N separate app servers:
 
 | sessions | N separate app servers | one shared app server | saved |
 | ---: | ---: | ---: | ---: |
@@ -101,7 +101,6 @@ either shape with:
 
 ```bash
 uv run python scripts/measure_session_memory.py --spawn 6 --settle 10
-uv run python scripts/measure_session_memory.py --shared 6 --settle 10
 uv run python -m scripts.perf.budget run            # six sessions, turns, one process
 uv run python -m scripts.perf shared run .@local --scenarios empty --counts 1,6
 ```
