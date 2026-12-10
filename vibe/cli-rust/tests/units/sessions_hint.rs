@@ -111,6 +111,7 @@ fn footer_fit_drops_lead_for_empty_cwd_and_keeps_lead_when_unshortened_cwd_is_na
         quit: None,
         model: "",
         tokens: (0, 0),
+        context_unmeasured: false,
         usage: None,
     });
     assert!(!empty.lead, "no dangling separator when cwd is empty");
@@ -124,6 +125,7 @@ fn footer_fit_drops_lead_for_empty_cwd_and_keeps_lead_when_unshortened_cwd_is_na
         quit: None,
         model: "",
         tokens: (0, 0),
+        context_unmeasured: false,
         usage: None,
     });
     assert!(exact.lead);

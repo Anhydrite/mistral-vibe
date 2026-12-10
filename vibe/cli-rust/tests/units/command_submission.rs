@@ -82,7 +82,8 @@ async fn branch_forks_at_once_while_busy_but_waits_for_a_running_job() {
 
     assert!(!harness.submit("/branch"));
 
-    assert_eq!(harness.app.chat_input.full_text(), "/branch");
+    assert_eq!(harness.app.pending_command.as_deref(), Some("/branch"));
+    assert!(harness.app.chat_input.full_text().is_empty());
     assert!(!harness
         .sent_methods()
         .await
@@ -173,7 +174,7 @@ async fn display_settings_run_during_a_turn_and_with_a_paused_queue() {
 
 #[tokio::test]
 async fn integration_changes_wait_for_a_running_turn() {
-    // The harness refuses MCP, connector and plugin changes during a turn.
+    // The harness refuses MCP, connector and plugin changes during a turn: they wait for it.
     for command in ["/mcp", "/connectors", "/plugins", "/reload-plugins"] {
         let mut harness = Wired::ready();
         harness.app.session.active_turn_id = Some("turn".into());
@@ -189,10 +190,9 @@ async fn integration_changes_wait_for_a_running_turn() {
             &harness.config_tx
         ));
 
-        assert_eq!(harness.app.chat_input.full_text(), command);
-        assert_eq!(harness.app.chat_input.cursor, 1);
-        assert!(notice_text(&harness.app)
-            .is_some_and(|text| text.starts_with("Slash commands cannot be queued")));
+        assert_eq!(harness.app.pending_command.as_deref(), Some(command));
+        assert!(harness.app.chat_input.full_text().is_empty());
+        assert_eq!(notice_text(&harness.app), None);
     }
 }
 
@@ -204,10 +204,9 @@ async fn settings_wait_for_a_running_job_while_read_only_commands_still_run() {
 
         assert!(!harness.submit(command));
 
-        assert_eq!(harness.app.chat_input.full_text(), command);
+        assert_eq!(harness.app.pending_command.as_deref(), Some(command));
         assert!(!harness.app.theme_picker.open);
-        assert!(notice_text(&harness.app)
-            .is_some_and(|text| text.starts_with("Slash commands cannot be queued")));
+        assert_eq!(notice_text(&harness.app), None);
     }
     let mut harness = Wired::ready();
     harness.app.compacting = true;
@@ -266,6 +265,37 @@ async fn whoami_shows_a_loading_line_only_while_it_reads_the_identity() {
 }
 
 #[tokio::test]
+async fn reload_shows_a_loading_line_while_the_server_reloads() {
+    let mut harness = Wired::ready();
+
+    assert!(!harness.submit("/reload"));
+
+    assert!(harness.app.view.command_loading);
+    assert_eq!(harness.app.view.loading.label(), "Reloading");
+    assert!(harness
+        .sent_methods()
+        .await
+        .contains(&"config/reload".to_owned()));
+    assert!(matches!(
+        harness.commands.try_recv(),
+        Ok(CommandEvent::Status(_))
+    ));
+}
+
+#[tokio::test]
+async fn a_turn_started_during_reload_takes_over_the_loading_line() {
+    let mut harness = Wired::ready();
+    assert!(!harness.submit("/reload"));
+
+    harness.app.set_status(Status::Generating {
+        since: vibe_rs::clock::now(),
+    });
+    harness.app.set_status(Status::Ready);
+
+    assert!(!harness.app.view.command_loading);
+}
+
+#[tokio::test]
 async fn escape_on_a_running_shell_command_interrupts_that_command_only() {
     let mut harness = Wired::ready();
     assert!(!harness.submit("!sleep 10"));
@@ -317,9 +347,11 @@ async fn model_and_config_wait_for_the_running_turn_instead_of_being_refused() {
 #[tokio::test]
 async fn compact_waits_for_the_running_turn_instead_of_refusing() {
     let mut harness = Wired::generating();
-    harness.app.config_tx = Some(harness.config_tx.clone());
 
     assert!(!harness.submit("/compact"));
-    assert_eq!(harness.app.queued_commands, ["/compact".to_owned()]);
+    assert!(
+        vibe_rs::commands::compact_queue::is_queued(&harness.app),
+        "the compaction waits behind the turn"
+    );
     assert!(!harness.app.compacting, "compaction started under the turn");
 }

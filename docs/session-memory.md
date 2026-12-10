@@ -111,7 +111,6 @@ either shape with:
 
 ```bash
 uv run python scripts/measure_session_memory.py --spawn 6 --settle 10
-uv run python scripts/measure_session_memory.py --shared 6 --settle 10
 uv run python -m scripts.perf.budget run            # six sessions, turns, one process
 uv run python -m scripts.perf shared run .@local --scenarios empty --counts 1,6
 ```

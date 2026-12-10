@@ -17,7 +17,7 @@ fn screen(text: &str, status: &str) -> String {
         }
     }));
     let buffer = render(80, 12, |frame| {
-        vibe_rs::ui::transcript::draw(&mut app, frame, frame.area());
+        vibe_rs::ui::transcript::draw(&mut app, frame, frame.area(), 0);
     });
     rows(&buffer).join("\n")
 }

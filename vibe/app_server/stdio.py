@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import logging
 from pathlib import Path
@@ -10,9 +11,12 @@ import sys
 import time
 from typing import TYPE_CHECKING
 
+_SINGLE_CHANNEL_EXECUTOR_WORKERS = 8
+
 if TYPE_CHECKING:
     from vibe.app_server._agent_socket import AgentSocketMount
     from vibe.app_server._shared_endpoint import SharedEndpointMount
+    from vibe.app_server._shared_server import SharedServerEndpoint
     from vibe.app_server.transport import (
         BinaryLineReader,
         BinaryLineWriter,
@@ -32,6 +36,7 @@ async def serve_stdio(
     end_on_sigterm: bool = False,
     tune_gc: bool = False,
     startup_started_at: float | None = None,
+    shared_endpoint: SharedEndpointMount | None = None,
 ) -> None:
     """``end_on_sigterm``: SIGTERM ends the input as its end does; the process
     exits once serving has wound down. ``tune_gc``: freeze the loaded modules
@@ -46,6 +51,17 @@ async def serve_stdio(
         else StdioJsonRpcTransport(reader, writer)
     )
     with ExitStack() as stack:
+        if not multiplex:
+            loop = asyncio.get_running_loop()
+            executor = ThreadPoolExecutor(
+                max_workers=_SINGLE_CHANNEL_EXECUTOR_WORKERS,
+                thread_name_prefix="asyncio",
+            )
+            loop.set_default_executor(executor)
+            # Do not wait on shutdown: SIGTERM exits while stdin.readline() is
+            # still blocked in a worker thread, and blocking here would stall
+            # before ending_on_sigterm's exit callback runs.
+            stack.callback(executor.shutdown, wait=False)
         if end_on_sigterm:
             from vibe.app_server._termination import ending_on_sigterm
 
@@ -57,6 +73,7 @@ async def serve_stdio(
             agent_socket=agent_socket,
             tune_gc=tune_gc,
             startup_started_at=startup_started_at,
+            shared_endpoint=shared_endpoint,
         )
 
 
@@ -102,9 +119,9 @@ async def _serve(
             transport,
             services,
             multiplex=multiplex,
-            shared_endpoint=shared_endpoint,
             additional_builtin_plugin_roots=additional_builtin_plugin_roots,
             agent_socket=agent_socket,
+            shared_endpoint=shared_endpoint,
         )
     finally:
         await services.close()
@@ -123,7 +140,10 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     mode.add_argument(
         "--agent-socket", type=Path, metavar="PATH", help=argparse.SUPPRESS
     )
-    # One process per workspace, one connection per session: see ADR 0023.
+    # Experimental, behind the shared app server flag (ADR 0023): the CLI
+    # starts this process detached, and it serves the CLIs of one build on a
+    # local socket (a named pipe on Windows) instead of stdio.
+    mode.add_argument("--shared", action="store_true", help=argparse.SUPPRESS)
     mode.add_argument(
         "--shared-endpoint",
         metavar="KEY",
@@ -132,6 +152,8 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
             "$VIBE_HOME/active/mux; exits once its last connection closes."
         ),
     )
+    parser.add_argument("--build", metavar="ID", help=argparse.SUPPRESS)
+    parser.add_argument("--run-dir", type=Path, metavar="PATH", help=argparse.SUPPRESS)
     parser.add_argument(
         "--additional-builtin-plugin-root",
         action="append",
@@ -149,7 +171,13 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Also load the built-in plugins of the Vibe CLI, which passes it.",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.shared:
+        if args.build is None or args.run_dir is None:
+            parser.error("--shared requires --build and --run-dir")
+    elif args.build is not None or args.run_dir is not None:
+        parser.error("--build and --run-dir require --shared")
+    return args
 
 
 def _builtin_plugin_roots(args: argparse.Namespace) -> list[Path]:
@@ -162,6 +190,17 @@ def _builtin_plugin_roots(args: argparse.Namespace) -> list[Path]:
 
 
 _PROCESS_TITLE = "vibe-app-server"
+_INTERNAL_MALLOC_ARENA_MARKER = "VIBE_INTERNAL_MALLOC_ARENA_DEFAULT"
+
+
+def _scrub_internal_malloc_env() -> None:
+    """Remove the CLI's default MALLOC_ARENA_MAX after glibc has read it so
+    user tool and shell subprocesses do not inherit a 2-arena cap.
+    """
+    import os
+
+    if os.environ.pop(_INTERNAL_MALLOC_ARENA_MARKER, None) is not None:
+        os.environ.pop("MALLOC_ARENA_MAX", None)
 
 
 def _set_process_title() -> None:
@@ -177,11 +216,18 @@ def _set_process_title() -> None:
 
 def main(argv: Sequence[str] | None = None) -> None:
     started_at = time.monotonic()
+    _scrub_internal_malloc_env()
     args = parse_arguments(argv)
     from vibe.core.paths import bootstrap_vibe_home
 
+    if args.shared:
+        # Before the home gate creates anything in it: run as another user
+        # (``sudo`` keeps ``HOME`` on macOS), it would stay theirs. No stderr
+        # log exists yet, so the reason goes to the starter's stderr only.
+        _refuse_another_users_vibe_home()
     # Run the private-home gate before loading the normal runtime dependencies.
     bootstrap_vibe_home()
+    shared = _prepare_shared(args) if args.shared else None
     from vibe._experimental_harness import ExperimentalHarnessUnavailableError
     from vibe.core.config.harness_files import init_harness_files_manager
     from vibe.core.paths import LOG_FILE
@@ -225,17 +271,29 @@ def main(argv: Sequence[str] | None = None) -> None:
                     additional_builtin_plugin_roots=tuple(_builtin_plugin_roots(args)),
                 )
             )
-        else:
+            return
+        if shared is not None:
+            from vibe.app_server._shared_serving import serve_shared
+
             asyncio.run(
-                serve_stdio(
-                    multiplex=args.multiplex,
+                serve_shared(
+                    shared,
                     additional_builtin_plugin_roots=_builtin_plugin_roots(args),
-                    agent_socket=agent_socket,
-                    end_on_sigterm=True,
-                    tune_gc=True,
                     startup_started_at=started_at,
+                    tune_gc=True,
                 )
             )
+            return
+        asyncio.run(
+            serve_stdio(
+                multiplex=args.multiplex,
+                additional_builtin_plugin_roots=_builtin_plugin_roots(args),
+                agent_socket=agent_socket,
+                end_on_sigterm=True,
+                tune_gc=True,
+                startup_started_at=started_at,
+            )
+        )
     except ExperimentalHarnessUnavailableError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
@@ -247,6 +305,45 @@ def _version() -> str:
     from vibe import __version__
 
     return __version__
+
+
+def _refuse_another_users_vibe_home() -> None:
+    from vibe.app_server._shared_server import (
+        SharedServerRefused,
+        refuse_another_users_vibe_home,
+    )
+    from vibe.core.paths import VIBE_HOME
+
+    try:
+        refuse_another_users_vibe_home(VIBE_HOME.path)
+    except SharedServerRefused as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(e.exit_code)
+
+
+def _prepare_shared(args: argparse.Namespace) -> SharedServerEndpoint:
+    """Detach, check, elect and listen, before the runtime loads: a server
+    that must not serve exits fast, with the reason last in its stderr log.
+    """
+    import os
+
+    from vibe.app_server._shared_server import (
+        SharedServerRefused,
+        prepare_shared_server,
+    )
+    from vibe.core.paths import VIBE_HOME
+
+    try:
+        return prepare_shared_server(
+            build=args.build,
+            # Absolute before the server leaves its starting folder, but not
+            # resolved: the run directory itself must not be a symlink.
+            run_dir=Path(os.path.abspath(args.run_dir.expanduser())),
+            vibe_home=VIBE_HOME.path,
+        )
+    except SharedServerRefused as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(e.exit_code)
 
 
 def _connect_agent_socket(path: Path) -> AgentSocketMount:
