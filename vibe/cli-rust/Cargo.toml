@@ -1,6 +1,6 @@
 [package]
 name = "vibe-rs"
-version = "3.2.1"
+version = "3.2.2"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
@@ -37,6 +37,7 @@ tokio-tungstenite = { version = "0.24", features = ["rustls-tls-native-roots"] }
 base64 = "0.22"
 notify = "8"
 nucleo-matcher = "0.3"
+unicode-normalization = "0.1"
 unicode-segmentation = "1"
 unicode-width = "0.2"
 caseless = "0.2"
