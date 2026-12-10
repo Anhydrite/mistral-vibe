@@ -11,7 +11,7 @@ from __future__ import annotations
 import difflib
 from pathlib import Path
 import re
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,12 @@ MAX_TOTAL_BYTES = 120_000
 MAX_INDEX_SYMBOLS = 200
 _SKELETON_IMPORT_LIMIT = 40
 _SKELETON_HEAD_LIMIT = 60
+# A whole-file read above this many lines is the expensive case the skeleton
+# exists to avoid: index first, then read the ranges that matter.
+INDEX_FIRST_LINE_THRESHOLD = 200
+# A skeleton is inlined on a wide read only while it is clearly smaller than
+# the read it replaces; a bigger one would cost more than it saves.
+_SKELETON_ATTACH_RATIO = 2
 _SKIP_DIRS = {
     ".git",
     ".hg",
@@ -41,18 +47,32 @@ INDEX_TOOL_NAME = "index"
 GLOB_TOOL_NAME = "glob"
 MULTIEDIT_TOOL_NAME = "multiedit"
 
-READ_FILES_DESCRIPTION = """\
+# The rule is stated once: both file-reading tools serve this same sentence, so
+# the threshold cannot drift between them.
+INDEX_FIRST_RULE = (
+    "Index before you read. Any source file you have not opened yet that is "
+    f"longer than {INDEX_FIRST_LINE_THRESHOLD} lines: call `index` first, then "
+    "read only the ranges it points at. Reading such a file whole costs several "
+    "times more context for the same answer."
+)
+
+READ_FILES_DESCRIPTION = f"""\
 Read several files in one call. Use it instead of several `read_file` calls when
 the files are independent. Paths are relative to the workspace or absolute
 inside it. Each file is truncated to `max_lines` with a marker. Binary files
-and unreadable paths are reported per file instead of failing the whole call."""
+and unreadable paths are reported per file instead of failing the whole call.
 
-INDEX_DESCRIPTION = """\
+{INDEX_FIRST_RULE} A read here that skips it comes back with the skeleton and
+a reminder instead of staying silent. An explicit `max_lines` is your own
+choice of how much to read, and returns no reminder."""
+
+INDEX_DESCRIPTION = f"""\
 Return a compact skeleton of a source file: imports and the signatures of its
-classes, functions and methods, each with its line number. Use it before
-`read_file` on a large file to decide which ranges to read. Supports Python,
-JavaScript, TypeScript, Go, Rust, Java, C/C++ and Ruby; other files fall back to
-a head. Never returns the whole file."""
+classes, functions and methods, each with its line number.
+
+{INDEX_FIRST_RULE} Supports Python, JavaScript, TypeScript, Go, Rust, Java,
+C/C++ and Ruby; other files fall back to a head. Never returns the whole
+file."""
 
 
 GLOB_DESCRIPTION = """\
@@ -72,6 +92,10 @@ class FileRead(BaseModel):
     content: str | None = None
     error: str | None = None
     truncated: Literal[False] | int = False
+    # Set when a wide read skipped `index`: the reminder, and the skeleton when
+    # it is compact enough to cost less than the read it replaces.
+    notice: str | None = None
+    skeleton: str | None = None
 
 
 class ReadFilesArgs(BaseModel):
@@ -136,7 +160,13 @@ def _within(cwd: Path, raw: str) -> Path:
     return path
 
 
-def _read_text(path: Path, max_lines: int) -> tuple[str, int | Literal[False]]:
+class _Text(NamedTuple):
+    text: str
+    truncated: int | Literal[False]
+    total_lines: int
+
+
+def _read_text(path: Path, max_lines: int) -> _Text:
     size = path.stat().st_size
     if size > MAX_FILE_BYTES:
         raise ValueError(f"file is larger than {MAX_FILE_BYTES} bytes: {path.name}")
@@ -146,24 +176,74 @@ def _read_text(path: Path, max_lines: int) -> tuple[str, int | Literal[False]]:
     text = data.decode("utf-8", errors="replace")
     lines = text.splitlines()
     if len(lines) > max_lines:
-        return "\n".join(lines[:max_lines]), len(lines) - max_lines
-    return text, False
+        return _Text(
+            text="\n".join(lines[:max_lines]),
+            truncated=len(lines) - max_lines,
+            total_lines=len(lines),
+        )
+    return _Text(text=text, truncated=False, total_lines=len(lines))
 
 
-def run_read_files(args: ReadFilesArgs, *, cwd: Path) -> ReadFilesResult:
+def _wide_read_notice(
+    *, name: str, total_lines: int, lines_read: int, skeleton: str | None
+) -> tuple[str, str | None]:
+    reminder = (
+        f"`{name}` has {total_lines} lines and was read without `index`. Call "
+        "`index` on it first and read only the ranges you need"
+    )
+    reminder += (
+        "; re-read it in full by passing `max_lines` explicitly."
+        if lines_read < total_lines
+        else "; pass `max_lines` explicitly if you really need every line."
+    )
+    return reminder, skeleton
+
+
+def _attachable_skeleton(text: str, suffix: str, total_lines: int) -> str | None:
+    skeleton, count = _skeleton(text, suffix)
+    if not count:
+        return None
+    if len(skeleton.splitlines()) * _SKELETON_ATTACH_RATIO > total_lines:
+        return None
+    return skeleton
+
+
+def run_read_files(
+    args: ReadFilesArgs, *, cwd: Path, indexed: set[str] | None = None
+) -> ReadFilesResult:
     out: list[FileRead] = []
     total = 0
+    # An explicit cap is the agent's own choice of how much of the file it wants,
+    # so only the default cap makes a wide read silent-until-now.
+    explicit_cap = "max_lines" in args.model_fields_set
     for raw in args.paths:
         try:
             path = _within(cwd, raw)
             if not path.is_file():
                 raise ValueError(f"no such file: {raw}")
-            content, truncated = _read_text(path, args.max_lines)
+            read = _read_text(path, args.max_lines)
+            content = read.text
             total += len(content.encode("utf-8"))
             if total > MAX_TOTAL_BYTES:
                 out.append(FileRead(path=raw, error="total read budget exceeded"))
                 break
-            out.append(FileRead(path=raw, content=content, truncated=truncated))
+            file_read = FileRead(path=raw, content=content, truncated=read.truncated)
+            if (
+                not explicit_cap
+                and read.total_lines > INDEX_FIRST_LINE_THRESHOLD
+                and (indexed is None or str(path) not in indexed)
+            ):
+                notice, skeleton = _wide_read_notice(
+                    name=path.name,
+                    total_lines=read.total_lines,
+                    lines_read=len(content.splitlines()),
+                    skeleton=_attachable_skeleton(
+                        read.text, path.suffix.lower(), read.total_lines
+                    ),
+                )
+                file_read.notice = notice
+                file_read.skeleton = skeleton
+            out.append(file_read)
         except (OSError, ValueError) as exc:
             out.append(FileRead(path=raw, error=str(exc)))
     return ReadFilesResult(files=out, bytes_read=total)
@@ -208,12 +288,16 @@ def _skeleton(text: str, suffix: str) -> tuple[str, int]:
     return "\n".join(symbols), count
 
 
-def run_index(args: IndexArgs, *, cwd: Path) -> IndexResult:
+def run_index(
+    args: IndexArgs, *, cwd: Path, indexed: set[str] | None = None
+) -> IndexResult:
     path = _within(cwd, args.path)
     if not path.is_file():
         raise ValueError(f"no such file: {args.path}")
-    text, _ = _read_text(path, 20_000)
-    skeleton, count = _skeleton(text, path.suffix.lower())
+    read = _read_text(path, 20_000)
+    skeleton, count = _skeleton(read.text, path.suffix.lower())
+    if indexed is not None:
+        indexed.add(str(path))
     return IndexResult(path=args.path, skeleton=skeleton, symbols=count)
 
 
