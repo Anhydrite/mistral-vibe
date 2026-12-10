@@ -366,10 +366,7 @@ OPENCODE_GO_MODELS = [
     ),
 ]
 
-DEFAULT_MODELS = [
-    DEFAULT_ACTIVE_MODEL_CONFIG,
-    *OPENCODE_GO_MODELS,
-]
+DEFAULT_MODELS = [DEFAULT_ACTIVE_MODEL_CONFIG, *OPENCODE_GO_MODELS]
 
 # Sentinel ``active_model`` value meaning "not pinned": the config resolves it to
 # the default model (see ``get_active_model``). Kept distinct from pinning the

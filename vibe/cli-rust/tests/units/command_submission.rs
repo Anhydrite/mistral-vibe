@@ -347,9 +347,11 @@ async fn model_and_config_wait_for_the_running_turn_instead_of_being_refused() {
 #[tokio::test]
 async fn compact_waits_for_the_running_turn_instead_of_refusing() {
     let mut harness = Wired::generating();
-    harness.app.config_tx = Some(harness.config_tx.clone());
 
     assert!(!harness.submit("/compact"));
-    assert_eq!(harness.app.queued_commands, ["/compact".to_owned()]);
+    assert!(
+        vibe_rs::commands::compact_queue::is_queued(&harness.app),
+        "the compaction waits behind the turn"
+    );
     assert!(!harness.app.compacting, "compaction started under the turn");
 }

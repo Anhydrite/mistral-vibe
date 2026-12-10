@@ -385,7 +385,7 @@ fn generating() -> Status {
     }
 }
 
-/// `/config` typed during a turn waits for it instead of being refused, under a header that names it and its keys.
+/// `/config` typed during a turn waits for it instead of being refused, in the queue that runs it when the turn ends.
 #[tokio::test]
 async fn a_command_typed_during_a_turn_waits_for_it() {
     let mut app = with_status(generating());
@@ -394,12 +394,12 @@ async fn a_command_typed_during_a_turn_waits_for_it() {
 
     submission::submit(&mut app, &stub(), &config_tx);
 
-    assert_eq!(app.pending_command.as_deref(), Some("/config"));
+    assert_eq!(app.queued_commands, ["/config".to_owned()]);
+    assert!(app.pending_command.is_none());
     assert!(app.chat_input.input.is_empty());
-    assert_eq!(notice_text(&app), None);
     assert_eq!(
-        header_rows(&mut app),
-        ["» Waiting — /config runs after this turn · Esc to cancel it · Tab to run it now"]
+        notice_text(&app),
+        Some("Queued — it runs when the current turn ends.")
     );
 }
 

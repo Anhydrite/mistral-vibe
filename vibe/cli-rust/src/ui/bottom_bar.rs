@@ -140,7 +140,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
         true => 0,
         false => thinking_gap + thinking_letter.as_ref().map_or(0, Span::width) + level.width(),
     };
-    let thinking_width = (thinking_cells - thinking_gap) as u16;
+    let thinking_width = thinking_cells.saturating_sub(thinking_gap) as u16;
     let model_width =
         (model_letter.as_ref().map_or(0, Span::width) + name.width() + thinking_cells) as u16;
     right.extend(model_letter);

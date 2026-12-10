@@ -15004,7 +15004,7 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             root_prices=self._runtime.stats,
         )
 
-    async def _dispatch_session_extension(  # noqa: PLR0912, PLR0915 - one branch per extension method
+    async def _dispatch_session_extension(
         self, method: str, raw_params: dict[str, Any]
     ) -> ProtocolModel:
         match method:

@@ -40,7 +40,7 @@ fn ctrl_x_lands_on_the_newest_item_and_the_arrows_walk_back() {
     );
     assert_eq!(nav::chip(&app), Some(vibe_rs::rail::Item::Search));
     press(&mut app, KeyCode::Down);
-    assert_eq!(nav::focused(&app), Some(Chrome::Mode));
+    assert_eq!(nav::focused(&app), Some(Chrome::Thinking));
     press(&mut app, KeyCode::Up);
     assert_eq!(nav::chip(&app), Some(vibe_rs::rail::Item::Search));
     press(&mut app, KeyCode::Up);
@@ -237,7 +237,7 @@ fn a_conversation_with_nothing_to_walk_hands_ctrl_x_to_the_input_box() {
     assert!(!session_nav::active(&app), "no item takes the cursor");
     assert_eq!(nav::chip(&app), Some(vibe_rs::rail::Item::Search));
     press(&mut app, KeyCode::Down);
-    assert_eq!(nav::focused(&app), Some(Chrome::Mode));
+    assert_eq!(nav::focused(&app), Some(Chrome::Thinking));
 }
 
 #[test]

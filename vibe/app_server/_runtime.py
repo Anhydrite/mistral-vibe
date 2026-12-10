@@ -3009,7 +3009,8 @@ class HarnessProcess:
                             background_processes=config.enable_background_processes,
                             command_environment=command_environment_mode,
                             local_desktop=entrypoint == "desktop" and sandbox is None,
-                            todo_plan=plans_offered and TODO_TOOL_NAME in available_tools,
+                            todo_plan=plans_offered
+                            and TODO_TOOL_NAME in available_tools,
                             worktree_rule=worktree_rule,
                             orchestration=orchestration,
                             workspace_assets=self.services.workspace_assets,

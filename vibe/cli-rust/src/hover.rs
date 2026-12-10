@@ -200,7 +200,7 @@ fn composer(app: &App, at: (u16, u16)) -> Option<Hover> {
 /// The footer's sessions and copy-path buttons, and its context gauge, which paints its own hover.
 fn bottom_bar(app: &App, at: (u16, u16)) -> Option<Hover> {
     use crate::rail::nav::{self, Chrome};
-    use crate::ui::bottom_bar::{link_at, tokens_at, BarLinkAction};
+    use crate::ui::bottom_bar::{link_at, model_at, tokens_at, BarLinkAction};
     if let Some(link) = link_at(app, at) {
         // Navigation focus already paints the cwd text as a button; a second paint would undo it, so only the copy icon takes one.
         let focused = nav::focused(app) == Some(Chrome::Cwd);
@@ -218,6 +218,10 @@ fn bottom_bar(app: &App, at: (u16, u16)) -> Option<Hover> {
             return hover(Look::Button, vec![rest]);
         }
         return hover(Look::Button, vec![link.area]);
+    }
+    // The model leads the right side, as the composer's did before the footer carried it.
+    if model_at(app, at) {
+        return Some(hand());
     }
     tokens_at(app, at).then(hand)
 }

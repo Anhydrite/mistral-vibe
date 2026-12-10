@@ -98,7 +98,7 @@ fn a_compacted_context_reads_unmeasured_but_a_viewed_subagent_its_own() {
     app.session.context_unmeasured = true;
 
     let row = bottom_bar_row(&mut app, 120);
-    assert!(row.ends_with("   ctx –/600k"), "{row:?}");
+    assert!(row.ends_with("mistral-medium-3.5 · ctx –/600k"), "{row:?}");
     let narrow = bottom_bar_row(&mut app, 18);
     assert!(narrow.trim_end().ends_with(" ctx –"), "{narrow:?}");
 
@@ -159,8 +159,10 @@ fn an_unmeasured_context_narrows_like_a_measured_one_and_never_hides() {
     app.session.context_unmeasured = true;
     let mut row = |width| bottom_bar_row(&mut app, width).trim_end().to_owned();
 
-    assert_eq!(row(38), "/tmp/project  usage ██▍    40% · ctx –");
+    assert_eq!(row(38), "/tmp/project       usage ▃ 40% · ctx –");
     assert_eq!(row(32), "/tmp/project usage ▃ 40% · ctx –");
+    // The cwd shortens once nothing else can.
+    assert_eq!(row(24), "…oject ⧉ usage ▃ · ctx –");
     // Every narrowing step taken, the context still reads.
     let narrowest = row(24);
     assert!(narrowest.ends_with(" usage ▃ · ctx –"), "{narrowest:?}");

@@ -14,6 +14,7 @@ import pytest
 import tomli_w
 
 from tests.conftest import build_test_vibe_config
+from vibe.core.agents.models import PICOVIBE
 from vibe.core.config import (
     MissingAPIKeyError,
     ModelConfig,
@@ -91,7 +92,7 @@ provider = "mistral"
     assert config.active_model == "codestral"
     assert config.models["codestral"].alias == "codestral"
     assert "bash" in config.disabled_tools
-    assert config.default_agent == "default"
+    assert config.default_agent == PICOVIBE.name
     assert config.default_approval_policy == "ask"
     assert "search" in config.enabled_skills
     assert config.enable_otel is True
@@ -229,14 +230,14 @@ def test_active_model_defaults_to_unpinned_sentinel() -> None:
 def test_the_defaults_are_the_default_agent_under_auto_approve() -> None:
     config = VibeConfigSchema()
 
-    assert config.default_agent == "default"
+    assert config.default_agent == PICOVIBE.name
     assert config.default_approval_policy == "auto-approve"
 
 
 def test_a_default_agent_naming_a_policy_sets_the_default_policy() -> None:
     config = VibeConfigSchema.model_validate({"default_agent": "auto-approve"})
 
-    assert config.default_agent == "default"
+    assert config.default_agent == PICOVIBE.name
     assert config.default_approval_policy == "auto-approve"
 
 

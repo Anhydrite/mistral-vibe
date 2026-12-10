@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 
 async def serve_with(
-    transport: JsonRpcTransport | None,
+    transport: JsonRpcTransport,
     services: ProcessServices,
     *,
     multiplex: bool,
