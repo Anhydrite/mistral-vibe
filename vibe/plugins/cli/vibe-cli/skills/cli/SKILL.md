@@ -16,10 +16,15 @@ its slash commands and its terminal UI.
 
 Every session of a directory connects to one shared app server for that
 directory, instead of starting a process of its own; it exits when the last
-session of the directory does. `VIBE_SHARED_APP_SERVER=0` gives a session a
-process of its own again (a test, replay or `VIBE_APP_SERVER_CMD` backend always
-does). The endpoint registers itself in `$VIBE_HOME/active/mux`, and an
-interrupted session loses nothing: `--continue` resumes it from disk. See
+session of the directory does. This is the default on an installed `vibe` as
+well as a checkout, with nothing to configure: two sessions of one directory
+cost one app-server base instead of two. The counterpart is the failure domain:
+that one process serves that one directory, so if it crashes every session of
+that directory ends with it (other directories are unaffected), and
+`--continue` resumes the work from disk. `VIBE_SHARED_APP_SERVER=0` gives a
+session a process of its own again; a replay (`VIBE_REPLAY_BIN`,
+`VIBE_REPLAY_FIXTURE`) or a diagnostic `VIBE_APP_SERVER_CMD` backend never
+shares. The endpoint registers itself in `$VIBE_HOME/active/mux`. See
 `docs/session-memory.md` and ADR 0023.
 
 ### Exit

@@ -142,6 +142,8 @@ def run_server(
     environment["VIBE_APP_SERVER_BIN"] = str(
         Path(sys.executable).with_name("vibe-app-server")
     )
+    # One app server per run-server, so its network shape is its own.
+    environment["VIBE_SHARED_APP_SERVER"] = "0"
     for name in ("VIBE_APP_SERVER_CMD", "VIBE_APP_SERVER_CWD", "VIBE_CLI"):
         environment.pop(name, None)
     process = subprocess.Popen(

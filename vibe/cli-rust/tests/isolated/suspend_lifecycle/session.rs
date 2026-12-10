@@ -68,6 +68,8 @@ impl Session {
             .env(CLI_BIN_ENV, env!("CARGO_BIN_EXE_vibe-rs"))
             .env(EVENT_FD_ENV, event_w.as_raw_fd().to_string())
             .env(CONTROL_FD_ENV, control_r.as_raw_fd().to_string())
+            // These tests own their backend: one process per session.
+            .env("VIBE_SHARED_APP_SERVER", "0")
             .env_remove("VIBE_APP_SERVER_CMD")
             .env_remove("VIBE_APP_SERVER_BIN")
             .env_remove("VIBE_APP_SERVER_CWD")

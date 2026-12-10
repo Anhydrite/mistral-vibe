@@ -23,11 +23,13 @@ const CONNECT_WAIT: Duration = Duration::from_secs(2);
 /// How long the endpoint may take to answer the first line.
 const HANDSHAKE_WAIT: Duration = Duration::from_secs(5);
 
-/// The environment a shared endpoint is not used with: these name a backend
-/// one process per session serves, as tests, replays and a wheel install do.
-const OWN_BACKEND: [&str; 4] = [
+/// The environment of a backend that measures something: a replayed fixture,
+/// or a diagnostic command line. Sharing is the default everywhere else,
+/// including a wheel install whose `VIBE_APP_SERVER_BIN` names an installed
+/// binary, but never here: a session that attached to another measurement's
+/// endpoint would be measuring that endpoint's sessions too.
+const MEASUREMENT_BACKEND: [&str; 3] = [
     "VIBE_APP_SERVER_CMD",
-    "VIBE_APP_SERVER_BIN",
     "VIBE_REPLAY_BIN",
     "VIBE_REPLAY_FIXTURE",
 ];
@@ -55,14 +57,23 @@ struct Reply {
 
 /// Whether this run shares its workspace's endpoint.
 pub fn enabled() -> bool {
-    match std::env::var("VIBE_SHARED_APP_SERVER").ok().as_deref() {
-        Some("1" | "true" | "yes") => return true,
-        Some("0" | "false" | "no") => return false,
-        _ => {}
+    should_share(
+        std::env::var("VIBE_SHARED_APP_SERVER").ok().as_deref(),
+        MEASUREMENT_BACKEND
+            .iter()
+            .any(|name| std::env::var_os(name).is_some()),
+    )
+}
+
+/// Decide whether a run shares from already-read env values: sharing is the
+/// default, so only an explicit `VIBE_SHARED_APP_SERVER=0` opts a session out,
+/// and a measurement backend never shares whatever the flag says. Split out as
+/// a pure function so it can be tested without touching process env.
+pub fn should_share(flag: Option<&str>, measurement_backend: bool) -> bool {
+    if matches!(flag, Some("0" | "false" | "no")) {
+        return false;
     }
-    OWN_BACKEND
-        .iter()
-        .all(|name| std::env::var_os(name).is_none())
+    !measurement_backend
 }
 
 /// Connect to the workspace's endpoint, starting one when none is live.

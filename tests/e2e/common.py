@@ -37,6 +37,8 @@ def run_rust_vibe(
     env = os.environ.copy()
     executable = env.pop(RUST_CLI_ENV)
     env["VIBE_APP_SERVER_BIN"] = str(Path(sys.executable).with_name("vibe-app-server"))
+    # One app server per run, so a run's lifetime is its own.
+    env["VIBE_SHARED_APP_SERVER"] = "0"
     for name in ("VIBE_APP_SERVER_CMD", "VIBE_APP_SERVER_CWD", "VIBE_CLI"):
         env.pop(name, None)
     return subprocess.run(
