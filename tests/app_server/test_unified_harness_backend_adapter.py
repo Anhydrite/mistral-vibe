@@ -2526,14 +2526,6 @@ async def test_unified_runtime_offers_start_session_only_with_a_spawner(
             SCRATCHPAD_TOOL_NAME,
             *BATCH_TOOLS,
             "cron",
-            "compact_context",
-            *goal_tools,
-        ],
-        [
-            "todo",
-            SCRATCHPAD_TOOL_NAME,
-            *BATCH_TOOLS,
-            "cron",
             "web_fetch",
             "compact_context",
             *goal_tools,
@@ -2541,6 +2533,7 @@ async def test_unified_runtime_offers_start_session_only_with_a_spawner(
         [
             "todo",
             SCRATCHPAD_TOOL_NAME,
+            *BATCH_TOOLS,
             "cron",
             "web_fetch",
             "start_session",
