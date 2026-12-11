@@ -532,6 +532,15 @@ class AgentConfig(ProtocolModel):
 SessionOptions = AgentConfig
 
 
+def _hyphenated_uuid(value: str) -> str | None:
+    """``value`` lowercased when it is a UUID in its hyphenated form."""
+    lower = value.lower()
+    try:
+        return lower if str(UUID(lower)) == lower else None
+    except ValueError:
+        return None
+
+
 class SessionOpenParams(ProtocolModel):
     agent_config: AgentConfig = Field(default_factory=AgentConfig)
     history_limit: int = Field(default=200, ge=1, le=500)
@@ -602,6 +611,19 @@ class SessionStartParams(SessionOpenParams):
     # How many session messages and starts led to first_turn since a user
     # wrote; see `SessionPeerSendParams.hops`.
     hops: int = Field(default=0, ge=0, exclude_if=lambda value: value == 0)
+    # The new session's ID, a hyphenated UUID the caller picks to resume it by
+    # later, in any case; kept lowercase. A start under the ID of a saved session,
+    # or of one open anywhere, is refused. Absent, the server mints one.
+    session_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @field_validator("session_id")
+    @classmethod
+    def _canonical_session_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if (canonical := _hyphenated_uuid(value)) is None:
+            raise ValueError("sessionId must be a hyphenated UUID")
+        return canonical
 
     @model_validator(mode="after")
     def _projectless_takes_no_worktree(self) -> Self:
@@ -693,6 +715,13 @@ class SessionResumeParams(SessionOpenParams):
     """The client opens the session to show it. Unless the client asks more of
     it than reads, the server releases it once no client has viewed it for a
     while (see ``session/view`` and ``session/released``)."""
+
+    @field_validator("session_id")
+    @classmethod
+    def _lowercase_uuid(cls, value: str) -> str:
+        # Session IDs are stored lowercase: a launcher may spell its UUID in
+        # capitals, as `session/start` accepts it.
+        return _hyphenated_uuid(value) or value
 
 
 class SessionViewParams(ProtocolModel):
@@ -1923,6 +1952,10 @@ class SessionRewindSummarizeParams(ProtocolModel):
     entry_id: str
     scope: Literal["from_here", "up_to_here"]
     extra_instructions: str = ""
+    # As for session/rewind: without it, a session whose background processes
+    # run refuses the summary with a CONFLICT whose data reason is
+    # "background_processes_running".
+    stop_background_processes: bool = False
 
 
 class SessionRewindSummarizeResponse(ProtocolModel):
@@ -2560,6 +2593,7 @@ class PrAutomationSettingView(ProtocolModel):
 class PrAutomationDefaultsView(ProtocolModel):
     available: bool
     auto_fix: PrAutomationSettingView
+    auto_merge: PrAutomationSettingView
     archive_on_merge: PrAutomationSettingView
 
 
@@ -2573,6 +2607,7 @@ class PrAutomationDefaultsReadResponse(ProtocolModel):
 
 class PrAutomationDefaultsUpdateParams(ProtocolModel):
     auto_fix: bool | None = None
+    auto_merge: bool | None = None
     archive_on_merge: bool | None = None
 
 
@@ -3798,12 +3833,18 @@ class SetupStatusResponse(ProtocolModel):
     theme: str
     supports_browser_sign_in: bool
     oidc_enabled: bool = Field(default=False, exclude_if=lambda value: not value)
+    # Server-resolved OIDC flow (``"browser"`` or ``"device"``) when
+    # ``oidc_enabled`` is true; omitted (``None``) when OIDC is disabled (or
+    # when the flow config is invalid) so legacy wire shapes stay unchanged.
+    oidc_flow: Literal["browser", "device"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     # Whether storing a Mistral API key via `setup/store-credential` is allowed
-    # under the current auth mechanism and rollout flag. Populated when the CLI
-    # OIDC rollout flag is enabled (`True` for persisted API-key mode or
-    # non-SaaS targets, `False` when OIDC blocks Mistral API-key writes);
-    # omitted (`None`) when the rollout flag is off so legacy wire shapes
-    # remain unchanged.
+    # for this connection under the current auth mechanism and rollout flag.
+    # Populated when the CLI OIDC rollout flag is enabled (`True` for CLI/ACP
+    # connections, persisted API-key mode, or non-SaaS targets; `False` when
+    # OIDC blocks non-CLI Mistral SaaS API-key writes); omitted (`None`) when
+    # the rollout flag is off so legacy wire shapes remain unchanged.
     allow_mistral_api_key_setup: bool | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -3882,6 +3923,11 @@ class SetupStoreCredentialResponse(ProtocolModel):
     cli_auth_mechanism: CliAuthMechanism | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    # The session's environment (the client's on a shared server, else the
+    # parent's) exports the very key this call stored, so the shell's copy
+    # shadows nothing: the wizard skips its "set in your shell" warning. Only
+    # on ``completed``; omitted when false, so an older client still warns.
+    same_as_process_env: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class SetupSubmitChoicesParams(ProtocolModel):
@@ -4272,7 +4318,7 @@ class SubscriptionsListParams(ProtocolModel):
 
 class SubscriptionsListResponse(ProtocolModel):
     # Whether this session can auto-fix its PRs at all: the flags are on and
-    # it runs locally.
+    # it runs in Vibe Desktop.
     available: bool
     subscriptions: list[PublicSubscription]
     # The session's PRs auto-fix can be turned on for.
