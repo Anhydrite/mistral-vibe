@@ -30,6 +30,7 @@ own injected prompt).
 from __future__ import annotations
 
 from bisect import bisect_left, insort
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -71,6 +72,11 @@ from mistralai_vibe_local_harness.vibe._session_api_entries import (
     TOOL_CALL_SUFFIX,
 )
 from vibe.app_server._approval_timeout import TIMEOUT_REASON_PREFIX
+from vibe.app_server._history_retention import (
+    TOOL_OUTPUT_RETENTION_CHARS,
+    released_result,
+    retained_chars,
+)
 from vibe.app_server._message_source import (
     TurnOpener,
     already_started_before,
@@ -270,6 +276,13 @@ class ApiHistoryProjection:
         # How many leading entries of ``_history`` no event replaced since
         # ``take_history`` last returned it.
         self._unchanged = 0
+        # Tool output the page still keeps verbatim, in characters, and the
+        # release order: oldest result entry first. Past
+        # ``TOOL_OUTPUT_RETENTION_CHARS`` the oldest are released, so a long
+        # Session's memory stops following the length of its conversation.
+        self._output_chars = 0
+        self._output_chars_of: dict[str, int] = {}
+        self._release_order: deque[str] = deque()
 
     @property
     def raw_entries(self) -> list[JsonObject]:
@@ -330,6 +343,8 @@ class ApiHistoryProjection:
             )
         self._history = self._flattened()
         self._unchanged = 0
+        self._relearn_output(ordered)
+        self._release_excess_output()
         return self.history
 
     def apply(self, payload: HistoryEvent) -> list[EntryChange]:
@@ -348,10 +363,12 @@ class ApiHistoryProjection:
         self._record_input(entry)
         if isinstance(entry, ToolResultHistoryEntry):
             self._results[entry.tool_call_id] = entry
+            self._track_output(entry)
             call_id = self._calls.get(entry.tool_call_id)
             changes = [] if call_id is None else self._reproject(self._entries[call_id])
             if replaced is not None and entry.turn_id is not None:
                 changes.extend(self._reproject_turn_messages(entry.turn_id, replaced))
+            changes.extend(self._release_excess_output())
             return changes
         if isinstance(entry, ToolCallHistoryEntry):
             self._calls[entry.tool_call_id] = entry.id
@@ -409,6 +426,65 @@ class ApiHistoryProjection:
         key = (entry.index, entry.id)
         if key not in inputs:
             insort(inputs, key)
+
+    def _track_output(self, entry: ToolResultHistoryEntry) -> None:
+        """Count the output ``entry`` keeps, in release order of its arrival."""
+        kept = retained_chars(entry)
+        self._output_chars += kept - self._output_chars_of.get(entry.id, 0)
+        self._output_chars_of[entry.id] = kept
+        if entry.id not in self._release_order:
+            self._release_order.append(entry.id)
+
+    def _relearn_output(self, entries: Sequence[HistoryEntry]) -> None:
+        """Take the release order and its sizes from a page this reset read."""
+        self._output_chars = 0
+        self._output_chars_of = {}
+        self._release_order = deque()
+        for entry in entries:
+            if isinstance(entry, ToolResultHistoryEntry):
+                self._track_output(entry)
+
+    def _release_excess_output(self) -> list[EntryChange]:
+        """Release the oldest tool output past the Session's budget.
+
+        Returns the public entries that changed, for clients to replace, so a
+        released output reads as released rather than as one still in memory.
+        """
+        changes: list[EntryChange] = []
+        # The newest result always stays whole: a single output larger than the
+        # budget is bounded by its own cap, and releasing it would hide the
+        # output the user just asked for.
+        while (
+            self._output_chars > TOOL_OUTPUT_RETENTION_CHARS
+            and len(self._release_order) > 1
+        ):
+            entry_id = self._release_order[0]
+            released = self._release(entry_id)
+            if released is None:
+                # Nothing left to release: the entry is a question's answer or
+                # already released, so it no longer counts against the budget.
+                self._output_chars -= self._output_chars_of.pop(entry_id, 0)
+                continue
+            changes.extend(released)
+        return changes
+
+    def _release(self, entry_id: str) -> list[EntryChange] | None:
+        """Release one result's output; None when it has nothing left to release."""
+        entry = self._entries.get(entry_id)
+        if not isinstance(entry, ToolResultHistoryEntry):
+            self._release_order.popleft()
+            return None
+        released = released_result(entry)
+        self._release_order.popleft()
+        self._output_chars -= self._output_chars_of.pop(entry_id, 0)
+        if released is None:
+            return None
+        self._entries[entry_id] = released
+        self._results[released.tool_call_id] = released
+        call_id = self._calls.get(released.tool_call_id)
+        if call_id is None:
+            return []
+        return self._reproject(self._entries[call_id])
 
     def settle_question(
         self, turn_id: str | None, tool_call_id: str, callback: JsonObject

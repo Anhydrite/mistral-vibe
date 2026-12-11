@@ -43,6 +43,7 @@ from vibe.app_server.models import (
     CancelledCallbackState,
     PublicAgentResultEntry,
     PublicCallbackEntry,
+    PublicEffectEntry,
     PublicEntryGenerationStatus,
     PublicHistoryEntry,
     PublicMessageEntry,
@@ -2149,3 +2150,177 @@ def test_runtime_notice_data_skips_non_runtime_notices(
     )
 
     assert runtime_notice_data(entry) is None
+
+
+def _shown_output(projection: ApiHistoryProjection, entry_id: str) -> str:
+    """The output text a reader sees for ``entry_id``."""
+    state = _public(projection, entry_id)["state"]
+    assert isinstance(state, dict)
+    text = state["outputText"]
+    assert isinstance(text, str)
+    return text
+
+
+def _raw_output(projection: ApiHistoryProjection) -> str:
+    """The output text of the first entry's runtime-format record."""
+    state = projection.raw_entries[0]["state"]
+    assert isinstance(state, dict)
+    text = state["outputText"]
+    assert isinstance(text, str)
+    return text
+
+
+def _big_turn(index: int, text: str) -> list[Step]:
+    """A Turn whose bash call returns ``text``: the call, then its completed result."""
+    call = ToolCallHistoryEntry(
+        **_base(f"effect-big{index}:call", 10 * index),
+        tool_call_id=f"call-big{index}",
+        tool_kind="local",
+        name="bash",
+        arguments={"command": "cat big.log"},
+    )
+    result = ToolResultHistoryEntry(
+        **_base(f"effect-big{index}:result", 10 * index + 1),
+        tool_call_id=f"call-big{index}",
+        name="bash",
+        result={"stdout": text, "exit_code": 0},
+        annotations={
+            "vibe.effect": {
+                "detail": {"kind": "tool", "toolName": "bash"},
+                "state": {
+                    "status": "completed",
+                    "outputText": text,
+                    "display": {"success": True, "message": "bash"},
+                },
+                "title": "bash",
+            }
+        },
+    )
+    return [
+        (HistoryEntryAddedEvent(entry=call), call),
+        (HistoryEntryAddedEvent(entry=result), result),
+    ]
+
+
+def test_tool_output_past_the_budget_is_released_oldest_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """*Prepare*: A projection whose budget holds about one turn's output, and
+        three Turns of equal, large output.
+    *Do*: Apply the three Turns' events in order.
+    *Assert*: The first Turn's output is released and reported as changed, the
+        later Turns' outputs stay whole, and the marker says how to see it
+        again. Retention depends on how much the Session accumulated, not on
+        how long it ran: the newest output is never the one released.
+    """
+    # Prepare
+    monkeypatch.setattr(_session_api_projection, "TOOL_OUTPUT_RETENTION_CHARS", 12_000)
+    text = "x" * 3_000
+    projection = _projection()
+
+    # Do
+    for index in range(1, 3):
+        for event, _entry in _big_turn(index, text):
+            projection.apply(event)
+    changes: list[EntryChange] = [
+        change
+        for event, _entry in _big_turn(3, text)
+        for change in projection.apply(event)
+    ]
+
+    # Assert
+    assert [change.entry.id for change in changes] == ["effect-big3", "effect-big2"]
+    assert _public(projection, "effect-big3")["state"]["outputText"] == text
+    for released in (1, 2):
+        shown = _public(projection, f"effect-big{released}")["state"]
+        assert shown["outputText"].startswith("x" * 100)
+        assert "released from memory" in shown["outputText"]
+        assert "run the tool again" in shown["outputText"]
+        assert shown["status"] == "completed"
+        assert shown["output"]["stdout"].startswith("x" * 100)
+
+
+def test_a_released_tool_output_keeps_its_place_in_the_transcript(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """*Prepare*: A projection holding three Turns of large output past its budget.
+    *Do*: Read its history.
+    *Assert*: Every Turn is still there, in order, under the same ID and with
+        its tool name; only the payload of the released one changed.
+    """
+    # Prepare
+    monkeypatch.setattr(_session_api_projection, "TOOL_OUTPUT_RETENTION_CHARS", 12_000)
+    projection = _projection()
+    for index in range(1, 4):
+        for event, _entry in _big_turn(index, "y" * 3_000):
+            projection.apply(event)
+
+    # Do
+    history = projection.history
+
+    # Assert
+    assert [entry.id for entry in history] == [
+        "effect-big1",
+        "effect-big2",
+        "effect-big3",
+    ]
+    assert all(isinstance(entry, PublicEffectEntry) for entry in history), (
+        "every Turn still projects as its effect"
+    )
+    assert [
+        entry.title for entry in history if isinstance(entry, PublicEffectEntry)
+    ] == ["bash", "bash", "bash"]
+
+
+def test_a_reset_page_past_the_budget_is_released_too(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """*Prepare*: The entries of three Turns of large output, read as one page.
+    *Do*: Reset a projection from them, as a reopened Session does.
+    *Assert*: The page is bounded the same way, so reopening a long Session does
+        not put its whole transcript back in memory.
+    """
+    # Prepare
+    monkeypatch.setattr(_session_api_projection, "TOOL_OUTPUT_RETENTION_CHARS", 12_000)
+    entries = [
+        entry
+        for index in range(1, 4)
+        for _event, entry in _big_turn(index, "z" * 3_000)
+    ]
+
+    # Do
+    projection = _projection(entries)
+
+    # Assert
+    assert "released from memory" in _shown_output(projection, "effect-big1")
+    assert _shown_output(projection, "effect-big3") == "z" * 3_000
+    assert "released from memory" in _raw_output(projection)
+    assert len(_raw_output(projection)) < 3_000
+
+
+def test_a_result_the_runtime_sends_again_shows_in_full(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """*Prepare*: A released tool output, as a long Session ends with it.
+    *Do*: Apply the same result again with its output, as a re-run of the tool
+        or a reopened Session's fresh page gives it.
+    *Assert*: The output shows whole again: releasing takes nothing away from
+        what the tool can still produce.
+    """
+    # Prepare
+    monkeypatch.setattr(_session_api_projection, "TOOL_OUTPUT_RETENTION_CHARS", 12_000)
+    projection = _projection()
+    turns = _big_turn(1, "w" * 3_000) + _big_turn(2, "w" * 3_000)
+    for event, _entry in turns:
+        projection.apply(event)
+    assert (
+        "released from memory"
+        in _public(projection, "effect-big1")["state"]["outputText"]
+    )
+    _event, rerun = _big_turn(1, "w" * 500)[1]
+
+    # Do
+    projection.apply(HistoryEntryAddedEvent(entry=rerun))
+
+    # Assert
+    assert _public(projection, "effect-big1")["state"]["outputText"] == "w" * 500

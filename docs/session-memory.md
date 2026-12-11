@@ -44,6 +44,57 @@ request was the same size, and the `empty` shared scenario of
 [`scripts.perf`](../scripts/perf/README.md) keeps the same footprint after
 closing every session (only GC objects drop, 157k → 65k).
 
+## What a long conversation accumulates, and what is now bounded
+
+The conversation part of the figure above used to grow with the length of the
+conversation, in the app server's own process. `scripts/measure_session_growth.py`
+grows one session's structures in a controlled way — a Turn every time, each
+with 40 kB of tool output, a 20 kB file edited every Turn — and reports resident
+growth (`/proc/self/status`) against the turns and the bytes accumulated.
+
+The projection that holds a Session's history keeps each tool result more than
+once: the Session API entry's content, the runtime's structured `result`, the
+`vibe.effect` annotation it sent, and the public effect projected from them. All
+of it is in `vibe/app_server/_session_api_projection.py`
+(`ApiHistoryProjection._entries`, `._slots`, `._history`). Before this change
+nothing bounded it:
+
+| turns | tool output written | transcript growth before | transcript growth now |
+| ---: | ---: | ---: | ---: |
+| 400 | 16 MB | 52.6 MiB | 11.2 MiB |
+| 1200 | 48 MB | 155.8 MiB | 24.1 MiB |
+
+A session now keeps its newest 4 000 000 characters of tool output
+(`TOOL_OUTPUT_RETENTION_CHARS` in `vibe/app_server/_history_retention.py`) and
+*releases* the older ones: a released result keeps its entry, its id, its Turn
+and its tool name, and shows a 400-character head of the output followed by
+`... [released from memory: N characters of this tool output were released to
+keep this session bounded; run the tool again to see them]`. The release is a
+normal history change, so a connected client replaces the entry. Nothing is
+lost: the transcript on disk is untouched, so reopening the Session reads the
+output back from the runtime, and the tool can always be run again.
+
+What still grows with a long session, measured on the same workload:
+
+- **Rewind snapshots.** `vibe/core/checkpoints/checkpointer.py`
+  (`Checkpointer._events`, filled by `RewindFileSnapshots` in
+  `vibe/app_server/_unified_harness_snapshots.py`) keeps every edited file's
+  content, before and after, for every Turn: on this workload the process grows
+  ~0.16 MiB per Turn with a 20 kB file, unbounded in turns. This is the largest
+  remaining term and the next thing to bound.
+- **The transcript's entries themselves.** After the release, the per-Turn cost
+  is the entries, not their payload: ~0.02 MiB per Turn at 40 kB of output per
+  Turn, whatever the output size. Bounding it means paging old entries out of
+  the projection, which is a larger change than this one.
+
+`measure_session_growth.py --no-rewind` measures the transcript alone; without
+it both structures grow.
+
+```bash
+uv run python scripts/measure_session_growth.py
+uv run python scripts/measure_session_growth.py --turns 1200 --no-rewind --json
+```
+
 ## What does not help, measured
 
 The base is live memory, not fragmentation or an unused import block:
