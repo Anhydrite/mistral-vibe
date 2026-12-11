@@ -103,6 +103,28 @@ measurements need the same interpreter, the same `VIBE_HOME` content and the
 same `--settle` on both sides; `--home` defaults to a fresh scratch home, which
 is what keeps them comparable.
 
+### `measure_session_growth.py` — how a session's memory grows with its turns
+
+`scripts/measure_session_growth.py` holds a session's conversation open and
+grows it: one Turn at a time, each with a large tool output, plus a file the
+agent keeps editing, and reports resident growth against turns and bytes:
+
+```bash
+# 400 turns of 40 kB of tool output, sampling every 100 turns
+uv run python scripts/measure_session_growth.py
+
+# The transcript alone, without the rewind snapshot log
+uv run python scripts/measure_session_growth.py --turns 1200 --no-rewind
+
+# The same run as JSON, for a before/after comparison
+uv run python scripts/measure_session_growth.py --json
+```
+
+It builds the app server's own per-session structures (`ApiHistoryProjection`,
+`Checkpointer`) rather than starting a server, so it needs no model and takes
+seconds per hundred turns. Figures are RSS growth over the process's baseline,
+so compare runs with the same interpreter and the same arguments.
+
 For the shape of a whole workload rather than one session, use
 `scripts.perf.budget` (with turns and tool calls, ~40 s) or `scripts.perf` (a
 five-minute load test across many sessions); both report per-process memory
