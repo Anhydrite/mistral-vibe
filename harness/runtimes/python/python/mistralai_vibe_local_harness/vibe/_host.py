@@ -4497,7 +4497,10 @@ class UnifiedHarnessSessionBackendHost:  # noqa: PLR0904 - implements the app-se
             runtime_holder.append(runtime)
             runtime.configure_asked_again_provided_tools(client_tools.serves)
             client_tools.own_tool_groups = _own_tool_groups(
-                base_capabilities, mcp_runtime, connector_runtime
+                base_capabilities,
+                mcp_runtime,
+                connector_runtime,
+                offers_programmatic_tools=lambda: runtime.offers_programmatic_tools,
             )
             client_tools.integration_group_names = _integration_group_names(
                 mcp_runtime, connector_runtime
@@ -4980,7 +4983,10 @@ class UnifiedHarnessSessionBackendHost:  # noqa: PLR0904 - implements the app-se
         )
         runtime.configure_asked_again_provided_tools(client_tools.serves)
         client_tools.own_tool_groups = _own_tool_groups(
-            base_capabilities, mcp_runtime, connector_runtime
+            base_capabilities,
+            mcp_runtime,
+            connector_runtime,
+            offers_programmatic_tools=lambda: runtime.offers_programmatic_tools,
         )
         client_tools.integration_group_names = _integration_group_names(
             mcp_runtime, connector_runtime
@@ -7881,10 +7887,13 @@ def _own_tool_groups(
     base: RustHarnessCapabilitySet,
     mcp_runtime: MCPRuntime | None,
     connector_runtime: ConnectorRuntime | None,
+    *,
+    offers_programmatic_tools: Callable[[], bool],
 ) -> Callable[[], list[RustToolGroupDefinition]]:
     """A Session's tool groups as its integrations offer them now, none declared."""
     return lambda: _integration_tool_groups(
         base,
+        offers_programmatic_tools=offers_programmatic_tools(),
         mcp_snapshot=mcp_runtime.snapshot if mcp_runtime is not None else None,
         connector_snapshot=(
             connector_runtime.snapshot if connector_runtime is not None else None
