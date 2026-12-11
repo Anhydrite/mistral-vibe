@@ -336,20 +336,22 @@ async def serve_shared_endpoint(
     from vibe._experimental_harness import require_experimental_harness
     from vibe.app_server._process_services import ProcessServices
     from vibe.app_server._serving import serve_with
+    from vibe.utils.api_keys import process_keyring_reads
 
     require_experimental_harness()
     services = ProcessServices.create()
     endpoint = SharedEndpoint(key, workspace=Path.cwd(), version=version)
     try:
         services.worktrees.schedule_startup_sweep()
-        await serve_with(
-            None,
-            services,
-            multiplex=False,
-            shared_endpoint=endpoint,
-            additional_builtin_plugin_roots=additional_builtin_plugin_roots,
-            agent_socket=None,
-        )
+        with process_keyring_reads().off_loop(on_read=services.config_changes.publish):
+            await serve_with(
+                None,
+                services,
+                multiplex=False,
+                shared_endpoint=endpoint,
+                additional_builtin_plugin_roots=additional_builtin_plugin_roots,
+                agent_socket=None,
+            )
     finally:
         await services.close()
 
