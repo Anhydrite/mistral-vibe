@@ -885,7 +885,7 @@ class VibeProvidedTools:
         # another Session's read must not excuse this one's.
         self._indexed: dict[str, set[str]] = {}
 
-    def runner_factory(  # noqa: PLR0913 - one optional hook per tool family, all keyword-only
+    def runner_factory(  # noqa: PLR0913, PLR0915 - one hook per tool family, all keyword-only
         self,
         storage_root: str | Path,
         *,
