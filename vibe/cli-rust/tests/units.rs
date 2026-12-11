@@ -34,6 +34,8 @@ mod artifacts_guards;
 mod artifacts_modal;
 #[path = "units/banner.rs"]
 mod banner;
+#[path = "units/bash_file_completion.rs"]
+mod bash_file_completion;
 #[path = "units/border_corners.rs"]
 mod border_corners;
 #[path = "units/bottom_bar_copy_path.rs"]
@@ -104,6 +106,8 @@ mod composer_clicks;
 mod composer_history_edits;
 #[path = "units/composer_history_ownership.rs"]
 mod composer_history_ownership;
+#[path = "units/composer_loading_height.rs"]
+mod composer_loading_height;
 #[path = "units/composer_mentions.rs"]
 mod composer_mentions;
 #[path = "units/composer_model_click.rs"]
@@ -124,6 +128,8 @@ mod config_filter;
 mod config_selection;
 #[path = "units/config_write.rs"]
 mod config_write;
+#[path = "units/connection_resync.rs"]
+mod connection_resync;
 #[path = "units/connector_web.rs"]
 mod connector_web;
 #[path = "units/context_app.rs"]
@@ -146,6 +152,8 @@ mod crossterm_keys;
 mod cwd_follow;
 #[path = "units/debug_console.rs"]
 mod debug_console;
+#[path = "units/departed_session_callbacks.rs"]
+mod departed_session_callbacks;
 #[path = "units/dir_complete.rs"]
 mod dir_complete;
 #[path = "units/dir_completion.rs"]
@@ -180,6 +188,8 @@ mod fence_copy;
 mod file_autocomplete_gate;
 #[path = "units/file_index_events.rs"]
 mod file_index_events;
+#[path = "units/file_index_feed.rs"]
+mod file_index_feed;
 #[path = "units/file_index_metrics.rs"]
 mod file_index_metrics;
 #[path = "units/file_index_rescan_ignore.rs"]
@@ -304,6 +314,10 @@ mod markdown_cache;
 mod markdown_links;
 #[path = "units/markdown_list_blocks.rs"]
 mod markdown_list_blocks;
+#[path = "units/markdown_math.rs"]
+mod markdown_math;
+#[path = "units/markdown_math_display.rs"]
+mod markdown_math_display;
 #[path = "units/markdown_parse.rs"]
 mod markdown_parse;
 #[path = "units/markdown_plain.rs"]
@@ -404,6 +418,8 @@ mod onboarding_submit_choices;
 mod onboarding_whoami;
 #[path = "units/option_clicks.rs"]
 mod option_clicks;
+#[path = "units/option_drift.rs"]
+mod option_drift;
 #[path = "units/option_hover.rs"]
 mod option_hover;
 #[path = "units/option_list.rs"]
@@ -472,6 +488,8 @@ mod question_app_prefix_chrome;
 mod question_app_space_toggle;
 #[path = "units/question_app_stopped_subagent.rs"]
 mod question_app_stopped_subagent;
+#[path = "units/queue_edit_hold.rs"]
+mod queue_edit_hold;
 #[path = "units/queue_feedback_session.rs"]
 mod queue_feedback_session;
 #[path = "units/queue_hints.rs"]
@@ -564,6 +582,8 @@ mod server_notices;
 mod session_nav;
 #[path = "units/session_nav_copy.rs"]
 mod session_nav_copy;
+#[path = "units/session_nav_landing.rs"]
+mod session_nav_landing;
 #[path = "units/session_nav_overlays.rs"]
 mod session_nav_overlays;
 #[path = "units/session_nav_plain.rs"]
@@ -626,10 +646,14 @@ mod shared_server_registry;
 mod shared_server_report;
 #[path = "units/shared_server_support.rs"]
 mod shared_server_support;
+#[path = "units/shared_server_windows_client.rs"]
+mod shared_server_windows_client;
 #[path = "units/shared_sharing.rs"]
 mod shared_sharing;
 #[path = "units/shell_submission.rs"]
 mod shell_submission;
+#[path = "units/shell_syntax.rs"]
+mod shell_syntax;
 #[path = "units/shift_tab.rs"]
 mod shift_tab;
 #[path = "units/skill.rs"]
@@ -781,6 +805,8 @@ mod terminal_probe;
 mod terminal_read;
 #[path = "units/theme_detection.rs"]
 mod theme_detection;
+#[path = "units/theme_scrollbar.rs"]
+mod theme_scrollbar;
 #[path = "units/thinking_picker.rs"]
 mod thinking_picker;
 #[path = "units/todo_sidebar_close.rs"]
@@ -823,6 +849,10 @@ mod typeahead;
 mod unsolicited_turn;
 #[path = "units/update_brew_oracle.rs"]
 mod update_brew_oracle;
+#[path = "units/update_progress.rs"]
+mod update_progress;
+#[path = "units/update_progress_fuzz.rs"]
+mod update_progress_fuzz;
 #[path = "units/update_prompt.rs"]
 mod update_prompt;
 
@@ -832,6 +862,8 @@ mod program_resume;
 mod program_status;
 #[path = "units/program_status_detection.rs"]
 mod program_status_detection;
+#[path = "units/program_status_gates.rs"]
+mod program_status_gates;
 #[path = "units/program_status_regressions.rs"]
 mod program_status_regressions;
 #[path = "units/rail.rs"]
