@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Mapping
 import contextlib
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any, cast
@@ -601,7 +602,14 @@ def test_a_host_hook_payload_carries_its_terminal_and_turn_state(
         turn_state=TurnState.IDLE,
         terminal=terminal_variables(window.vars),
     )
-    config = LocalRuntimeAdapterConfig.at(cwd=tmp_path, base_env=window.environ)
+    config = LocalRuntimeAdapterConfig.at(
+        cwd=tmp_path,
+        base_env=lambda: {
+            name: value
+            for name, value in os.environ.items()
+            if name not in ("TMUX_PANE", "TMUX", "TERM")
+        },
+    )
     hook = HostHook(
         name="capture",
         command=_capturing_hook(out),

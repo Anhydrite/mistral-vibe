@@ -55587,7 +55587,14 @@ async def test_a_host_hook_reports_the_terminal_and_turn_state_of_its_session(
         _session_stub(session_id="s-1", ephemeral=False, cwd=str(tmp_path)),
         str(tmp_path),
         str(tmp_path),
-        adapter_config=replace(_stub_adapter_config(), base_env=lambda: dict(window)),
+        adapter_config=replace(
+            _stub_adapter_config(),
+            base_env=lambda: {
+                name: value
+                for name, value in os.environ.items()
+                if name not in ("TMUX_PANE", "TMUX", "TERM")
+            },
+        ),
         environment=SessionEnvironment.from_client(window),
     )
 

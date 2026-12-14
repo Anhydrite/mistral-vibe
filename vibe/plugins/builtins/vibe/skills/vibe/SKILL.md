@@ -1117,8 +1117,9 @@ discriminated by `hook_event_name`:
 The Host hooks — `notification`, `session_start`, `session_end` — also carry
 `turn_state` (`idle`, `busy` while a turn runs or waits for the user,
 `turn_failed`) and the terminal the session runs in (`TMUX_PANE`, `TMUX`,
-`TERM`, each left out when the session has none). Both are also in the hook's
-own environment, so a supervisor addresses a session and reads what it is
+`TERM`, each left out when the session has none). The terminal variables are
+also in the hook's own environment; `turn_state` is only in the JSON payload on
+stdin. Together they let a supervisor address a session and read what it is
 doing without inspecting or guessing at its terminal.
 
 A hook signals back via its **exit code** and **stdout** (stderr is reserved
