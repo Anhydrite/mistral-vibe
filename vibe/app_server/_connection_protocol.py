@@ -251,8 +251,9 @@ class InitializeParams(ProtocolModel):
     # The client's environment, for the sessions it opens. Without it they run
     # with the server's own environment, as in a private server.
     environment: ConnectionEnvironment | None = None
-    # The terminal the client runs in, for a private connection whose server
-    # may not have its environment.
+    # The terminal the client runs in: ``TMUX_PANE``/``TMUX``/``TERM``. A
+    # private connection sends it because the server may not have its
+    # environment; without it the server reads those from ``environment.vars``.
     terminal: dict[str, str] | None = Field(default=None, repr=False)
     # Reserved (ADR 0023): a client reconnecting to the shared server may later
     # present its previous connection's token to reclaim its sessions without

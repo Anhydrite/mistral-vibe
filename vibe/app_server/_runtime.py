@@ -2145,9 +2145,10 @@ class HarnessProcess:
         user's local config, not the org config's. The context carries the
         report for the session to publish.
         """
-        with self._session_api_key_policy(
-            entrypoint
-        ), using_session_terminal(self._connection_terminal()):
+        with (
+            self._session_api_key_policy(entrypoint),
+            using_session_terminal(self._connection_terminal()),
+        ):
             source = org_config
             error: Exception | None = None
             first: OrgConfigAttempt | None = None
@@ -3359,11 +3360,12 @@ class HarnessProcess:
                             # when subagents or background processes are enabled.
                             model_wait=RustEnabledModelWait(),
                             programmatic=RustProgrammaticToolSettings(
-                                **(
+                                **cast(
+                                    dict[str, Any],
                                     {"mode": "disabled", "sleep": "disabled"}
                                     if active_profile.name == "picovibe"
                                     and not ablated("programmatic")
-                                    else {}
+                                    else {},
                                 ),
                                 max_effects=128,
                                 max_operations=1024,

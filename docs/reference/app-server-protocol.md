@@ -2254,6 +2254,14 @@ CLI sends its own environment and the folder it was started in, without:
 - Windows hidden variables (names starting with `=`, such as `=C:`), which the
   server also drops.
 
+`initialize` also takes an optional `terminal: {name: value}` map with the
+terminal the client runs in. Only `TMUX_PANE`, `TMUX` and `TERM` are kept; an
+absent variable is left out. A shared connection that sends `environment` may
+omit it, as the server takes those variables from `environment.vars`. A private
+connection sends it instead of `environment`, so the server can address the
+session's terminal even when its own process environment has none. Host hooks
+receive this terminal in their payload and their process environment.
+
 **Environment.** The server copies `vars` into each session the connection
 opens. That session environment is the base environment of **every subprocess
 the server starts for the session**:

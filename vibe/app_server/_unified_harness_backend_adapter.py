@@ -14141,9 +14141,7 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
         opened.
         """
         terminal = self._context.terminal
-        return (
-            terminal_variables(os.environ) if terminal is None else dict(terminal)
-        )
+        return terminal_variables(os.environ) if terminal is None else dict(terminal)
 
     def _host_hook_payload(self, event: str, turn_state: TurnState) -> dict[str, Any]:
         return host_hook_payload(

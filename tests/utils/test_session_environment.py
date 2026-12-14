@@ -520,6 +520,7 @@ def test_terminal_variables_keep_only_the_terminals_own() -> None:
     }
     assert terminal_variables({}) == {}
 
+
 def test_a_session_terminal_replaces_the_process_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

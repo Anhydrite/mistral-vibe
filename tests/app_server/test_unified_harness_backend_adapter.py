@@ -55627,7 +55627,6 @@ async def test_a_host_hook_reports_the_terminal_and_turn_state_of_its_session(
     from dataclasses import replace
 
     from vibe.app_server._host_hooks import HostHook, TurnState
-    from vibe.utils.session_environment import SessionEnvironment
 
     window = {
         "TMUX_PANE": "%7",
