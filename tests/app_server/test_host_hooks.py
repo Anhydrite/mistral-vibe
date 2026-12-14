@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping
 import contextlib
+import json
 from pathlib import Path
+import sys
 from typing import Any, cast
 
 import pytest
@@ -14,19 +16,32 @@ from mistralai_vibe_local_harness.protocol import (
     RustPreAgentTurnHookInput,
     RustTextContentBlock,
 )
-from mistralai_vibe_local_harness.vibe import HookContext, LocalRuntimeAdapterConfig
-from mistralai_vibe_local_harness.vibe._foreign_hooks import HostHookResult
+from mistralai_vibe_local_harness.vibe import (
+    HookContext,
+    HookProcess,
+    LocalRuntimeAdapterConfig,
+)
+from mistralai_vibe_local_harness.vibe._foreign_hooks import (
+    HostHookResult,
+    run_host_hook,
+)
 from mistralai_vibe_local_harness.vibe._local_actions import HookAgentIdentity
 from mistralai_vibe_local_harness.vibe._projection import displayed_user_content
 from vibe.app_server._host_hooks import (
     HostHook,
     HostHooks,
+    Notification,
     NotificationType,
     SessionStartContexts,
+    TurnState,
+    host_hook_environment,
+    host_hook_payload,
+    notification_turn_state,
     session_start_context_handler,
     turn_notification,
 )
 from vibe.app_server.models import PublicError, PublicTurn, PublicTurnStatus
+from vibe.utils.session_environment import SessionEnvironment, terminal_variables
 
 
 def _runner(
@@ -546,3 +561,108 @@ def test_turn_notification_follows_the_turn_status(
 
     # Assert
     assert (notification.type if notification else None) == expected
+
+
+def _capturing_hook(out: Path) -> str:
+    """A hook command that writes its stdin and its terminal to ``out``."""
+    script = (
+        "import json,os,sys\n"
+        "captured=json.load(sys.stdin)\n"
+        "captured['process']={\n"
+        "    name: os.environ.get(name) for name in ('TMUX_PANE','TMUX','TERM')\n"
+        "}\n"
+        f"open({str(out)!r},'w').write(json.dumps(captured))\n"
+    )
+    return f'{sys.executable} -c "{script}"'
+
+
+def test_a_host_hook_payload_carries_its_terminal_and_turn_state(
+    tmp_path: Path,
+) -> None:
+    """*Prepare*: A session attached in a tmux window, whose session_start hook
+        records what it reads and what its process was given.
+    *Do*: Fire the hook with the payload the Host builds for it.
+    *Assert*: Both carry the window's identity, and the payload says the
+        session is idle.
+    """
+    # Prepare
+    window = SessionEnvironment.from_client({
+        "TMUX_PANE": "%7",
+        "TMUX": "/tmp/tmux-0/default,1234,0",
+        "TERM": "screen-256color",
+    })
+    out = tmp_path / "captured.json"
+    payload = host_hook_payload(
+        event="session_start",
+        session_id="s-1",
+        transcript_path=str(tmp_path / "session"),
+        cwd=str(tmp_path),
+        parent_session_id=None,
+        turn_state=TurnState.IDLE,
+        terminal=terminal_variables(window.vars),
+    )
+    config = LocalRuntimeAdapterConfig.at(cwd=tmp_path, base_env=window.environ)
+    hook = HostHook(
+        name="capture",
+        command=_capturing_hook(out),
+        timeout_s=30.0,
+        env=host_hook_environment({}, terminal_variables(window.vars)),
+    )
+
+    async def run(declared: HostHook, stdin: Mapping[str, Any]) -> HostHookResult:
+        return await run_host_hook(
+            declared.command,
+            config,
+            stdin,
+            timeout_s=declared.timeout_s,
+            process=HookProcess(cwd=declared.cwd, env=declared.env),
+        )
+
+    async def scenario() -> None:
+        hooks = HostHooks()
+        hooks.fire((hook,), "startup", {**payload, "source": "startup"}, run=run)
+        await hooks.drain()
+
+    # Do
+    asyncio.run(scenario())
+    captured = json.loads(out.read_text(encoding="utf-8"))
+
+    # Assert
+    identity = {
+        "TMUX_PANE": "%7",
+        "TMUX": "/tmp/tmux-0/default,1234,0",
+        "TERM": "screen-256color",
+    }
+    assert {name: captured[name] for name in identity} == identity
+    assert captured["turn_state"] == TurnState.IDLE.value
+    assert captured["process"] == identity
+
+
+@pytest.mark.parametrize(
+    ("notification_type", "expected"),
+    [
+        (NotificationType.APPROVAL_REQUESTED, TurnState.BUSY),
+        (NotificationType.QUESTION_ASKED, TurnState.BUSY),
+        (NotificationType.TURN_COMPLETED, TurnState.IDLE),
+        (NotificationType.TURN_FAILED, TurnState.TURN_FAILED),
+    ],
+)
+def test_a_notification_says_what_its_turn_is_doing(
+    notification_type: NotificationType, expected: TurnState
+) -> None:
+    """*Prepare*: A notification for an approval, a question, a completed turn
+        and a failed one.
+    *Do*: Read the state it reports.
+    *Assert*: A turn still waiting on the user is busy, and the two ends of a
+        turn report idle and failed.
+    """
+    # Prepare
+    notification = Notification(
+        type=notification_type, message="m", agent_name="default"
+    )
+
+    # Do
+    state = notification_turn_state(notification)
+
+    # Assert
+    assert state == expected

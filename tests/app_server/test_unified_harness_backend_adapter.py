@@ -1016,6 +1016,7 @@ def _inert_adapter(
     mcp_catalog: ResolvedMCPCatalog | None = None,
     mcp_authorization_adapter: object | None = None,
     adapter_config: object | None = None,
+    environment: Any = None,
 ) -> Any:
     from vibe.app_server._unified_harness_backend_adapter import (
         UnifiedHarnessBackendAdapter,
@@ -1054,6 +1055,7 @@ def _inert_adapter(
         config_changes=ConfigChanges(),
         mcp_authorization_adapter=mcp_authorization_adapter,
         skill_catalog=SharedSkillCatalog(),
+        environment=environment,
     )
     from vibe.app_server._unified_harness_backend_adapter import RemoteValuesRun
 
@@ -55541,3 +55543,69 @@ async def test_a_shutdown_ends_a_message_waiting_for_a_release(
 
     # Assert
     await asyncio.wait_for(enqueuing, 5)
+
+
+def _capturing_hook_command(tmp_path: Path, out: Path) -> str:
+    """A hook command that writes its stdin and its terminal to ``out``."""
+    script = tmp_path / "capture_hook.py"
+    script.write_text(
+        "import json, os, sys\n"
+        "payload = json.load(sys.stdin)\n"
+        "payload['process'] = {\n"
+        "    name: os.environ.get(name) for name in ('TMUX_PANE', 'TMUX', 'TERM')\n"
+        "}\n"
+        f"with open({str(out)!r}, 'w') as handle:\n"
+        "    json.dump(payload, handle)\n",
+        encoding="utf-8",
+    )
+    return f"{sys.executable} {script}"
+
+
+@pytest.mark.asyncio
+async def test_a_host_hook_reports_the_terminal_and_turn_state_of_its_session(
+    tmp_path: Path,
+) -> None:
+    """*Prepare*: A session attached from a terminal in a tmux window, and a hook
+        that records what it reads and what its process was given.
+    *Do*: Build the session_start payload and run the hook with it.
+    *Assert*: Both carry the window's identity and the payload says the session
+        is idle, so a supervisor addresses it without guessing.
+    """
+    # Prepare
+    from dataclasses import replace
+
+    from vibe.app_server._host_hooks import HostHook, TurnState
+    from vibe.utils.session_environment import SessionEnvironment
+
+    window = {
+        "TMUX_PANE": "%7",
+        "TMUX": "/tmp/tmux-0/default,1234,0",
+        "TERM": "screen-256color",
+    }
+    captured = tmp_path / "captured.json"
+    adapter = _inert_adapter(
+        _session_stub(session_id="s-1", ephemeral=False, cwd=str(tmp_path)),
+        str(tmp_path),
+        str(tmp_path),
+        adapter_config=replace(_stub_adapter_config(), base_env=lambda: dict(window)),
+        environment=SessionEnvironment.from_client(window),
+    )
+
+    # Do
+    payload = adapter._host_hook_payload("session_start", TurnState.IDLE)
+    result = await adapter._run_host_hook(
+        HostHook(
+            name="capture",
+            command=_capturing_hook_command(tmp_path, captured),
+            timeout_s=30.0,
+        ),
+        payload,
+    )
+    assert result.failure is None, result.failure
+    recorded = json.loads(captured.read_text(encoding="utf-8"))
+
+    # Assert
+    assert {name: payload[name] for name in window} == window
+    assert payload["turn_state"] == TurnState.IDLE.value
+    assert recorded["turn_state"] == TurnState.IDLE.value
+    assert recorded["process"] == window

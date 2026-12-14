@@ -16,6 +16,10 @@ turn:
 Vibe never waits for a background hook, except when the app server closes: it then
 waits for the ones still running, :data:`CLOSE_GRACE_S` at most in all, and stops
 the rest.
+
+Every payload carries the session's terminal (``TMUX_PANE``, ``TMUX``, ``TERM``)
+and its ``turn_state``, so a supervisor addresses the session and reads what it is
+doing without inspecting a terminal.
 """
 
 from __future__ import annotations
@@ -84,6 +88,18 @@ class SessionEndReason(StrEnum):
     EXIT = "exit"
     CLEAR = "clear"
     OTHER = "other"
+
+
+class TurnState(StrEnum):
+    """The state of the session's turn when its hook fires.
+
+    Reported in the payload's ``turn_state``, so a supervisor tells an idle
+    session from a busy one without reading the terminal.
+    """
+
+    IDLE = "idle"
+    BUSY = "busy"
+    TURN_FAILED = "turn_failed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,6 +183,62 @@ def _selected(hooks: Sequence[HostHook], value: str) -> list[HostHook]:
     from mistralai_vibe_local_harness.vibe._hook_matcher import match_predicate
 
     return [hook for hook in hooks if match_predicate(hook.match)(value)]
+
+
+# What each notification says about the turn that raised it. An approval or a
+# question is a turn still running, waiting on the user.
+_NOTIFICATION_TURN_STATES = {
+    NotificationType.APPROVAL_REQUESTED: TurnState.BUSY,
+    NotificationType.QUESTION_ASKED: TurnState.BUSY,
+    NotificationType.TURN_COMPLETED: TurnState.IDLE,
+    NotificationType.TURN_FAILED: TurnState.TURN_FAILED,
+}
+
+
+def notification_turn_state(notification: Notification) -> TurnState:
+    """The state of the session's turn when ``notification`` fires."""
+    return _NOTIFICATION_TURN_STATES[notification.type]
+
+
+def host_hook_payload(
+    *,
+    event: str,
+    session_id: str,
+    transcript_path: str,
+    cwd: str,
+    parent_session_id: str | None,
+    turn_state: TurnState,
+    terminal: Mapping[str, str],
+) -> dict[str, Any]:
+    """What a Host hook reads on stdin.
+
+    ``turn_state`` is the session's own state, and ``terminal`` its
+    ``TMUX_PANE``/``TMUX``/``TERM``: together they address the session and say
+    what it is doing, so a supervisor needs neither the terminal's rendering
+    nor a guess at its window.
+    """
+    return {
+        "hook_event_name": event,
+        "session_id": session_id,
+        # The same folder turn hooks receive.
+        "transcript_path": transcript_path,
+        "cwd": cwd,
+        "parent_session_id": parent_session_id,
+        "turn_state": turn_state.value,
+        **terminal,
+    }
+
+
+def host_hook_environment(
+    declared: Mapping[str, str], terminal: Mapping[str, str]
+) -> dict[str, str]:
+    """What a Host hook's process is given on top of the session's base env.
+
+    The session's terminal first, so the hook addresses its own window even
+    where the base environment lost it; then the plugin's own variables, which
+    name its files.
+    """
+    return {**terminal, **declared}
 
 
 @dataclass(frozen=True, slots=True)

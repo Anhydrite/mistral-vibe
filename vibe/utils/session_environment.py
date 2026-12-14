@@ -40,10 +40,29 @@ PROCESS_WIDE_SETTINGS = frozenset({
     "LOG_LEVEL",
 })
 
+# The variables that address the terminal a session runs in. A hook reports
+# them, so a supervisor reaches the session's window without guessing it from
+# the session's folder.
+TERMINAL_VARIABLES = ("TMUX_PANE", "TMUX", "TERM")
+
 
 def is_private_variable(name: str) -> bool:
     upper = name.upper()
     return upper.startswith(PRIVATE_VARIABLE_PREFIXES)
+
+
+def terminal_variables(variables: Mapping[str, str]) -> dict[str, str]:
+    """The terminal identity ``variables`` carry.
+
+    Those of :data:`TERMINAL_VARIABLES` it holds, and no others: a value it
+    does not hold is left out, so a reader tells an empty one from an absent
+    one.
+    """
+    return {
+        name: value
+        for name in TERMINAL_VARIABLES
+        if (value := variables.get(name)) is not None
+    }
 
 
 def is_process_wide_setting(name: str) -> bool:
@@ -224,6 +243,7 @@ def credential_variables(credentials: object) -> Mapping[str, str]:
 
 __all__ = [
     "PRIVATE_VARIABLE_PREFIXES",
+    "TERMINAL_VARIABLES",
     "SessionEnvironment",
     "base_environ_for",
     "credential_variables",
@@ -234,5 +254,6 @@ __all__ = [
     "session_environ",
     "session_getenv",
     "session_variables",
+    "terminal_variables",
     "using_session_environment",
 ]
