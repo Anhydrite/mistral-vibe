@@ -2046,6 +2046,9 @@ class UnifiedSessionContext:
     # The environment of the client that opened the session, when it is not
     # this process's: its MCP stdio servers start from it, in its folder.
     environment: SessionEnvironment | None = None
+    # The terminal the connection reported, even where a sandbox keeps its
+    # environment out of the session's tools.
+    terminal: Mapping[str, str] | None = None
 
 
 class SessionContextBuilder(Protocol):
@@ -14132,13 +14135,14 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
     def _host_hook_terminal(self) -> dict[str, str]:
         """The terminal this session runs in.
 
-        Read from the environment the session runs with: the client's own when
-        it sent one, else this process's. A detached shared server keeps none
-        of the terminal that opened it, which is why the client's comes first.
+        The terminal the client reported, even where a sandbox keeps its
+        environment out of the session's tools; else this process's. A shared
+        server must not report its own terminal for a session another terminal
+        opened.
         """
-        environment = self._context.environment
-        return terminal_variables(
-            os.environ if environment is None else environment.vars
+        terminal = self._context.terminal
+        return (
+            terminal_variables(os.environ) if terminal is None else dict(terminal)
         )
 
     def _host_hook_payload(self, event: str, turn_state: TurnState) -> dict[str, Any]:
@@ -14306,7 +14310,12 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
                 hooks,
                 reason.value,
                 {
-                    **self._host_hook_payload("session_end", TurnState.IDLE),
+                    **self._host_hook_payload(
+                        "session_end",
+                        TurnState.BUSY
+                        if self._session.active_turn_id is not None
+                        else TurnState.IDLE,
+                    ),
                     "reason": reason.value,
                 },
                 run=self._run_host_hook,

@@ -284,7 +284,9 @@ from vibe.utils.session_environment import (
     base_environ_for,
     credential_variables,
     current_session_environment,
+    current_session_terminal,
     fallback_cwd,
+    using_session_terminal,
 )
 
 _SHORT_SESSION_ID_LENGTH = 8
@@ -1553,6 +1555,9 @@ class HarnessProcess:
         self._principal_scope_provider: Callable[[], str] = lambda: ""
         # The environment the connection's client sent, bound with the policy.
         self._connection_environment = _no_environment
+        # The terminal the connection's client reported, bound like the
+        # environment: a private server may hold none of it.
+        self._connection_terminal: Callable[[], Mapping[str, str]] = lambda: {}
         self.imports = build_local_imports_service(
             self.build_import_writer, self.build_import_local_projects
         )
@@ -1740,6 +1745,11 @@ class HarnessProcess:
     ) -> None:
         self._api_key_policy_factory = factory
         self._connection_environment = environment
+
+    def bind_connection_terminal(
+        self, terminal: Callable[[], Mapping[str, str]]
+    ) -> None:
+        self._connection_terminal = terminal
 
     def _runs_in_client_environment(self) -> bool:
         """Whether a session built now starts its processes from its client's
@@ -2135,7 +2145,9 @@ class HarnessProcess:
         user's local config, not the org config's. The context carries the
         report for the session to publish.
         """
-        with self._session_api_key_policy(entrypoint):
+        with self._session_api_key_policy(
+            entrypoint
+        ), using_session_terminal(self._connection_terminal()):
             source = org_config
             error: Exception | None = None
             first: OrgConfigAttempt | None = None
@@ -3694,6 +3706,7 @@ class HarnessProcess:
             classifier_routes=classifier_routes,
             runtime_type=runtime_type,
             environment=None if sandbox is not None else environment,
+            terminal=current_session_terminal() or None,
         )
 
     def _session_cwd(self, options: SessionOptions) -> Path:
@@ -4252,6 +4265,7 @@ async def create_harness_server(  # noqa: PLR0913 - one hook per own-channel use
     process.bind_api_key_policy(
         server.session_link.api_key_policy, environment=server.session_link.environment
     )
+    process.bind_connection_terminal(server.session_link.terminal)
     process.bind_principal_scope(server.session_link.principal_scope)
     if open_sessions is not None:
         open_sessions.add_channel(server)

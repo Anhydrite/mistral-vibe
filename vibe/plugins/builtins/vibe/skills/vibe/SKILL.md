@@ -1088,7 +1088,7 @@ discriminated by `hook_event_name`:
 // session_end
 {"hook_event_name": "session_end", "session_id": "...",
  "parent_session_id": null, "transcript_path": "...", "cwd": "...",
- "turn_state": "idle",
+ "turn_state": "idle",             // busy when a turn still runs at the close
  "TMUX_PANE": "%3", "TMUX": "/tmp/tmux-0/default,42,0", "TERM": "xterm-256color",
  "reason": "exit"}                 // | clear | other
 

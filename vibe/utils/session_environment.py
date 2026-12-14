@@ -157,6 +157,10 @@ _session_environment: ContextVar[SessionEnvironment | None] = ContextVar(
     "session_environment", default=None
 )
 
+_session_terminal: ContextVar[Mapping[str, str] | None] = ContextVar(
+    "session_terminal", default=None
+)
+
 
 @contextmanager
 def using_session_environment(environment: SessionEnvironment | None) -> Iterator[None]:
@@ -170,6 +174,22 @@ def using_session_environment(environment: SessionEnvironment | None) -> Iterato
 
 def current_session_environment() -> SessionEnvironment | None:
     return _session_environment.get()
+
+
+@contextmanager
+def using_session_terminal(terminal: Mapping[str, str] | None) -> Iterator[None]:
+    """Run the code inside with ``terminal`` as its session's terminal."""
+    token = _session_terminal.set(terminal)
+    try:
+        yield
+    finally:
+        _session_terminal.reset(token)
+
+
+def current_session_terminal() -> Mapping[str, str]:
+    """The terminal of the session running here, else this process's."""
+    terminal = _session_terminal.get()
+    return terminal_variables(os.environ) if terminal is None else terminal
 
 
 def session_environ() -> Mapping[str, str]:
@@ -248,6 +268,7 @@ __all__ = [
     "base_environ_for",
     "credential_variables",
     "current_session_environment",
+    "current_session_terminal",
     "fallback_cwd",
     "is_private_variable",
     "is_process_wide_setting",
@@ -256,4 +277,5 @@ __all__ = [
     "session_variables",
     "terminal_variables",
     "using_session_environment",
+    "using_session_terminal",
 ]

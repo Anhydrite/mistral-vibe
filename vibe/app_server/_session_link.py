@@ -8,6 +8,7 @@ credentials all go through it, so the link alone says which client answers.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -84,6 +85,9 @@ class SessionLink:  # noqa: PLR0904 - forwards AppServer session services
 
     def environment(self) -> SessionEnvironment | None:
         return self.server.connection_environment
+
+    def terminal(self) -> Mapping[str, str]:
+        return self.server.connection_terminal()
 
     def lender_availability(self) -> LenderAvailability:
         return self.server.lender_availability()

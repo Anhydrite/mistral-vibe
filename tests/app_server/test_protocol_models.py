@@ -511,6 +511,19 @@ def test_initialize_takes_the_client_environment_and_folder() -> None:
     assert "secret" not in repr(params)
 
 
+def test_initialize_takes_the_private_connections_terminal() -> None:
+    params = validate_wire(
+        InitializeParams,
+        {
+            "clientInfo": {"name": "vibe_cli", "version": "1.2.3"},
+            "terminal": {"TMUX_PANE": "%7", "TERM": "screen-256color"},
+        },
+    )
+
+    assert params.environment is None
+    assert params.terminal == {"TMUX_PANE": "%7", "TERM": "screen-256color"}
+
+
 def test_initialize_drops_the_hidden_windows_drive_variables() -> None:
     params = validate_wire(
         InitializeParams,

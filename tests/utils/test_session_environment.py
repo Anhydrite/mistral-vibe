@@ -18,11 +18,13 @@ from vibe.utils.session_environment import (
     base_environ_for,
     credential_variables,
     current_session_environment,
+    current_session_terminal,
     fallback_cwd,
     session_environ,
     session_getenv,
     terminal_variables,
     using_session_environment,
+    using_session_terminal,
 )
 
 
@@ -517,3 +519,19 @@ def test_terminal_variables_keep_only_the_terminals_own() -> None:
         "TERM": "screen-256color",
     }
     assert terminal_variables({}) == {}
+
+def test_a_session_terminal_replaces_the_process_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """*Prepare*: The process's terminal and the client's.
+    *Do*: Read the terminal inside and outside the connection's scope.
+    *Assert*: The client's identity applies inside, the process's outside.
+    """
+    monkeypatch.setenv("TMUX_PANE", "%process")
+    monkeypatch.delenv("TMUX", raising=False)
+    monkeypatch.delenv("TERM", raising=False)
+    terminal = {"TMUX_PANE": "%client", "TERM": "screen-256color"}
+
+    with using_session_terminal(terminal):
+        assert current_session_terminal() == terminal
+    assert current_session_terminal() == {"TMUX_PANE": "%process"}
