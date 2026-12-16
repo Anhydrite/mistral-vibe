@@ -61,3 +61,9 @@ uv run pytest --deselect tests/test_release_wheel_tags.py::test_release_rejects_
 ```
 
 The rest of that file still passes and keeps covering `scripts/ci/validate-release-tags.py`.
+
+## Building the fork's binary and wheel
+
+Release artifacts are built locally too, with the scripts the removed workflows
+used. See [docs/fork-release-build.md](docs/fork-release-build.md) for the exact
+commands, the version checks, and where `dist/` holds the results.
