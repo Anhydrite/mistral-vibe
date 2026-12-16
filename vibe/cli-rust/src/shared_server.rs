@@ -5,7 +5,7 @@ pub mod command;
 mod connect;
 mod elect;
 pub mod endpoint;
-mod environment;
+pub(crate) mod environment;
 pub mod gates;
 pub mod hello;
 pub mod host_ids;

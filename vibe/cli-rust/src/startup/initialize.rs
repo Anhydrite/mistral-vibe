@@ -37,6 +37,11 @@ pub async fn initialize_connection_with(
     let mut value = serde_json::to_value(&init)?;
     if let Some(environment) = environment {
         value["environment"] = serde_json::to_value(environment)?;
+    } else {
+        // A private connection runs from its own process environment, which the
+        // app server may not have: the terminal travels with the handshake.
+        value["terminal"] =
+            serde_json::to_value(crate::shared_server::environment::current_terminal())?;
     }
     let initialized = client
         .request(method::INITIALIZE, value)

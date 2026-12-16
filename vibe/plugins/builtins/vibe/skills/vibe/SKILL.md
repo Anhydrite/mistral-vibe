@@ -1070,6 +1070,8 @@ discriminated by `hook_event_name`:
 // notification
 {"hook_event_name": "notification", "session_id": "...",
  "parent_session_id": null, "transcript_path": "...", "cwd": "...",
+ "turn_state": "busy",             // idle | busy | turn_failed
+ "TMUX_PANE": "%3", "TMUX": "/tmp/tmux-0/default,42,0", "TERM": "xterm-256color",
  "notification_type": "approval_requested",  // | question_asked | turn_completed | turn_failed
  "message": "Vibe needs your approval to run file_system.bash",
  "agent_name": "default",
@@ -1078,12 +1080,16 @@ discriminated by `hook_event_name`:
 // session_start
 {"hook_event_name": "session_start", "session_id": "...",
  "parent_session_id": null, "transcript_path": "...", "cwd": "...",
+ "turn_state": "idle",             // a session that just opened runs no turn
+ "TMUX_PANE": "%3", "TMUX": "/tmp/tmux-0/default,42,0", "TERM": "xterm-256color",
  "source": "startup",              // | resume | clear | fork
  "agent_name": "default", "model": "mistral-medium-3-5"}  // active model alias
 
 // session_end
 {"hook_event_name": "session_end", "session_id": "...",
  "parent_session_id": null, "transcript_path": "...", "cwd": "...",
+ "turn_state": "idle",             // busy when a turn still runs at the close
+ "TMUX_PANE": "%3", "TMUX": "/tmp/tmux-0/default,42,0", "TERM": "xterm-256color",
  "reason": "exit"}                 // | clear | other
 
 // pre_tool
@@ -1107,6 +1113,14 @@ discriminated by `hook_event_name`:
 
 `parent_session_id` is set when running inside a subagent. Exceeding
 `timeout` kills the whole process tree.
+
+The Host hooks — `notification`, `session_start`, `session_end` — also carry
+`turn_state` (`idle`, `busy` while a turn runs or waits for the user,
+`turn_failed`) and the terminal the session runs in (`TMUX_PANE`, `TMUX`,
+`TERM`, each left out when the session has none). The terminal variables are
+also in the hook's own environment; `turn_state` is only in the JSON payload on
+stdin. Together they let a supervisor address a session and read what it is
+doing without inspecting or guessing at its terminal.
 
 A hook signals back via its **exit code** and **stdout** (stderr is reserved
 for diagnostics — Vibe never parses it for control):

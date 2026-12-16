@@ -254,3 +254,32 @@ async fn the_overlay_persist_then_retry_reaches_ready() {
         "the full overlay flow on one child"
     );
 }
+
+#[test]
+#[ignore]
+fn private_initialize_fake_server() {
+    fake_server::serve_scripted(|method, _msg| match method {
+        "initialize" => Ok(json!({"serverInfo": {"version": "test"}})),
+        _ => Ok(json!({})),
+    });
+}
+
+#[tokio::test]
+async fn a_private_initialize_sends_the_terminals_environment() {
+    std::env::set_var("TMUX_PANE", "%42");
+    let (client, _child) = fake_server::spawn(&test_name!("private_initialize_fake_server")).await;
+
+    initialize_connection(&client).await.expect("initialize");
+
+    let params = fake_server::params_of(&client, "initialize").await;
+    assert_eq!(params.len(), 1);
+    assert_eq!(
+        params[0]["terminal"]["TMUX_PANE"],
+        json!("%42"),
+        "the app server can address the terminal even when its own env is empty"
+    );
+    assert!(
+        params[0]["environment"].is_null(),
+        "a private connection keeps running from the process environment"
+    );
+}

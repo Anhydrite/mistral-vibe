@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from contextlib import (
     AbstractAsyncContextManager,
     AbstractContextManager,
@@ -433,7 +433,11 @@ from vibe.observability.sentry import (
 )
 from vibe.setup.auth._oidc_tenant import OidcTenantResolver
 from vibe.utils.api_keys import connection_api_key_policy
-from vibe.utils.session_environment import SessionEnvironment, using_session_environment
+from vibe.utils.session_environment import (
+    SessionEnvironment,
+    terminal_variables,
+    using_session_environment,
+)
 from vibe.utils.session_id import shorten_session_id
 
 if TYPE_CHECKING:
@@ -609,6 +613,8 @@ class AppServer:  # noqa: PLR0904 - serves every session request a client and it
     # opens; kept after a close, as ``_lending`` is, for a session it left
     # running. ``None``: the process's own.
     _environment: SessionEnvironment | None = None
+    # The terminal the client sent, else the one its environment names.
+    _terminal: Mapping[str, str] = {}
 
     def __init__(  # noqa: PLR0913, PLR0915 - one collaborator per concern, all keyword-only
         self,
@@ -3218,6 +3224,9 @@ class AppServer:  # noqa: PLR0904 - serves every session request a client and it
                 params.environment.vars, params.environment.cwd
             )
         )
+        self._terminal = terminal_variables(params.terminal or {})
+        if not self._terminal and self._environment is not None:
+            self._terminal = terminal_variables(self._environment.vars)
         self._client_capabilities = params.capabilities
         self._listen_to_session_states()
         if params.capabilities.platform_credentials is not None:
@@ -3252,6 +3261,10 @@ class AppServer:  # noqa: PLR0904 - serves every session request a client and it
     def connection_environment(self) -> SessionEnvironment | None:
         """The environment the client sent at initialize, if any."""
         return self._environment
+
+    def connection_terminal(self) -> Mapping[str, str]:
+        """The terminal the client reported, else the one its environment names."""
+        return self._terminal
 
     def _initialized_client_info(self) -> ClientInfo:
         if self._client_info is None:

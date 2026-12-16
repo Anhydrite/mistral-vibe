@@ -309,7 +309,11 @@ from vibe.app_server._host_hooks import (
     SessionHooks,
     SessionStartContexts,
     SessionStartSource,
+    TurnState,
     callback_notification,
+    host_hook_environment,
+    host_hook_payload,
+    notification_turn_state,
     turn_notification,
 )
 from vibe.app_server._http_pool import SharedHttpTransportPool
@@ -1315,6 +1319,7 @@ from vibe.utils.session_environment import (
     credential_variables,
     fallback_cwd,
     session_variables,
+    terminal_variables,
 )
 
 if TYPE_CHECKING:
@@ -2041,6 +2046,9 @@ class UnifiedSessionContext:
     # The environment of the client that opened the session, when it is not
     # this process's: its MCP stdio servers start from it, in its folder.
     environment: SessionEnvironment | None = None
+    # The terminal the connection reported, even where a sandbox keeps its
+    # environment out of the session's tools.
+    terminal: Mapping[str, str] | None = None
 
 
 class SessionContextBuilder(Protocol):
@@ -14112,24 +14120,39 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
                 hook_type=str(payload.get("hook_event_name")),
                 from_plugin=hook.plugin_hook is not None,
             )
+        terminal = self._host_hook_terminal()
         return await run_host_hook(
             hook.command,
             # Where the Session runs now: a worktree move does not re-derive.
             self._adapter_config.with_workspace(self._session.workspace),
             payload,
             timeout_s=hook.timeout_s,
-            process=HookProcess(cwd=hook.cwd, env=hook.env),
+            process=HookProcess(
+                cwd=hook.cwd, env=host_hook_environment(hook.env, terminal)
+            ),
         )
 
-    def _host_hook_payload(self, event: str) -> dict[str, Any]:
-        return {
-            "hook_event_name": event,
-            "session_id": self.session_id,
-            # The same folder turn hooks receive.
-            "transcript_path": str(self._session_dir().expanduser().resolve()),
-            "cwd": str(self._cwd_path()),
-            "parent_session_id": self._parent_session_id,
-        }
+    def _host_hook_terminal(self) -> dict[str, str]:
+        """The terminal this session runs in.
+
+        The terminal the client reported, even where a sandbox keeps its
+        environment out of the session's tools; else this process's. A shared
+        server must not report its own terminal for a session another terminal
+        opened.
+        """
+        terminal = self._context.terminal
+        return terminal_variables(os.environ) if terminal is None else dict(terminal)
+
+    def _host_hook_payload(self, event: str, turn_state: TurnState) -> dict[str, Any]:
+        return host_hook_payload(
+            event=event,
+            session_id=self.session_id,
+            transcript_path=str(self._session_dir().expanduser().resolve()),
+            cwd=str(self._cwd_path()),
+            parent_session_id=self._parent_session_id,
+            turn_state=turn_state,
+            terminal=self._host_hook_terminal(),
+        )
 
     def _report_hook_failure(self, event: str) -> Callable[[str, str], None]:
         def report(name: str, reason: str) -> None:
@@ -14152,7 +14175,9 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             self._pinned_host_hooks(self._context.session_hooks.notification),
             notification.type.value,
             {
-                **self._host_hook_payload("notification"),
+                **self._host_hook_payload(
+                    "notification", notification_turn_state(notification)
+                ),
                 "notification_type": notification.type.value,
                 "message": notification.message,
                 "agent_name": notification.agent_name,
@@ -14186,7 +14211,7 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
         except ValueError:
             model = None
         payload = {
-            **self._host_hook_payload("session_start"),
+            **self._host_hook_payload("session_start", TurnState.IDLE),
             "source": source.value,
             "agent_name": self._adapter_config.active_agent,
             "model": model,
@@ -14282,7 +14307,15 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             return host_hooks.fire(
                 hooks,
                 reason.value,
-                {**self._host_hook_payload("session_end"), "reason": reason.value},
+                {
+                    **self._host_hook_payload(
+                        "session_end",
+                        TurnState.BUSY
+                        if self._session.active_turn_id is not None
+                        else TurnState.IDLE,
+                    ),
+                    "reason": reason.value,
+                },
                 run=self._run_host_hook,
                 ending=True,
                 after=starting,

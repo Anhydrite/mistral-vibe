@@ -15,6 +15,9 @@ pub struct ConnectionEnvironment {
 /// The server's private variables, which never come from a client.
 const PRIVATE_PREFIXES: [&str; 2] = ["VIBE_APP_SERVER_", "VIBE_SHARED_"];
 
+/// The variables that address the terminal a session runs in.
+const TERMINAL_VARIABLES: [&str; 3] = ["TMUX_PANE", "TMUX", "TERM"];
+
 /// `vars` without the server's private variables, the `.env`-loaded keys (the
 /// server reads `.env` itself) and Windows' hidden `=X:` names; non-UTF-8 entries are skipped.
 pub fn connection_environment<I>(
@@ -55,4 +58,16 @@ pub fn current(cwd: &str) -> ConnectionEnvironment {
         &crate::credentials::dotenv::dotenv_set_keys(),
         cwd,
     )
+}
+
+/// The terminal this process runs in: what a private connection tells the server.
+pub fn current_terminal() -> BTreeMap<String, String> {
+    TERMINAL_VARIABLES
+        .iter()
+        .filter_map(|name| {
+            std::env::var(name)
+                .ok()
+                .map(|value| ((*name).to_owned(), value))
+        })
+        .collect()
 }
