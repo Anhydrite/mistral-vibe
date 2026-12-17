@@ -1,4 +1,4 @@
-"""Resuming a session pinned to another model renames the model on the input box's border."""
+"""Resuming a session pinned to another model renames the model in the footer."""
 
 from __future__ import annotations
 
@@ -18,6 +18,6 @@ timeline: Timeline = ["\r"]
 
 screen_contains = (
     "Resumed session 00000003",
-    "─ Devstral Small 2[off] · accept edits ─",
+    "Devstral Small 2[off]",
 )
 screen_excludes = ("mistral-medium-3.5[medium]",)

@@ -1,18 +1,18 @@
-//! Bottom bar: the sessions button and the cwd, which a click copies (with a copy icon once shortened), on the left; usage and context gauges on the right.
+//! Bottom bar: the sessions button and the cwd, which a click copies whole, on the left; usage and context gauges on the right.
 
+use ratatui::Frame;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
-use ratatui::Frame;
 
 use super::bottom_bar_parts::{link_areas, sessions_hint, spans};
-use super::footer_fit::{self, Tone, COPY_ICON, GAUGE_SEP};
+use super::footer_fit::{self, COPY_ICON, GAUGE_SEP, Tone};
 use super::theme;
 use crate::app::App;
 use crate::rail::nav::{self, Chrome};
-use crate::selection::{cells, Granularity};
+use crate::selection::{Granularity, cells};
 use crate::utils::paths::collapse_home;
 use unicode_width::UnicodeWidthStr;
 
@@ -294,8 +294,16 @@ fn paint_selection(app: &mut App, f: &mut Frame, area: Rect) {
     else {
         return;
     };
+    // A press still on its cell is a click so far: nothing to highlight, as in the transcript.
+    if anchor == head && app.selection.granularity == Granularity::Char {
+        return;
+    }
+    let last = area.right().saturating_sub(1);
     let lo = anchor.min(head).max(area.x);
-    let hi = anchor.max(head).min(area.right().saturating_sub(1));
+    // A character drag stops before the cell under the pointer, so a drag to the next cell selects one character.
+    let end = anchor.max(head);
+    let exclusive = app.selection.granularity == Granularity::Char && end < last;
+    let hi = (end - u16::from(exclusive)).min(last);
     if lo > hi {
         app.selection.bottom_bar = None;
         return;
@@ -319,6 +327,7 @@ fn paint_selection(app: &mut App, f: &mut Frame, area: Rect) {
         }
     }
     app.view.copy_light.paint(buf, &[(area.y, x0, x1)]);
+    app.view.selection_spans.push((area.y, x0, x1));
 }
 
 /// Copy a bottom-bar selection whose release armed a deferred copy, using the

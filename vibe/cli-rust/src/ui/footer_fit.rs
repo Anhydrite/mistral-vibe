@@ -3,7 +3,7 @@
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
-use super::footer_gauge::{context_forms, usage_forms, Usage};
+use super::footer_gauge::{Usage, context_forms, usage_forms};
 use crate::utils::text::ellipsize;
 
 /// Between the gauges.
@@ -19,7 +19,7 @@ const MODEL_FLOOR: usize = 8;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
     Muted,
-    /// Plain text color: the copy icon.
+    /// Plain text color: the copy icon and model name.
     Text,
     /// A gauge's fill on its track, then the same nearing and at the end of the allowance.
     Gauge,

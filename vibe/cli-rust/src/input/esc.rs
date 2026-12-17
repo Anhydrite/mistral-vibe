@@ -67,7 +67,10 @@ pub fn step(app: &App) -> Step {
         // Only a docked panel owns Esc; a dropped column must not swallow the interrupt.
         (app.todo_sidebar.docked(), Step::CloseTodo),
         // A deferred slash command goes before the turn it waits for: Esc cancels it, the next Esc interrupts.
-        (app.pending_command.is_some(), Step::CancelCommand),
+        (
+            app.pending_command.is_some() || !app.queued_commands.is_empty(),
+            Step::CancelCommand,
+        ),
         (
             matches!(app.session.status, Status::Generating { .. }),
             Step::InterruptTurn,
@@ -117,6 +120,7 @@ pub fn run(app: &mut App, client: &Arc<Client>, key: KeyEvent) {
         Step::CloseTodo => _ = app.todo_sidebar.close(),
         Step::CancelCommand => {
             app.pending_command = None;
+            app.queued_commands.clear();
             app.overlays.last_escape = None;
         }
         Step::InterruptTurn => {

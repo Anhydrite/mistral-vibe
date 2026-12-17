@@ -1,4 +1,4 @@
-"""A model picked by clicking the input box's model renames it there and leaves the draft in the composer."""
+"""A model picked by clicking the footer's model renames it there and leaves the draft in the composer."""
 
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ handshake = {
     }
 }
 
-# The input box's top border is row 37; "mistral-medium-3.5[medium]" fills columns 78-103 of 120.
-_CLICK = "\x1b[<0;85;37M\x1b[<0;85;37m"
+# The footer is row 40; "mistral-medium-3.5[medium]" fills columns 75-101 of 120.
+_CLICK = "\x1b[<0;85;40M\x1b[<0;85;40m"
 
 request_methods = {"config/reload"}
 timeline: Timeline = ["draft text", _CLICK, "\x1b[B", "\x1b[B", "\r", "\r"]
-screen_contains = ("draft text", "─ devstral-small[off] · accept edits ─")
+screen_contains = ("draft text", "devstral-small[off]")
 screen_excludes = ("Select Model",)

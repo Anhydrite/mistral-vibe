@@ -3,7 +3,7 @@
 use ratatui::style::Modifier;
 use vibe_rs::app::{App, Status};
 use vibe_rs::input_modes::InputMode;
-use vibe_rs::sessions_page::{self, actions, Trigger};
+use vibe_rs::sessions_page::{self, Trigger, actions};
 use vibe_rs::trust_gate::Outcome;
 use vibe_rs::ui::footer_fit::{self, Inputs};
 use vibe_rs::voice::TranscribeState;
@@ -52,7 +52,7 @@ fn hides_when_typing_in_other_modes_or_when_left_cannot_open() {
     app.vim.mode = vibe_rs::vim::Mode::Normal;
     assert!(bottom_bar_row(&mut app, 120).starts_with("← sessions · /tmp/project "));
 
-    app.vim.pending = Some('d');
+    app.vim.pending = Some(vibe_rs::vim::Pending::Operator('d'));
     assert!(!bottom_bar_row(&mut app, 120).contains("← sessions"));
 
     app.vim.pending = None;
@@ -101,8 +101,7 @@ fn drops_before_shrinking_gauges_or_pushing_the_cwd_past_its_floor() {
 }
 
 #[test]
-fn footer_fit_drops_lead_for_empty_cwd_and_keeps_lead_when_unshortened_cwd_is_narrower_than_floor_with_icon(
-) {
+fn footer_fit_drops_lead_for_empty_cwd_and_keeps_lead_beside_a_cwd_that_fits_exactly() {
     let empty = footer_fit::fit(Inputs {
         width: 80,
         cwd: "",
@@ -116,7 +115,6 @@ fn footer_fit_drops_lead_for_empty_cwd_and_keeps_lead_when_unshortened_cwd_is_na
     });
     assert!(!empty.lead, "no dangling separator when cwd is empty");
 
-    // "/a/project" is 10 cols full (no icon), while its floor "…/project" + " ⧉" is 11 cols.
     let exact = footer_fit::fit(Inputs {
         width: 23,
         cwd: "/a/project",

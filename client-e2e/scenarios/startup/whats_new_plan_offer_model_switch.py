@@ -49,11 +49,11 @@ handshake = {
 
 request_methods = {"account/read"}
 
-# The input box's top border is row 37; "mistral-medium-3.5[medium]" fills columns 78-103 of 120.
-_ROW = 37
+# The footer is row 40; "mistral-medium-3.5[medium]" fills columns 75-101 of 120.
+_ROW = 40
 _CLICK = f"\x1b[<0;90;{_ROW}M\x1b[<0;90;{_ROW}m"
 
 # The snapshot pins the box before the switch; the final frame must not show it.
 timeline: Timeline = ["x", take_snapshot(), _CLICK, "\x1b[B", "\x1b[B", "\r", "\r"]
-screen_contains = ("Release notes", "─ devstral-small[off] · accept edits ─")
+screen_contains = ("Release notes", "devstral-small[off]")
 screen_excludes = ("Vibe Pro plan", "Upgrade to Vibe Pro")

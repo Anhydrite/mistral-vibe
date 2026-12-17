@@ -11,7 +11,7 @@ use vibe_rs::headless;
 use vibe_rs::headless_prompt;
 use vibe_rs::observability::logging;
 use vibe_rs::run_export::RunOutcome;
-use vibe_rs::startup::{launch_from_env, StartupEvent, StartupRecorder};
+use vibe_rs::startup::{StartupEvent, StartupRecorder, launch_from_env};
 use vibe_rs::update_flow;
 use vibe_rs::worktree_gate;
 use vibe_rs::{agents, event_loop, observability, session_exit, setup, terminal, ui, utils};
@@ -451,6 +451,7 @@ async fn run(
     }
 
     let mut retry_version: Option<Option<String>> = None;
+    let mut held_input = Vec::new();
     let (client, server, notifications, crash_rx, ready_tx, ready_rx, trust_tx, mut replay) =
         match early {
             Some(early) => {
@@ -519,31 +520,66 @@ async fn run(
                 }
             }
             None => {
+                // Connect behind the drawn frame so the loading animation and Ctrl+C stay live.
+                let start = async {
+                    Ok::<_, anyhow::Error>(
+                        match workspace_connection(&launch, stdin_was_terminal).await {
+                            Some(conn) => (
+                                Arc::new(conn.client),
+                                vibe_rs::server::ServerHandle::Shared,
+                                conn.notifications,
+                                conn.crash,
+                                None,
+                                None,
+                            ),
+                            None => {
+                                let started = vibe_rs::shared_server::start_server(
+                                    &launch,
+                                    &cwd_text,
+                                    stdin_was_terminal,
+                                )
+                                .await?;
+                                (
+                                    started.client,
+                                    started.server,
+                                    started.notifications,
+                                    started.crash_rx,
+                                    started.pre_initialized,
+                                    started.shared,
+                                )
+                            }
+                        },
+                    )
+                };
+                let waited = vibe_rs::startup::frame_wait::behind_first_frame(
+                    start,
+                    &mut input,
+                    shutdown.wait(),
+                    || {
+                        app.view.pulse_frame = app.view.pulse_frame.wrapping_add(1);
+                        app.view.loading.tick();
+                        terminal::draw(&mut terminal, &mut app)
+                    },
+                )
+                .await?;
                 let (client, server, notifications, crash_rx, pre_initialized, shared_launch) =
-                    match workspace_connection(&launch, stdin_was_terminal).await {
-                        Some(conn) => (
-                            Arc::new(conn.client),
-                            vibe_rs::server::ServerHandle::Shared,
-                            conn.notifications,
-                            conn.crash,
-                            None,
-                            None,
-                        ),
-                        None => {
-                            let started = vibe_rs::shared_server::start_server(
-                                &launch,
-                                &cwd_text,
-                                stdin_was_terminal,
+                    match waited {
+                        vibe_rs::startup::frame_wait::Waited::Done { value, held } => {
+                            held_input = held;
+                            value?
+                        }
+                        vibe_rs::startup::frame_wait::Waited::Quit(reason) => {
+                            let _paused = event_loop::release_terminal(
+                                &mut app,
+                                &mut input,
+                                &input_reader,
+                                terminal_guard,
+                                terminal,
+                                Some(reason),
                             )
-                            .await?;
-                            (
-                                started.client,
-                                started.server,
-                                started.notifications,
-                                started.crash_rx,
-                                started.pre_initialized,
-                                started.shared,
-                            )
+                            .await;
+                            setup::exit::exit_flushes(&history_flush, &timings);
+                            return Ok(std::process::ExitCode::SUCCESS);
                         }
                     };
                 if let Some(line) = shared_launch
@@ -606,6 +642,7 @@ async fn run(
         show_unready_config,
         sources,
         input,
+        held_input,
         input_reader,
         crash_rx,
         shutdown,
@@ -628,10 +665,10 @@ async fn run(
         match setup::rounds::run_rounds(run, replay.take(), &history_flush, &mut timings).await? {
             setup::rounds::RoundsOutcome::Finished { result, summary } => (result, summary),
             setup::rounds::RoundsOutcome::ExitSuccess => {
-                return Ok(std::process::ExitCode::SUCCESS)
+                return Ok(std::process::ExitCode::SUCCESS);
             }
             setup::rounds::RoundsOutcome::ExitFailure => {
-                return Ok(std::process::ExitCode::from(1))
+                return Ok(std::process::ExitCode::from(1));
             }
         };
 

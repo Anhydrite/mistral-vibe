@@ -1,9 +1,9 @@
 //! The footer's context and usage gauges: fill steps, their track, PAYG, how they narrow, and when the usage shows.
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use vibe_rs::app::App;
 use vibe_rs::post_ready::AccountReads;
-use vibe_rs::ui::footer_gauge::{bar, level, Usage};
+use vibe_rs::ui::footer_gauge::{Usage, bar, level};
 use vibe_rs::ui::theme;
 use vibe_rs::usage_gauge;
 

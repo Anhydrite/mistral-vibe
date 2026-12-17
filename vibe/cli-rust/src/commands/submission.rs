@@ -4,15 +4,15 @@ use std::sync::Arc;
 
 use crate::server::Client;
 use crate::server::{
-    method, ContentBlock, PreparedPrompt, TurnEnqueueParams, TurnInputEntry, TurnInterruptParams,
-    TurnStartParams,
+    ContentBlock, PreparedPrompt, TurnEnqueueParams, TurnInputEntry, TurnInterruptParams,
+    TurnStartParams, method,
 };
 use serde_json::json;
 use tokio::sync::mpsc;
 
 use super::{dispatch, drops_queue, is_side_channel, parse, runs, waits_for_jobs};
 use crate::app::{App, QueuedPrompt, Severity, Status};
-use crate::input_modes::{classify_submitted, submitted_value, ClassifiedInput};
+use crate::input_modes::{ClassifiedInput, classify_submitted, submitted_value};
 use crate::message_queue::Prompt;
 use crate::startup::banners;
 use crate::telemetry::TelemetrySender;
@@ -51,23 +51,35 @@ pub fn run_pending_now(
     if !tab_runs_pending(app) {
         return false;
     }
-    let Some(value) = app.pending_command.take() else {
-        return false;
-    };
-    let Some(command) = parse(&value) else {
+    if let Some(value) = app.pending_command.take() {
+        let Some(command) = parse(&value) else {
+            return true;
+        };
+        if matches!(app.session.status, Status::Generating { .. }) {
+            interrupt_turn(app, client);
+        }
+        replay(app, client, config_tx, command, &value);
         return true;
-    };
+    }
+    let queued = std::mem::take(&mut app.queued_commands);
+    if queued.is_empty() {
+        return false;
+    }
     if matches!(app.session.status, Status::Generating { .. }) {
         interrupt_turn(app, client);
     }
-    replay(app, client, config_tx, command, &value);
+    for value in queued {
+        if let Some(command) = parse(&value) {
+            replay(app, client, config_tx, command, &value);
+        }
+    }
     true
 }
 
 /// Whether Tab runs the deferred command, as its `Tab to run it now` hint says: Esc on the composer would
 /// cancel it, and only a turn or queued prompts hold it, not startup, a goal, a compaction or a shell.
 pub fn tab_runs_pending(app: &App) -> bool {
-    app.pending_command.is_some()
+    (app.pending_command.is_some() || !app.queued_commands.is_empty())
         && crate::input::composer_reachable(app)
         && crate::input::esc::step(app) == crate::input::esc::Step::CancelCommand
         && !matches!(app.session.status, Status::Starting | Status::Failed)

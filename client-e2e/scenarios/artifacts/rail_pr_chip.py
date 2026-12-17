@@ -27,8 +27,10 @@ expected_actions = [Action("open_url", _LISTED_URL)]
 screen_contains = ("● PR #123",)
 screen_excludes = ("Pull Requests",)
 _FOOTER = (
-    "← sessions · /test/workdir".ljust(COLUMNS - len("ctx        0/600k"))
-    + "ctx        0/600k"
+    "← sessions · /test/workdir".ljust(
+        COLUMNS - len("mistral-medium-3.5[medium] · ctx        0/600k")
+    )
+    + "mistral-medium-3.5[medium] · ctx        0/600k"
 )
 screen_rows = {ROWS - 1: _FOOTER}
 

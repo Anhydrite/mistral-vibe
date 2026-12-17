@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
 use super::bottom_bar::{BarLink, BarLinkAction};
-use super::footer_fit::{Form, Tone, GAUGE_SEP};
+use super::footer_fit::{Form, GAUGE_SEP, Tone};
 use super::theme;
 
 /// The `← sessions · ` hint leading the footer cwd when Left opens Sessions.

@@ -17,6 +17,9 @@
     "terminalEmulator": "ghostty",
     "title": "Vibe Rust",
     "version": "<client-version>"
+   },
+   "terminal": {
+    "TERM": "xterm-256color"
    }
   }
  },

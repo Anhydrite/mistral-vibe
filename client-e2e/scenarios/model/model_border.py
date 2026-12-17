@@ -1,4 +1,4 @@
-"""The input box's top border names the active model before the mode and follows a /model pick."""
+"""The footer names the active model and follows a /model pick."""
 
 from __future__ import annotations
 
@@ -23,5 +23,5 @@ handshake = {
 request_methods = {"config/reload"}
 # The first frame shows the startup model; pick devstral-small and its current level.
 timeline: Timeline = ["/model", "\r", "\x1b[B", "\x1b[B", "\r", "\r"]
-screen_contains = ("─ devstral-small[off] · accept edits ─",)
+screen_contains = ("devstral-small[off]",)
 screen_excludes = ("mistral-medium-3.5[medium]",)

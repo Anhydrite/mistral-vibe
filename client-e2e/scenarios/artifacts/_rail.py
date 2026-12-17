@@ -12,8 +12,10 @@ RAIL_ROW = ROWS - 4
 FOOTER = "/test/workdir".ljust(COLUMNS - len("ctx        0/600k")) + "ctx        0/600k"
 # Back on the rail, navigation mode leads the cwd and the context gauge with their letters.
 NAV_FOOTER = (
-    "w /test/workdir".ljust(COLUMNS - len("x ctx        0/600k"))
-    + "x ctx        0/600k"
+    "w /test/workdir".ljust(
+        COLUMNS - len("e mistral-medium-3.5 i [medium] · x ctx        0/600k")
+    )
+    + "e mistral-medium-3.5 i [medium] · x ctx        0/600k"
 )
 
 

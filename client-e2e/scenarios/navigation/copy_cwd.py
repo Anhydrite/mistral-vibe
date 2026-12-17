@@ -8,5 +8,5 @@ _CTRL_X = "\x18"
 _DOWN = "\x1b[B"
 _LEFT = "\x1b[D"
 
-timeline: Timeline = [_CTRL_X, _DOWN, _LEFT, "\r"]
+timeline: Timeline = [_CTRL_X, _DOWN, _LEFT, _LEFT, _LEFT, "\r"]
 screen_contains = ("Copied",)

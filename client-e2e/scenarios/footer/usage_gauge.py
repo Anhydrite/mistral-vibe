@@ -18,7 +18,7 @@ handshake = {
 }
 
 _LEFT = "← sessions · /test/workdir"
-_RIGHT = "usage ██▍    40% · ctx        0/600k"
+_RIGHT = "mistral-medium-3.5[medium] · usage ██▍    40% · ctx        0/600k"
 screen_rows = {ROWS - 1: _LEFT.ljust(COLUMNS - len(_RIGHT)) + _RIGHT}
 
 timeline: Timeline = [take_snapshot()]
