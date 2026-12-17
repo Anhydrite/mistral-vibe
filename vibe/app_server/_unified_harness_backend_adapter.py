@@ -27613,7 +27613,7 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             previous,
             current,
             _approximate_steps(app_events),
-            live_rate=self._stream_rate.observe(_inflight_output(current)),
+            live_rate=self._stream_rate.observe_state(previous, current),
         )
         updated = stats != self._runtime.stats
         self._runtime = self._runtime.model_copy(update={"stats": stats})
@@ -31294,21 +31294,20 @@ def _context_tokens(context_usage: VibeTokenUsage | None) -> int | None:
     return context_usage.input_tokens + context_usage.output_tokens
 
 
-# Characters per token, the usual ratio for prose and code: the live rate
-# estimates a provider's stream, whose exact token count only arrives once the
-# call ends.
-_STREAM_CHARS_PER_TOKEN = 4
+_STREAM_WINDOW_SECONDS = 1.0
+_MIN_STREAM_WINDOW_SECONDS = 0.1
+_STREAM_COMPACT_AT = 5000
+_STREAM_TOKEN_PATTERN = re.compile(r"\w+|[^\s\w]")
 
 
 def _inflight_output(state: PublicSessionState) -> str:
-    """What the running call has streamed so far: its reasoning, then its answer.
-
-    Reasoning streams first and the answer follows, in that history order, so
-    the text only ever grows: the rate keeps counting through the thinking phase.
-    """
+    """The current turn's reasoning and answer in history order."""
+    turn = state.latest_turn
     streamed = []
     for entry in state.history or []:
-        if entry.generation_status is not PublicEntryGenerationStatus.IN_PROGRESS:
+        if turn is not None and entry.turn_id == turn.id:
+            pass
+        elif entry.generation_status is not PublicEntryGenerationStatus.IN_PROGRESS:
             continue
         if isinstance(entry, PublicReasoningEntry):
             streamed.append(entry.text)
@@ -31317,32 +31316,103 @@ def _inflight_output(state: PublicSessionState) -> str:
     return "".join(streamed)
 
 
-class _StreamRate:
-    """Output tokens per second, measured on the text a call streams.
+def _estimate_stream_tokens(text: str) -> int:
+    return len(_STREAM_TOKEN_PATTERN.findall(text))
 
-    The clock starts with a new answer, so the rate averages the whole call
-    rather than a window that a pause would skew, and it is recomputed every
-    time the answer grows: a hundred tokens in half a second read as two
-    hundred a second.
-    """
+
+class _StreamRate:
+    """Live and reconciled output tokens per second, measured like Maki."""
 
     def __init__(self) -> None:
         self._text = ""
-        self._started: float | None = None
+        self._turn_id: str | None = None
+        self._output_baseline = 0
+        self._events: list[tuple[float, int]] = []
+        self._start = 0
 
-    def observe(self, text: str) -> float | None:
-        """The rate after ``text`` streamed, or ``None`` when nothing did."""
+    def _reset_window(self) -> None:
+        self._events = []
+        self._start = 0
+
+    def observe(
+        self,
+        text: str,
+        *,
+        turn_id: str | None = None,
+        output_baseline: int | None = None,
+    ) -> float | None:
+        """The one-second sliding rate after new output, else ``None``."""
+        if turn_id != self._turn_id:
+            self._turn_id = turn_id
+            self._text = ""
+            self._reset_window()
+            if output_baseline is not None:
+                self._output_baseline = output_baseline
         if text == self._text:
             return None
-        if self._started is None or not text.startswith(self._text):
-            # A new answer, or one a retry restarted: its clock starts here.
+        if not text.startswith(self._text):
             self._text = ""
-            self._started = time.monotonic()
+            self._reset_window()
+        delta = text[len(self._text) :]
         self._text = text
-        elapsed = time.monotonic() - self._started
-        if not text or elapsed <= 0:
+        tokens = _estimate_stream_tokens(delta)
+        if tokens <= 0:
             return None
-        return len(text) / _STREAM_CHARS_PER_TOKEN / elapsed
+        now = time.monotonic()
+        self._events.append((now, tokens))
+        if self._start >= _STREAM_COMPACT_AT:
+            self._events = self._events[self._start :]
+            self._start = 0
+        cutoff = now - _STREAM_WINDOW_SECONDS
+        while self._start < len(self._events) and self._events[self._start][0] < cutoff:
+            self._start += 1
+        window = self._events[self._start :]
+        span_start = window[0][0]
+        if len(window) == 1 and self._start > 0:
+            span_start = self._events[self._start - 1][0]
+        elapsed = max(now - span_start, _MIN_STREAM_WINDOW_SECONDS)
+        return sum(tokens for _, tokens in window) / elapsed
+
+    def observe_state(
+        self, previous: PublicSessionState, current: PublicSessionState
+    ) -> float | None:
+        """Observe a snapshot and reconcile its exact usage when its turn ends."""
+        turn = current.latest_turn
+        before = previous.session.token_usage
+        rate = self.observe(
+            _inflight_output(current),
+            turn_id=turn.id if turn else None,
+            output_baseline=before.output_tokens if before else 0,
+        )
+        reconciled = self._reconciled_rate(previous, current)
+        return reconciled if reconciled is not None else rate
+
+    def _reconciled_rate(
+        self, previous: PublicSessionState, current: PublicSessionState
+    ) -> float | None:
+        turn = current.latest_turn
+        before_turn = previous.latest_turn
+        if turn is None or turn.completed_at is None:
+            return None
+        if (
+            before_turn is not None
+            and before_turn.id == turn.id
+            and before_turn.completed_at is not None
+        ):
+            return None
+        usage = current.session.token_usage
+        if usage is None:
+            return None
+        tokens = max(0, usage.output_tokens - self._output_baseline)
+        if tokens <= 0:
+            return None
+        tool_ms = sum(
+            getattr(entry.state, "duration_ms", 0.0)
+            for entry in current.history or []
+            if isinstance(entry, PublicEffectEntry) and entry.turn_id == turn.id
+        )
+        elapsed_ms = max(0, _turn_duration_ms(turn) - tool_ms)
+        return tokens / max(elapsed_ms / 1000, 0.5)
 
 
 def _snapshot_stats(state: PublicSessionState) -> AgentStatsSnapshot:

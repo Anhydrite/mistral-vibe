@@ -54104,7 +54104,7 @@ def test_a_held_notice_keeps_its_level(
 
 
 class TestStreamRate:
-    """The live tokens-per-second the composer shows while a call streams."""
+    """The live and reconciled tokens-per-second shown by the composer."""
 
     @staticmethod
     def _clock(monkeypatch: pytest.MonkeyPatch, now: list[float]) -> None:
@@ -54115,61 +54115,105 @@ class TestStreamRate:
 
     @staticmethod
     def _tokens(count: int) -> str:
-        return "x" * (count * 4)
+        return "x " * count
 
-    def test_the_rate_divides_by_the_time_the_tokens_took(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        from vibe.app_server._unified_harness_backend_adapter import _StreamRate
-
-        now = [100.0]
-        self._clock(monkeypatch, now)
-        rate = _StreamRate()
-        assert rate.observe("") is None, "nothing streamed, nothing to measure"
-
-        # A hundred tokens in half a second read as two hundred a second.
-        now[0] = 100.5
-        assert rate.observe(self._tokens(100)) == pytest.approx(200.0)
-        # The same hundred tokens over a full second read as a hundred a second.
-        now[0] = 101.0
-        assert rate.observe(self._tokens(100)) == pytest.approx(100.0)
-
-    def test_the_rate_averages_the_whole_call(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        from vibe.app_server._unified_harness_backend_adapter import _StreamRate
-
-        now = [0.0]
-        self._clock(monkeypatch, now)
-        rate = _StreamRate()
-
-        now[0] = 0.2
-        assert rate.observe(self._tokens(10)) == pytest.approx(50.0), (
-            "10 tokens over 0.2s"
-        )
-        assert rate.observe(self._tokens(10)) is None, "no growth, no new reading"
-        now[0] = 1.0
-        assert rate.observe(self._tokens(20)) == pytest.approx(20.0), (
-            "20 tokens over 1s"
+    @staticmethod
+    def _state(
+        status: Any,
+        output_tokens: int,
+        *,
+        completed_at: int | None = None,
+        history: list[object] | None = None,
+    ) -> Any:
+        from vibe.app_server.models import (
+            IdleSessionStatus,
+            PublicSession,
+            PublicSessionState,
+            PublicTurn,
+            TokenUsage,
         )
 
-    def test_a_restarted_answer_starts_its_clock_again(
+        turn = PublicTurn(
+            id="turn-1",
+            session_id="session-1",
+            status=status,
+            started_at=1000,
+            completed_at=completed_at,
+        )
+        return PublicSessionState(
+            event_id=0,
+            session=PublicSession(
+                id="session-1",
+                status=IdleSessionStatus(),
+                created_at=1,
+                updated_at=1,
+                token_usage=TokenUsage(output_tokens=output_tokens),
+            ),
+            history=history or [],
+            turns=[turn],
+        )
+
+    @staticmethod
+    def _effect(duration_ms: float) -> Any:
+        from vibe.app_server.models import (
+            CompletedEffectState,
+            EffectCallDisplay,
+            EffectResultDisplay,
+            PublicEffectEntry,
+            PublicEntryGenerationStatus,
+            ShellEffectDetail,
+        )
+
+        return PublicEffectEntry(
+            id="effect-1",
+            session_id="session-1",
+            turn_id="turn-1",
+            created_at=1,
+            updated_at=2,
+            generation_status=PublicEntryGenerationStatus.COMPLETED,
+            title="bash",
+            detail=ShellEffectDetail(
+                tool_name="bash",
+                display=EffectCallDisplay(summary="bash", status_text="Running"),
+            ),
+            state=CompletedEffectState(
+                duration_ms=duration_ms,
+                display=EffectResultDisplay(success=True, message="done"),
+            ),
+        )
+
+    def test_the_rate_uses_a_one_second_sliding_window(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from vibe.app_server._unified_harness_backend_adapter import _StreamRate
 
-        now = [0.0]
+        now = [0.2]
         self._clock(monkeypatch, now)
         rate = _StreamRate()
-        rate.observe(self._tokens(10))
+        assert rate.observe("") is None
+        assert rate.observe(self._tokens(10)) == pytest.approx(100.0)
+
+        now[0] = 0.4
+        assert rate.observe(self._tokens(20)) == pytest.approx(100.0)
+        assert rate.observe(self._tokens(20)) is None
+
+        now[0] = 1.4
+        assert rate.observe(self._tokens(30)) == pytest.approx(20.0)
+
+    def test_a_new_turn_resets_the_window(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from vibe.app_server._unified_harness_backend_adapter import _StreamRate
+
+        now = [0.2]
+        self._clock(monkeypatch, now)
+        rate = _StreamRate()
+        rate.observe(self._tokens(10), turn_id="turn-1")
+
         now[0] = 4.0
-        assert rate.observe(self._tokens(20)) == pytest.approx(5.0)
-
-        # A retry replaces the draft: the new answer's clock starts here.
-        now[0] = 10.0
-        rate.observe("other")
-        now[0] = 10.5
-        assert rate.observe(self._tokens(10)) == pytest.approx(20.0)
+        assert rate.observe(
+            self._tokens(10), turn_id="turn-2", output_baseline=40
+        ) == pytest.approx(100.0)
 
     def test_an_empty_stream_measures_nothing(
         self, monkeypatch: pytest.MonkeyPatch
@@ -54180,12 +54224,46 @@ class TestStreamRate:
 
         assert _StreamRate().observe("") is None
 
+    def test_the_ended_turn_uses_its_exact_usage_and_average(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from vibe.app_server._unified_harness_backend_adapter import _StreamRate
+        from vibe.app_server.models import PublicTurnStatus
+
+        self._clock(monkeypatch, [5.0])
+        rate = _StreamRate()
+        previous = self._state(PublicTurnStatus.IN_PROGRESS, 100)
+        current = self._state(PublicTurnStatus.COMPLETED, 250, completed_at=3000)
+        rate.observe_state(previous, previous)
+
+        assert rate.observe_state(previous, current) == pytest.approx(75.0)
+        assert rate.observe_state(current, current) is None
+
+    def test_the_final_average_excludes_tool_time(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from vibe.app_server._unified_harness_backend_adapter import _StreamRate
+        from vibe.app_server.models import PublicTurnStatus
+
+        self._clock(monkeypatch, [5.0])
+        rate = _StreamRate()
+        previous = self._state(PublicTurnStatus.IN_PROGRESS, 100)
+        current = self._state(
+            PublicTurnStatus.COMPLETED,
+            250,
+            completed_at=3000,
+            history=[self._effect(1000)],
+        )
+        rate.observe_state(previous, previous)
+
+        assert rate.observe_state(previous, current) == pytest.approx(150.0)
+
 
 class TestInflightOutput:
     """What the live rate measures: the reasoning a call thinks through, then its answer."""
 
     @staticmethod
-    def _state(*entries: object) -> object:
+    def _state(*entries: object, turns: list[object] | None = None) -> object:
         from vibe.app_server.models import (
             IdleSessionStatus,
             PublicSession,
@@ -54198,6 +54276,7 @@ class TestInflightOutput:
                 id="session-1", status=IdleSessionStatus(), created_at=1, updated_at=1
             ),
             history=list(entries),
+            turns=turns,
         )
 
     @staticmethod
@@ -54260,6 +54339,26 @@ class TestInflightOutput:
         )
 
         assert _inflight_output(state) == ""
+
+    def test_the_current_turn_keeps_its_settled_reasoning_and_answer(self) -> None:
+        from vibe.app_server._unified_harness_backend_adapter import _inflight_output
+        from vibe.app_server.models import PublicTurn, PublicTurnStatus
+
+        thinking = self._reasoning("earlier thinking", "completed").model_copy(
+            update={"turn_id": "turn-1"}
+        )
+        answer = self._answer("earlier answer", "completed").model_copy(
+            update={"turn_id": "turn-1"}
+        )
+        turn = PublicTurn(
+            id="turn-1",
+            session_id="session-1",
+            status=PublicTurnStatus.IN_PROGRESS,
+            started_at=1,
+        )
+        state = self._state(thinking, answer, turns=[turn])
+
+        assert _inflight_output(state) == "earlier thinkingearlier answer"
 
 
 @pytest.mark.asyncio
