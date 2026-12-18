@@ -25,12 +25,5 @@
    "pendingUserMessages": 1,
    "sessionId": "00000000-0000-4000-8000-000000000001"
   }
- },
- {
-  "method": "config/model/write",
-  "params": {
-   "reasoningEffort": "medium",
-   "sessionId": "00000000-0000-4000-8000-000000000001"
-  }
  }
 ]

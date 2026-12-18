@@ -1,18 +1,20 @@
 //! Bottom bar: the sessions button and the cwd, which a click copies whole, on the left; usage and context gauges on the right.
 
-use ratatui::Frame;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
+use ratatui::Frame;
 
-use super::bottom_bar_parts::{link_areas, sessions_hint, spans};
-use super::footer_fit::{self, COPY_ICON, GAUGE_SEP, Tone};
+use super::bottom_bar_parts::{link_areas, sessions_hint, span_area, spans};
+use super::bottom_bar_targets::gauge_at;
+pub use super::bottom_bar_targets::{link_at, tokens_at, usage_at};
+use super::footer_fit::{self, Tone, COPY_ICON, GAUGE_SEP};
 use super::theme;
 use crate::app::App;
 use crate::rail::nav::{self, Chrome};
-use crate::selection::{Granularity, cells};
+use crate::selection::{cells, Granularity};
 use crate::utils::paths::collapse_home;
 use unicode_width::UnicodeWidthStr;
 
@@ -69,25 +71,25 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
         .then(sessions_hint)
         .unwrap_or_default();
     let lead_width = lead_spans.iter().map(Span::width).sum::<usize>();
-    // Navigation mode's letters lead the cwd and the context gauge, when shown; the rest fits beside them.
+    // Navigation mode's letters lead the cwd and the gauges, when shown; the rest fits beside them.
     let letter = |chrome, shown: bool| super::rail::chrome_letter(app, chrome).filter(|_| shown);
+    let usage = crate::usage_gauge::footer_usage(app);
     let cwd_letter = letter(Chrome::Cwd, quit.is_none() && path.is_some());
+    let usage_letter = letter(Chrome::Usage, usage.is_some());
     let context_letter = letter(Chrome::Context, app.session.tokens.1 > 0);
     let model_letter = letter(Chrome::Model, !model.is_empty());
     let thinking_letter = letter(Chrome::Thinking, model.contains('['));
+    let letters = [
+        &cwd_letter,
+        &usage_letter,
+        &context_letter,
+        &model_letter,
+        &thinking_letter,
+    ]
+    .into_iter()
+    .flatten();
     let fitted = footer_fit::fit(footer_fit::Inputs {
-        width: (area.width as usize).saturating_sub(
-            [
-                &cwd_letter,
-                &context_letter,
-                &model_letter,
-                &thinking_letter,
-            ]
-            .into_iter()
-            .flatten()
-            .map(Span::width)
-            .sum(),
-        ),
+        width: (area.width as usize).saturating_sub(letters.map(Span::width).sum()),
         cwd: &cwd,
         lead: lead_width,
         copy_icon: path.is_some(),
@@ -96,7 +98,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
         tokens: app.session.tokens,
         context_unmeasured: app.session.context_unmeasured
             && app.subagents.viewed_subagent_id.is_none(),
-        usage: crate::usage_gauge::footer_usage(app),
+        usage,
     });
     let mut left = quit.map_or_else(Vec::new, |line| line.spans);
     // Each link's span range in `left`, its click action, and whether it ends on the copy icon.
@@ -156,18 +158,23 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
             right.push(Span::styled(level.to_owned(), theme::muted_style()));
         }
     }
-    let gauge = fitted.context.iter().map(|(text, _)| text.width());
-    let context_width =
-        (gauge.sum::<usize>() + context_letter.iter().map(Span::width).sum::<usize>()) as u16;
-    for (gauge, letter) in [(fitted.usage, None), (fitted.context, context_letter)] {
+    // Each gauge's span range in `right`, with its letter, for clicks and navigation.
+    let mut gauges = [None, None];
+    let painted = [
+        (fitted.usage, usage_letter),
+        (fitted.context, context_letter),
+    ];
+    for (range, (gauge, letter)) in gauges.iter_mut().zip(painted) {
         if gauge.is_empty() {
             continue;
         }
         if !right.is_empty() {
             right.push(Span::styled(GAUGE_SEP, muted));
         }
+        let start = right.len();
         right.extend(letter);
         right.extend(spans(gauge));
+        *range = Some((start, right.len()));
     }
     let left = Line::from(left);
     let right_width = right.iter().map(Span::width).sum::<usize>() as u16;
@@ -189,6 +196,9 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
     let spaced = (area.x + left_width + 1).min(area.right());
     let right_x = area.right().saturating_sub(right_width).max(spaced);
     app.view.bottom_bar_links = link_areas(&left, area, links);
+    // A click on the usage gauge opens `/usage`, one on the context gauge `/context`.
+    [app.view.footer_usage_area, app.view.footer_tokens_area] =
+        gauges.map(|range| span_area(&right.spans, right_x, area, range));
     f.render_widget(
         Paragraph::new(left),
         Rect {
@@ -228,60 +238,36 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
     if app.view.mouse_position.is_some_and(|at| model_at(app, at)) {
         super::list_hover::paint_button(f.buffer_mut(), app.view.model_area);
     }
-    // The context gauge ends the right side; a click on it opens `/context`.
-    app.view.footer_tokens_area = if context_width == 0 {
-        Rect::default()
-    } else {
-        Rect {
-            x: right_x + right_width.saturating_sub(context_width),
-            width: context_width.min(area.right() - right_x),
-            height: 1,
-            ..area
+    for gauge in [app.view.footer_usage_area, app.view.footer_tokens_area] {
+        if app
+            .view
+            .mouse_position
+            .is_some_and(|at| gauge_at(app, gauge, at))
+        {
+            super::list_hover::paint_button(f.buffer_mut(), gauge);
         }
-    };
-    if app.view.mouse_position.is_some_and(|at| tokens_at(app, at)) {
-        super::list_hover::paint_button(f.buffer_mut(), app.view.footer_tokens_area);
     }
-    if let Some(chrome @ (Chrome::Cwd | Chrome::Context)) = nav::focused(app) {
+    if let Some(
+        chrome @ (Chrome::Cwd | Chrome::Model | Chrome::Thinking | Chrome::Usage | Chrome::Context),
+    ) = nav::focused(app)
+    {
         super::list_hover::paint_button(f.buffer_mut(), nav::area(app, chrome));
     }
     super::reverse_search::draw_caret(app, f, area);
     paint_selection(app, f, area);
 }
 
-/// Whether `at` is on the model's name in the bar while a click there may open `/model`, which needs an idle session like the typed command.
+/// Whether `at` is on the model's name in the bar while a click there may open `/model`, gated like the typed command.
 pub fn model_at(app: &App, at: (u16, u16)) -> bool {
     let focus = app.focus();
     (focus.is_rail_surface() || matches!(focus, crate::focus::Focus::Composer))
         && app.view.model_area.contains(at.into())
-        && crate::commands::submission::accepts_idle_command(app)
+        && crate::commands::submission::model_command_refusal(app).is_none()
 }
 
-/// Whether `at` is on the footer's context gauge; a click there toggles `/context`, a side-channel read that also runs while a turn generates.
-pub fn tokens_at(app: &App, at: (u16, u16)) -> bool {
-    use crate::focus::Focus;
-    // A rail window is no picker: the gauge stays clickable over it.
-    let focus = app.focus();
-    (focus.is_rail_surface() || matches!(focus, Focus::Composer | Focus::ContextApp))
-        && !app.view.footer_tokens_area.is_empty()
-        && app.view.footer_tokens_area.contains(at.into())
-}
-
-/// Whether a click at `at` acts on the footer (the model's name, the context gauge or a painted link) instead of selecting text.
+/// Whether a click at `at` acts on the footer instead of selecting text.
 pub fn clickable_at(app: &App, at: (u16, u16)) -> bool {
-    model_at(app, at) || tokens_at(app, at) || link_at(app, at).is_some()
-}
-
-/// The painted link at `at` (the sessions button or the cwd's copy button), unless an overlay drawn over the footer blocks it.
-pub fn link_at(app: &App, at: (u16, u16)) -> Option<&BarLink> {
-    use crate::focus::Focus;
-    if matches!(app.focus(), Focus::Config | Focus::ReleaseNotes) {
-        return None;
-    }
-    app.view
-        .bottom_bar_links
-        .iter()
-        .find(|link| link.area.contains(at.into()))
+    model_at(app, at) || tokens_at(app, at) || usage_at(app, at) || link_at(app, at).is_some()
 }
 
 /// Highlight the bottom-bar selection and, on a pending release, copy its text.

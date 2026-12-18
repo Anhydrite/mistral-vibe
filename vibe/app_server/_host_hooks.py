@@ -33,6 +33,8 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from vibe.app_server._hook_matcher import match_predicate
+from vibe.app_server._hook_process import HostHookResult
 from vibe.app_server.models import (
     ApprovalCallbackDetail,
     PublicCallbackEntry,
@@ -45,7 +47,6 @@ if TYPE_CHECKING:
     # Type-only: the harness ``vibe`` package costs ~300 modules at startup.
     from mistralai_vibe_local_harness.protocol import RustHarnessHookBinding
     from mistralai_vibe_local_harness.vibe import PreAgentTurnHookHandler
-    from mistralai_vibe_local_harness.vibe._foreign_hooks import HostHookResult
     from vibe.core.hooks.models import RuntimeHookDefinition
 
 logger = logging.getLogger(__name__)
@@ -180,8 +181,6 @@ def turn_notification(turn: PublicTurn, agent_name: str | None) -> Notification 
 
 
 def _selected(hooks: Sequence[HostHook], value: str) -> list[HostHook]:
-    from mistralai_vibe_local_harness.vibe._hook_matcher import match_predicate
-
     return [hook for hook in hooks if match_predicate(hook.match)(value)]
 
 
@@ -286,8 +285,6 @@ async def _run_safely(
     except asyncio.CancelledError:
         raise
     except Exception as error:
-        from mistralai_vibe_local_harness.vibe._foreign_hooks import HostHookResult
-
         return HostHookResult(failure=f"hook failed: {error}")
 
 
