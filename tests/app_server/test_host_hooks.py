@@ -17,17 +17,14 @@ from mistralai_vibe_local_harness.protocol import (
     RustPreAgentTurnHookInput,
     RustTextContentBlock,
 )
-from mistralai_vibe_local_harness.vibe import (
-    HookContext,
-    HookProcess,
-    LocalRuntimeAdapterConfig,
-)
-from mistralai_vibe_local_harness.vibe._foreign_hooks import (
-    HostHookResult,
-    run_host_hook,
-)
+from mistralai_vibe_local_harness.vibe import HookContext, LocalRuntimeAdapterConfig
 from mistralai_vibe_local_harness.vibe._local_actions import HookAgentIdentity
 from mistralai_vibe_local_harness.vibe._projection import displayed_user_content
+from vibe.app_server._hook_process import (
+    HookProcess,
+    HostHookResult,
+    run_host_hook_command,
+)
 from vibe.app_server._host_hooks import (
     HostHook,
     HostHooks,
@@ -618,12 +615,16 @@ def test_a_host_hook_payload_carries_its_terminal_and_turn_state(
     )
 
     async def run(declared: HostHook, stdin: Mapping[str, Any]) -> HostHookResult:
-        return await run_host_hook(
+        return await run_host_hook_command(
             declared.command,
-            config,
-            stdin,
+            default_cwd=config.workspace.cwd,
+            payload=stdin,
             timeout_s=declared.timeout_s,
             process=HookProcess(cwd=declared.cwd, env=declared.env),
+            command_environment=config.command_environment,
+            shell=config.shell,
+            shell_env=config.env,
+            base_env=config.base_env,
         )
 
     async def scenario() -> None:

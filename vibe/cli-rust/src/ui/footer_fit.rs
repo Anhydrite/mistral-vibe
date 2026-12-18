@@ -3,7 +3,7 @@
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
-use super::footer_gauge::{Usage, context_forms, usage_forms};
+use super::footer_gauge::{context_forms, usage_forms, Usage};
 use crate::utils::text::ellipsize;
 
 /// Between the gauges.
