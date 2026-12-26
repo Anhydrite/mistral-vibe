@@ -11,7 +11,7 @@ use vibe_rs::headless;
 use vibe_rs::headless_prompt;
 use vibe_rs::observability::logging;
 use vibe_rs::run_export::RunOutcome;
-use vibe_rs::startup::{StartupEvent, StartupRecorder, launch_from_env};
+use vibe_rs::startup::{launch_from_env, StartupEvent, StartupRecorder};
 use vibe_rs::update_flow;
 use vibe_rs::worktree_gate;
 use vibe_rs::{agents, event_loop, observability, session_exit, setup, terminal, ui, utils};
@@ -247,8 +247,15 @@ async fn run(
     }
 
     // No local config read exists here, so the `crashReportsEnabled` gate is
-    // unknowable before Ready: `SENTRY_DSN` is the operator's opt-in that
-    // covers the spawn/handshake window. Ready reconfigures per config.
+    // unknowable before Ready: the spawn/handshake window holds its reports on
+    // disk until Ready sends or deletes them.
+    observability::held_reports::set_launch_agent(
+        if cli.continue_session || cli.resume.is_some() {
+            observability::held_reports::LaunchAgent::Resumed
+        } else {
+            observability::held_reports::LaunchAgent::Selected(cli.agent.clone())
+        },
+    );
     observability::sentry::init_pre_ready(
         false,
         [("entrypoint".to_owned(), "vibe-rs".to_owned())].into(),
@@ -627,7 +634,6 @@ async fn run(
     app.credential_client = Some(client.clone());
     let channels = vibe_rs::channels::connect(&mut app);
     let config_tx = channels.config_tx.clone();
-    app.config_tx = Some(config_tx.clone());
 
     let sources = channels.sources(notifications, ready_rx);
     let mut run = event_loop::EventLoop {

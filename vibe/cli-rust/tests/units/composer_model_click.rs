@@ -113,7 +113,7 @@ fn the_model_is_neither_clickable_nor_hovered_while_a_turn_runs() {
 #[test]
 fn the_model_is_neither_clickable_nor_hovered_while_a_compaction_runs() {
     let (mut app, at) = footer();
-    app.compacting = true;
+    crate::support::compacting(&mut app);
 
     assert_inert(&mut app, at);
 }

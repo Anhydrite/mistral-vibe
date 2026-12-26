@@ -3,7 +3,7 @@
 use ratatui::style::Modifier;
 use vibe_rs::app::{App, Status};
 use vibe_rs::input_modes::InputMode;
-use vibe_rs::sessions_page::{self, Trigger, actions};
+use vibe_rs::sessions_page::{self, actions, Trigger};
 use vibe_rs::trust_gate::Outcome;
 use vibe_rs::ui::footer_fit::{self, Inputs};
 use vibe_rs::voice::TranscribeState;

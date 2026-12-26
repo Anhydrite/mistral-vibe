@@ -5,7 +5,7 @@ use tokio::sync::mpsc;
 
 use vibe_rs::app::{App, Status};
 use vibe_rs::pointer::{self, Shape};
-use vibe_rs::telemetry::{self, TelemetryEvent, event};
+use vibe_rs::telemetry::{self, event, TelemetryEvent};
 use vibe_rs::ui::bottom_bar::{self, BarLinkAction};
 
 use crate::support::{bottom_bar, bottom_bar_row, click, column, mouse, send_mouse};
