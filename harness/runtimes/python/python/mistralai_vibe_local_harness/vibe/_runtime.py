@@ -76,6 +76,7 @@ from mistralai_vibe_local_harness.protocol import (
     RustPendingRuntimeBuiltinToolCallAction,
     RustPluginContextDefinition,
     RustPluginsChange,
+    RustPreAgentTurnHookAction,
     RustProtocolError,
     RustProvidedToolCallAction,
     RustQueueFullRejection,
@@ -110,8 +111,10 @@ from mistralai_vibe_local_harness.session_protocol import (
     JsonObject,
     PublicBackgroundProcess,
     PublicSessionState,
+    PublicTurn,
     TitleSource,
 )
+from mistralai_vibe_local_harness.vibe import _genai_spans as genai_spans
 from mistralai_vibe_local_harness.vibe._cancellation import finish_despite_cancellation
 from mistralai_vibe_local_harness.vibe._completion import request_route
 from mistralai_vibe_local_harness.vibe._completion_budget import (
@@ -377,6 +380,9 @@ class _ReplayedCoreInput:
     sequence: int
     observed_at: int
     transition: RustSessionTransition
+    # The transition to recover from before this input: the requests of the
+    # Actions it holds.
+    pending_before: RustSessionTransition | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -496,6 +502,13 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         self._completion_models: dict[str, tuple[str, str]] = {}
         self._pending_tool_models: dict[tuple[str, str], str] = {}
         self._active_tool_models: dict[tuple[str, str], str] = {}
+        identity = self.identity
+        parent_session_id = (
+            identity.parent_session_id if identity.kind == "subagent" else None
+        )
+        self._genai_spans = genai_spans.LocalSpanTracker(
+            self.session_id, parent_session_id, self._genai_span_sink
+        )
         self._execution_capture_enabled = False
         self._execution_metadata: dict[
             str, tuple[str | None, int | None, int | None]
@@ -648,19 +661,20 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         records = tuple(
             record for record in stored.journal if isinstance(record, CoreInputRecordV1)
         )
-        replayed_core_inputs = tuple(
-            _ReplayedCoreInput(
-                sequence=record.sequence,
-                observed_at=record.payload.input.determinism.time_unix_ms,
-                transition=transition,
-            )
-            for record, transition in zip(records, transitions, strict=True)
-        )
         # Folded over the generation's pending transition, so an Action that a
         # journalled input only keeps still has the request an earlier one
         # dispatched.
         pending_transition = stored.runtime_state.pending_transition
-        for transition in transitions:
+        replayed_core_inputs: list[_ReplayedCoreInput] = []
+        for record, transition in zip(records, transitions, strict=True):
+            replayed_core_inputs.append(
+                _ReplayedCoreInput(
+                    sequence=record.sequence,
+                    observed_at=record.payload.input.determinism.time_unix_ms,
+                    transition=transition,
+                    pending_before=pending_transition,
+                )
+            )
             pending_transition = _pending_transition_after(
                 pending_transition, transition
             )
@@ -681,7 +695,7 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
             core=core,
             projection=stored.projection_state,
             replayed_transitions=replayed_transitions,
-            replayed_core_inputs=replayed_core_inputs,
+            replayed_core_inputs=tuple(replayed_core_inputs),
             execute_action=execute_action,
             recover_action=recover_action,
             event_sink=event_sink,
@@ -3758,7 +3772,17 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
                 for process in self.runtime_state.processes
                 if manager.has_live_process(process.process_id)
             )
-            await manager.shutdown()
+            config = self._process_config
+            turn = self._projector.projection.snapshot.latest_turn
+            if (
+                config
+                and config.release_processes_on_completion is not None
+                and config.release_processes_on_completion(self.session_id)
+                and _turn_succeeded(turn)
+            ):
+                await manager.shutdown(release=True)
+            else:
+                await manager.shutdown()
         try:
             await self._wait_for_terminal_updates()
         except Exception:
@@ -4681,6 +4705,7 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         if capacity_failure is not None:
             return capacity_failure
         reconcile_started = time.perf_counter() if recovering else None
+        tool_started_at_ns = self._genai_spans.tool_start(action)
         # Priced when the call starts, so a model switch while it runs does not
         # change what its result is charged at.
         budget_pricing = (
@@ -4736,6 +4761,7 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
             ):
                 raise
             event = _failed_action_event(action, "Action cancelled")
+            self._genai_spans.tool_end(action, tool_started_at_ns, None)
             await self._record_action_result(
                 action,
                 durable,
@@ -4770,6 +4796,7 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
             await self._retry_process_action_result(
                 action, durable, event, failed=failed
             )
+        self._genai_spans.tool_end(action, tool_started_at_ns, event)
         return event
 
     def _current_bash_timeout(self) -> RustBashTimeoutSettings | None:
@@ -4983,6 +5010,12 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
                         failure_stage="post_spawn",
                     )
             raise
+        receipt: JsonObject = {"processId": request.process_id, "status": "running"}
+        if (
+            config.release_processes_on_completion is not None
+            and started.pid is not None
+        ):
+            receipt["pid"] = started.pid
         running = ManagedProcessV1(
             process_id=prepared.process_id,
             start_action_id=prepared.start_action_id,
@@ -5011,9 +5044,7 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
                         )
         except Exception:
             if await self._find_process(request.process_id) == running:
-                return process_succeeded(
-                    action, {"processId": request.process_id, "status": "running"}
-                )
+                return process_succeeded(action, receipt)
             snapshot = await manager.rollback_start(request.process_id)
             await self._record_started_process(
                 prepared, snapshot, start_outcome="failed", failure_stage="persistence"
@@ -5025,9 +5056,7 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
                     {"processId": request.process_id, "stage": "persistence"},
                 )
             ) from None
-        return process_succeeded(
-            action, {"processId": request.process_id, "status": "running"}
-        )
+        return process_succeeded(action, receipt)
 
     async def _write_process(
         self,
@@ -5320,7 +5349,8 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
             pty_backend=snapshot.pty_backend,
             start_outcome=start_outcome,
             start_failure_stage=failure_stage,
-            status=snapshot.status,
+            status=snapshot.stored_status,
+            released=snapshot.status == "released",
             exit_code=snapshot.exit_code,
             created_at=prepared.created_at,
             started_at=snapshot.started_at,
@@ -5566,7 +5596,8 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         elif process.status == "running":
             process = process.model_copy(
                 update={
-                    "status": snapshot.status,
+                    "status": snapshot.stored_status,
+                    "released": snapshot.status == "released",
                     "exit_code": snapshot.exit_code,
                     "finished_at": snapshot.finished_at,
                 }
@@ -5577,7 +5608,8 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
                     await asyncio.to_thread(self._store.record_process_state, process)
             stored_terminal = True
         elif (
-            process.status != snapshot.status
+            process.status != snapshot.stored_status
+            or process.released != (snapshot.status == "released")
             or process.exit_code != snapshot.exit_code
             or process.finished_at != snapshot.finished_at
         ):
@@ -5590,7 +5622,9 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         if process.process_id in self._logged_terminal_processes:
             return
         self._logged_terminal_processes.add(process.process_id)
-        if process.status == "orphaned":
+        if process.released:
+            process_logger.info("background_process.released")
+        elif process.status == "orphaned":
             process_logger.warning("background_process.orphaned")
         else:
             process_logger.info("background_process.terminal")
@@ -5684,9 +5718,9 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
                     pty_backend=cast(PtyBackend, process.pty_backend),
                     started_at=cast(str, process.started_at),
                     finished_at=cast(str, process.finished_at),
-                    status=process.status,
+                    status="released" if process.released else process.status,
                     exit_code=process.exit_code,
-                    output_available=True,
+                    output_available=not process.released,
                 )
             )
 
@@ -6223,8 +6257,8 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         """Wait until ``turn_id`` is past its pre_agent hooks, no longer active, or
         the Runtime is closed.
 
-        The Core refuses a steer while those hooks run: the message they review is
-        not committed yet.
+        A steer held until then follows the message those hooks pass on, and does
+        not end with a turn that they skip.
         """
         while (signal := await self._pre_agent_hook_signal(turn_id)) is not None:
             await signal.wait()
@@ -6333,7 +6367,11 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         except Exception:
             logger.debug("Model execution capture failed", exc_info=True)
         update = self._projector.apply(
-            transition,
+            _with_unpublished_hook_turn_start(
+                transition,
+                previous_transition,
+                self._projector.projection.snapshot.latest_turn,
+            ),
             observed_at=payload.determinism.time_unix_ms,
             routed_tool_name=self._routed_tool_name,
         )
@@ -6375,6 +6413,10 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         self._execution_rollback = None
         await self._publish_core_warnings(transition)
         return transition
+
+    def _genai_span_sink(self) -> genai_spans.LocalGenAISpanSink | None:
+        cfg = self._process_config
+        return None if cfg is None else cfg.genai_span_sink
 
     async def _publish_core_warnings(self, transition: RustSessionTransition) -> None:
         """Show each Core warning as a notice, whatever its code.
@@ -6427,7 +6469,9 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
             self._config.plugins,
             self._config.system_instructions,
         )
-        return await self._journal_projection_update(update)
+        emit = await self._journal_projection_update(update)
+        self._genai_spans.observe(transition.observations)
+        return emit
 
     async def _persist_plain_core_transition(
         self,
@@ -6474,6 +6518,7 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
                 self._discard_undurable_core_input, previous_transition
             )
             raise
+        self._genai_spans.observe(transition.observations)
         return await self._journal_projection_update(update)
 
     def _discard_undurable_core_input(
@@ -6884,7 +6929,11 @@ class DurableSessionRuntime:  # noqa: PLR0904 - implements the Runtime port surf
         for replayed in pending:
             before = self._projector.projection
             update = self._projector.apply(
-                replayed.transition,
+                _with_unpublished_hook_turn_start(
+                    replayed.transition,
+                    replayed.pending_before,
+                    self._projector.projection.snapshot.latest_turn,
+                ),
                 observed_at=replayed.observed_at,
                 routed_tool_name=self._routed_tool_name,
             )
@@ -7230,6 +7279,20 @@ def _runtime_state_for_replaced_context(
     )
 
 
+def _turn_succeeded(turn: PublicTurn | None) -> bool:
+    if turn is None or turn.status != "completed":
+        return False
+    return all(
+        reason is None
+        for reason in (
+            turn.stop_reason,
+            turn.skip_reason,
+            turn.reject_reason,
+            turn.repeated_tool_failure,
+        )
+    )
+
+
 def build_terminal_notification(
     process: ManagedProcessV1, *, stopped_by_shutdown: bool = False
 ) -> RustHarnessNotification:
@@ -7254,6 +7317,12 @@ def build_terminal_notification(
             " it, check whether it is running before you start it again.",
         ),
     }[process.status]
+    if process.released:
+        level = "info"
+        message = (
+            f"Background process {process.process_id} was released at the end of the "
+            "headless run. The session no longer manages it or collects its output."
+        )
     exit_code = (
         process.exit_code
         if process.status == "completed"
@@ -8056,6 +8125,43 @@ def _pending_transition_after(
     return transition.model_copy(
         update={"next": RustActionsNextAction(directives=directives)}
     )
+
+
+def _with_unpublished_hook_turn_start(
+    transition: RustSessionTransition,
+    pending_before: RustSessionTransition | None,
+    latest_turn: PublicTurn | None,
+) -> RustSessionTransition:
+    """``transition``, opening first a Turn whose pre-agent Hook was pending, unpublished.
+
+    Core reports a Turn's start with its Hook's Action, so the projection opens the
+    Turn then. A session saved by a Harness release before ADR 0046 holds such a Turn
+    unpublished, with its start message in the Hook's request, and Core will not
+    report its start again: the Turn opens before whatever this transition does to it.
+    TODO(once sessions saved by Harness releases before ADR 0046 are no longer resumed): remove.
+    """
+    if pending_before is None:
+        return transition
+    for action in pending_before.actions:
+        if not isinstance(action, RustPreAgentTurnHookAction):
+            continue
+        if latest_turn is not None and latest_turn.id == action.turn_id:
+            return transition
+        if any(
+            isinstance(observation, RustTurnStartedObservation)
+            and observation.turn_id == action.turn_id
+            for observation in transition.observations
+        ):
+            return transition
+        started = RustTurnStartedObservation(
+            turn_id=action.turn_id,
+            content=action.input.user_content,
+            input_kind=action.input.input_kind,
+        )
+        return transition.model_copy(
+            update={"observations": [started, *transition.observations]}
+        )
+    return transition
 
 
 def _with_request(

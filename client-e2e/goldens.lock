@@ -25,6 +25,8 @@ artifacts/artifacts_modal_keys 99f4f419c662
 
 artifacts/artifacts_modal_live ce25f0bcd520
 
+artifacts/artifacts_modal_scrollbar_drag b4ebec359fa4
+
 artifacts/pr_command 202abf948962
 
 artifacts/pr_command_disabled f017ea2887ed
@@ -49,7 +51,7 @@ banner/narrow_plan 2e5739d95bc0
 
 banner/no_greeting f017ea2887ed
 
-btw/ask_while_busy dc5b82f19f8f
+btw/ask_while_busy 29454d22cf84
 
 btw/bare_btw_starts_new 6768a2684e3f
 
@@ -65,7 +67,7 @@ btw/click_row_reopens 38135e6ebc95
 
 btw/composer_click_prompts_agent 5cb45b80b518
 
-btw/composer_leave_hint 527a8af5cdc5
+btw/composer_leave_hint 3762b4480352
 
 btw/copy_thread b436b7b8d1db
 
@@ -75,23 +77,23 @@ btw/esc_closes ea4a59542c8f
 
 btw/failed_answer 7d551f15d66f
 
-btw/follow_up 102b15f511f1
+btw/follow_up a873cd501921
 
-btw/hover_box_no_tint e5a9291520dd
+btw/hover_box_no_tint 1241799fd1ab
 
 btw/hover_rail_bold d54fe976f9b8
 
 btw/nav_enter_row_types cf53fdd59434
 
-btw/nav_enter_types_in_box 05121ee622eb
+btw/nav_enter_types_in_box 5a52bf6e7884
 
 btw/reopen_in_place 6851c05c37b9
 
-btw/scroll_long_answer 075d1195a959
+btw/scroll_long_answer af9613ec5415
 
 btw/two_threads 6e0a29b6c796
 
-btw/type_in_box 6bfc6c2e3aa0
+btw/type_in_box a3303b4ab273
 
 btw/up_skips_queue f71d60e3b618
 
@@ -111,7 +113,7 @@ cd/paste_escaped d88f6d5cfc84
 
 cd/prefix_enter 21d4278ca861
 
-cd/success df31773abcbe
+cd/success d9a6d8ca6eaa
 
 cd/tab_accept 0b99382716fd
 
@@ -131,7 +133,7 @@ config/config 10e1b681734b
 
 config/config_details_keys f017ea2887ed
 
-config/config_details_scroll 6de4f15f47b7
+config/config_details_scroll 924f3845cf76
 
 config/config_edit_dirty_click f017ea2887ed
 
@@ -159,6 +161,8 @@ config/config_search f017ea2887ed
 
 config/config_select_skips_structure 42d757ad20dc
 
+config/list_scrollbar_drag f017ea2887ed
+
 context/context_after_compact 28ee29a0f747
 
 context/context_click_over_rail_window 92418a263362
@@ -174,6 +178,8 @@ context/context_textual_dark 92418a263362
 context/ctrl_x_over_context 92418a263362
 
 context/rail_chip_over_context 9e77ac442925
+
+conversation/approval_detail_scrollbar_drag c774d4977819
 
 conversation/approval_hides_interrupt_hint c774d4977819
 
@@ -212,6 +218,8 @@ conversation/ask_user_question_multi ebaac48f9f4f
 conversation/ask_user_question_multiline_other 31d2f34c7ec2
 
 conversation/ask_user_question_option_answer_other_text_esc 4c1376fb6751
+
+conversation/ask_user_question_options_scrollbar_drag c774d4977819
 
 conversation/ask_user_question_other_prefix_click 9d0598d0214e
 
@@ -291,6 +299,10 @@ conversation/ctrl_c_interrupts_turn 292ad8a758d0
 
 conversation/ctrl_c_interrupts_unstarted_turn b082bf1fbd53
 
+conversation/denied_tool_label 370431378211
+
+conversation/denied_tool_label_expand c774d4977819
+
 conversation/edit_diff efb815bfdb73
 
 conversation/edit_diff_highlight 865fd1507d26
@@ -332,6 +344,8 @@ conversation/hook_notice_pre_agent_hidden_message c9398fee91be
 conversation/hook_notice_pre_agent_hidden_turn c774d4977819
 
 conversation/hook_notice_pre_agent_loop f8346189a31b
+
+conversation/hook_notice_pre_agent_run_per_hook c774d4977819
 
 conversation/hook_notice_pre_agent_wrap c774d4977819
 
@@ -391,6 +405,8 @@ conversation/subagent_grouping c774d4977819
 
 conversation/subagent_list_disabled c774d4977819
 
+conversation/subagent_list_enter_on_main c774d4977819
+
 conversation/subagent_list_escape c774d4977819
 
 conversation/subagent_list_navigation c774d4977819
@@ -407,7 +423,7 @@ conversation/subagent_stopped_result 91724eb6fb98
 
 conversation/subagent_view_complete_history e1bd74262693
 
-conversation/subagent_view_ctrl_c 7a7f2c2eabcb
+conversation/subagent_view_ctrl_c 0e8e55fe50b0
 
 conversation/subagent_view_empty 7a7f2c2eabcb
 
@@ -426,6 +442,10 @@ conversation/subagent_view_raw_toggle 912230d43606
 conversation/subagent_view_read_failed 7a7f2c2eabcb
 
 conversation/subagent_view_status 7058057c784f
+
+conversation/subagent_view_stop_hints b7ddca1b6dfa
+
+conversation/subagent_view_stop_keys f677406f60aa
 
 conversation/subagent_view_switch_child 54769a491eb6
 
@@ -451,7 +471,7 @@ conversation/todo_panel_escape_question 4c1376fb6751
 
 conversation/todo_panel_question c774d4977819
 
-conversation/tool_approval 7a2895647229
+conversation/tool_approval dfade80d29be
 
 conversation/tool_approval_click 48ced7833d23
 
@@ -470,6 +490,8 @@ conversation/tool_approval_long_diff c774d4977819
 conversation/tool_approval_long_values c774d4977819
 
 conversation/tool_approval_once_only 208ea898dff5
+
+conversation/tool_approval_outside_scope 1d4f5f0deccd
 
 conversation/tool_approval_scroll fbc77d5e7185
 
@@ -555,6 +577,8 @@ dangerous_directory/home_warning_reenabled f017ea2887ed
 
 debug_console f017ea2887ed
 
+debug_console_scrollbar_drag f017ea2887ed
+
 expand_scroll/collapse_from_body fa9fc040e3c2
 
 expand_scroll/ctrl_o 56f9519c4cbd
@@ -592,6 +616,8 @@ file_mention/absolute_path_filter f017ea2887ed
 file_mention/at_file_mention 7af017ee3c70
 
 file_mention/at_popup_scroll_up c07d7973df24
+
+file_mention/at_popup_scrollbar_drag f017ea2887ed
 
 file_mention/at_popup_selection d706fe5fd23a
 
@@ -691,7 +717,7 @@ goal/no_goal 66b74615da35
 
 goal/notice_after_queued_turn 0cf4e62af617
 
-goal/notice_continuation ecd158d8dac6
+goal/notice_continuation d17ec479dfca
 
 goal/notice_long_objective 247bc6263f8c
 
@@ -719,7 +745,9 @@ goal/short_terminal 4615a1887502
 
 goal/unsupported 0691003e66af
 
-goal/usage_limit 5b06f9d6e368
+goal/usage_limit ffe6ccf5b289
+
+goal/usage_limit_vibe_plan 8b54c4c38f1b
 
 hints/narrow_config cce0ba7e40f9
 
@@ -735,9 +763,17 @@ hooks_command/create 839ebec81739
 
 hooks_command/delete fc888d47540e
 
+hooks_command/details_scroll_resets 03c8721dffac
+
+hooks_command/details_scrollbar_drag 53912b4c43bb
+
+hooks_command/details_wrap_beside_scrollbar 53912b4c43bb
+
 hooks_command/edit 33ef465fa8cf
 
 hooks_command/form_wraps 68491d628ac2
+
+hooks_command/list_scrollbar_drag 53912b4c43bb
 
 hooks_command/managed_read_only 53912b4c43bb
 
@@ -762,6 +798,8 @@ hover/skills_tab 4d35575cb893
 hover/sticky_prompt 1716b4174858
 
 input/bash_failed e33d6d29d307
+
+input/bash_key_at_text_start 8b74ed2f17be
 
 input/bash_mode f59d87310b12
 
@@ -797,7 +835,7 @@ input/escape_no_quit 7dd654037d26
 
 input/history_recall 74d68f9bb18d
 
-input/literal_mode_prefix a356f74ad0ef
+input/literal_mode_prefix 39d1dfef41d4
 
 input/long_paste_click_toggle ebade4917c93
 
@@ -814,6 +852,8 @@ input/pasted_slash_completion f017ea2887ed
 input/program_status_reply 68c0067837b7
 
 input/prompt_while_bash_running 65f3f30f95f6
+
+input/recall_literal_prefix c774d4977819
 
 input/refusal_cleared_by_key c774d4977819
 
@@ -839,15 +879,21 @@ input/terminal_cursor_on_caret_scrolled f017ea2887ed
 
 input/typeahead_draft f017ea2887ed
 
+input/typeahead_edit_submit 4ea2d53e31fc
+
 input/typeahead_submit c26501970f8c
 
 input/typed_prompt_interrupt_hint c774d4977819
+
+input/vim_char_operators f017ea2887ed
 
 input/vim_count_repeat 376d37e227cf
 
 input/vim_find_objects 86b11c4efad7
 
 input/vim_interrupt_hint 3529078eea9c
+
+input/vim_line_operators f017ea2887ed
 
 input/vim_mode f017ea2887ed
 
@@ -995,6 +1041,8 @@ log_level/log_level_toggle 753981f71c30
 
 log_level/log_level_while_busy 0e066dc04566
 
+loops/details_scrollbar_drag f017ea2887ed
+
 loops/manager_collapsed c774d4977819
 
 loops/manager_delete a50ef47a838b
@@ -1013,6 +1061,8 @@ loops/manager_keeps_order 5549e67d3f33
 
 loops/manager_run 0d22d91bf421
 
+loops/manager_scrollbar_drag f017ea2887ed
+
 loops/manager_side_pane a752ac3aec28
 
 loops/manager_while_busy c774d4977819
@@ -1023,9 +1073,9 @@ loops/rail_chip_narrow c774d4977819
 
 loops/rail_chip_opens 060a598ec386
 
-markdown/autolink 5ff715d69052
+markdown/autolink 05a3fb06f3f7
 
-markdown/clickable_code_link d1a467e3b275
+markdown/clickable_code_link 06ef07aa8f7f
 
 markdown/clickable_editor_link 9dcaa89b6535
 
@@ -1033,7 +1083,7 @@ markdown/clickable_link 80d2f1ea784a
 
 markdown/clickable_zed_link c774d4977819
 
-markdown/code_link_preview cd7910cc8c4a
+markdown/code_link_preview 61dabc65096a
 
 markdown/code_link_preview_delay c774d4977819
 
@@ -1065,15 +1115,15 @@ markdown/code_palette_textual_light 5fc21b546be3
 
 markdown/fence_highlight e96175bafbe4
 
-markdown/fence_word_wrap 3326abf8e4c8
+markdown/fence_word_wrap 229121cc5e59
 
 markdown/file_link_blocked 24f689655762
 
-markdown/inline_style_inheritance 56356e3fdb50
+markdown/inline_style_inheritance 6447d8e5a5e0
 
 markdown/link_after_heading a900a704b2f4
 
-markdown/link_hover add52f4eef92
+markdown/link_hover 5ed1a05c5608
 
 markdown/link_scroll c774d4977819
 
@@ -1081,47 +1131,57 @@ markdown/list_item_blocks c774d4977819
 
 markdown/long_autolink 26b65eecf996
 
-markdown/markdown_render 504d1889543b
+markdown/markdown_render 141dff12ca4a
 
-markdown/markdown_structures_wrap 66d774ebe0fc
+markdown/markdown_structures_wrap 347bbe8d7989
 
-markdown/markdown_syntax_parity c12c85ed0614
+markdown/markdown_syntax_parity 85238b33cd5e
 
 markdown/markdown_table 0fc50a95ea55
 
-markdown/markdown_wrap 106cefbb3432
+markdown/markdown_wrap c71d0ac2a951
 
-markdown/math eff64cdd4aa9
+markdown/math 51bc9d1b8bb9
+
+markdown/math_inline_display c774d4977819
 
 markdown/math_layout c774d4977819
 
-markdown/nested_list 422fe07de534
+markdown/nested_list 2d7d1bfb291e
 
-markdown/palette_ansi_dark 01361ede1749
+markdown/palette_ansi_dark 03a965bdf8c1
 
-markdown/palette_ansi_light 3485f28b3c09
+markdown/palette_ansi_light 7bafd3023895
 
-markdown/palette_atom_one_light 837150d304b4
+markdown/palette_atom_one_light 47659bb6d117
 
-markdown/palette_mistral_dark 76ff344a26a6
+markdown/palette_mistral_dark 4414cd0ba3f9
 
-markdown/palette_mistral_light 886eca124b4c
+markdown/palette_mistral_light 8e05486ccf17
 
-markdown/palette_textual_dark 6cd5d82a9ad1
+markdown/palette_textual_dark 60582041ab52
 
 markdown/quote_blocks_html c774d4977819
 
+markdown/table_alignment cb214962e414
+
 markdown/table_cache_viewport 2bfb4aee810c
 
-markdown/table_in_list 10cc79f717c2
+markdown/table_in_list 6f269b98d40d
 
-markdown/table_minimize_rows 20b749636140
+markdown/table_minimize_rows bd79819082d7
 
 markdown/table_wrap_resize 9f03c7ef0567
 
+markdown/task_lists 18b363622f8f
+
 markdown/wide_link 28f5d5bd53ac
 
-markdown/wrapped_link_hover 39093f9c084a
+markdown/wrapped_link_hover c15e83f4de53
+
+mcp/connector_auth_scrollbar_drag f017ea2887ed
+
+mcp/connector_auth_short_terminal 793421afe893
 
 mcp/connector_connect_error 31073e5fa591
 
@@ -1143,15 +1203,15 @@ mcp/mcp_add_server_error 10aced95aea4
 
 mcp/mcp_add_usage eb2ff8508cf2
 
-mcp/mcp_close 60a6ec6a5cc9
+mcp/mcp_close 312bc2a94c82
 
 mcp/mcp_connector_error_ansi f017ea2887ed
 
 mcp/mcp_connector_error_empty f017ea2887ed
 
-mcp/mcp_detail df301e0e0c1e
+mcp/mcp_detail 892cb3521260
 
-mcp/mcp_discovery_failed fac202d79496
+mcp/mcp_discovery_failed 88bb9023611e
 
 mcp/mcp_display_names f017ea2887ed
 
@@ -1171,7 +1231,7 @@ mcp/mcp_filter_scroll 234bba3f39a1
 
 mcp/mcp_filter_toggle c4676c960cc8
 
-mcp/mcp_list fd717104c83c
+mcp/mcp_list 3254b15bb603
 
 mcp/mcp_local_servers_survive_connector_failure f017ea2887ed
 
@@ -1185,7 +1245,7 @@ mcp/mcp_mouse 3cf00c59b29f
 
 mcp/mcp_multiline_error f017ea2887ed
 
-mcp/mcp_named 67e2e00558db
+mcp/mcp_named cda1bc0384e0
 
 mcp/mcp_named_display_name f017ea2887ed
 
@@ -1193,9 +1253,9 @@ mcp/mcp_named_needs_auth 55d76aaaf32b
 
 mcp/mcp_narrow 4c73512ccc43
 
-mcp/mcp_nav fe7d45ee98ab
+mcp/mcp_nav 12a5ea302acd
 
-mcp/mcp_needs_auth 600e9736f230
+mcp/mcp_needs_auth f588af0055df
 
 mcp/mcp_private_connectors_hidden f017ea2887ed
 
@@ -1211,19 +1271,19 @@ mcp/mcp_scrollbar_drag 6423a7470340
 
 mcp/mcp_shared_only_local_servers f017ea2887ed
 
-mcp/mcp_status 8570d2093231
+mcp/mcp_status 7146e5678c75
 
-mcp/mcp_toggle a8bb825d675d
+mcp/mcp_toggle 4d38ec9f0b21
 
-mcp/mcp_toggle_server_state 47466c05649f
+mcp/mcp_toggle_server_state 84b0745bbaf5
 
 mcp/mcp_tool_search a8bf1c9ae3d9
 
-mcp/mcp_tool_toggle 9d26a911b386
+mcp/mcp_tool_toggle 373a476a8b25
 
 mcp/mcp_tool_toggle_refused f4c0fb4f2c96
 
-mcp/mcp_unknown 494dc406c18b
+mcp/mcp_unknown a032131867ce
 
 mcp/mcp_wheel_scroll 28320abdb346
 
@@ -1309,6 +1369,8 @@ model/model_pick_while_busy 765e0e43d789
 
 model/model_pinned_pick 694e55c4937d
 
+model/model_scrollbar_drag f017ea2887ed
+
 model/model_search f38474993208
 
 model/model_search_empty bacdfb380e3b
@@ -1345,7 +1407,7 @@ mouse_capture/enabled_live eb4c97915043
 
 mouse_capture/mouse_after_editor f017ea2887ed
 
-mouse_capture/tmux_mouse_off_hint 4c0ef09c0723
+mouse_capture/tmux_mouse_off_hint 064c3707411d
 
 mouse_capture/tmux_mouse_off_hint_dismissed a154bd26637f
 
@@ -1365,7 +1427,7 @@ navigation/mouse_off_hint f017ea2887ed
 
 navigation/walk_title_and_footer 0447ee39b6d1
 
-notice/config_issue 9ed204301686
+notice/config_issue ea0136a25e0d
 
 notice/config_issue_over_picker f017ea2887ed
 
@@ -1409,6 +1471,8 @@ oidc_migration/prompt_forced 06d26b714804
 
 oidc_migration/prompt_forced_after_turn bbc727a6aa30
 
+oidc_migration/prompt_forced_switch_to_device 79d26f6414d4
+
 oidc_migration/prompt_forced_unavailable_bypass 4137d2f82879
 
 oidc_migration/prompt_later 4e33abe4d988
@@ -1419,29 +1483,39 @@ oidc_migration/prompt_payg_non_deprecation ebfc58729cb4
 
 oidc_migration/prompt_ssh_storage_fallback_notice 0f8b255ebbc5
 
+oidc_migration/prompt_switch_to_device 512aca6b5cb5
+
 oidc_migration/prompt_typing_dismisses ca367f8881bd
 
-oidc_recovery/turn_401_dismiss_esc d5313150a324
+oidc_recovery/slash_login_complete 81bd35ef94b3
+
+oidc_recovery/slash_login_disabled df22c2b54d82
+
+oidc_recovery/startup_expired_sign_in_prompt 36c0ce59bef3
+
+oidc_recovery/turn_401_dismiss_esc b483c3cdd30b
 
 oidc_recovery/turn_401_enter_api_key c774d4977819
 
 oidc_recovery/turn_401_sign_in_complete d908570856d3
 
+oidc_recovery/turn_401_switch_to_device e1430d488670
+
 oidc_recovery/turn_401_typing_dismisses 49ee1d1d61f0
 
 onboarding/onboarding_acp_entrypoint 949ed09d5b60
 
-onboarding/onboarding_api_key 50097f174dd7
+onboarding/onboarding_api_key a07a8d334809
 
-onboarding/onboarding_api_key_link 66a29d15803d
+onboarding/onboarding_api_key_link 9d96b8f02f9d
 
-onboarding/onboarding_browser_sign_in_copy 8da66a585fdd
+onboarding/onboarding_browser_sign_in_copy 62504052750c
 
-onboarding/onboarding_custom_domain 936bb0f405ab
+onboarding/onboarding_custom_domain bd9df5a37343
 
-onboarding/onboarding_missing_key 7cb8395a4b72
+onboarding/onboarding_missing_key 5a7c3c0056ca
 
-onboarding/onboarding_missing_key_env_empty db2a4653d362
+onboarding/onboarding_missing_key_env_empty d68b7c949d4e
 
 onboarding/onboarding_missing_key_probe_wrong a91d2579b985
 
@@ -1451,13 +1525,13 @@ onboarding/onboarding_oidc_browser_fallback_device 2bbe8df18799
 
 onboarding/onboarding_oidc_browser_fallback_device_early_failed 30b7a4e8f490
 
-onboarding/onboarding_oidc_cancel 9203ef0a828c
+onboarding/onboarding_oidc_cancel 4deaf8033b65
 
 onboarding/onboarding_oidc_complete 1c01c74fe863
 
 onboarding/onboarding_oidc_device_complete b599d43d5a23
 
-onboarding/onboarding_oidc_device_copy db805ddc6f05
+onboarding/onboarding_oidc_device_copy c5b2bfcd388d
 
 onboarding/onboarding_oidc_device_early_failed bb10fbed267f
 
@@ -1467,19 +1541,23 @@ onboarding/onboarding_oidc_device_storage_notice 1a0449103e3f
 
 onboarding/onboarding_oidc_device_waiting 907d9229a5c0
 
-onboarding/onboarding_oidc_failed a8fee25bc148
+onboarding/onboarding_oidc_failed 4ce3e4e9e77f
 
 onboarding/onboarding_oidc_finishing_esc c0de075ae2e5
 
-onboarding/onboarding_oidc_gateway 70a1ecedc0a8
+onboarding/onboarding_oidc_gateway fdf9f2cfe2d3
 
 onboarding/onboarding_oidc_gateway_manual 039805ebdcbe
 
-onboarding/onboarding_oidc_manual b18aef282bca
+onboarding/onboarding_oidc_manual 50b98d079d99
 
 onboarding/onboarding_oidc_manual_allowed 8b9e1d952a3e
 
 onboarding/onboarding_oidc_shell_key_override 5977ea140361
+
+onboarding/onboarding_oidc_switch_to_device 87973c0fb3cd
+
+onboarding/onboarding_preview_track_click 5977ea140361
 
 onboarding/onboarding_setup_complete 8b9e1d952a3e
 
@@ -1487,23 +1565,25 @@ onboarding/onboarding_setup_configured_console 4677939ea399
 
 onboarding/onboarding_setup_custom_domain bdd2d308a336
 
-onboarding/onboarding_setup_pinned_console cd399ff25e5b
+onboarding/onboarding_setup_device_code_option e719c36e1754
 
-onboarding/onboarding_setup_provider_choice 91fcb00e57bb
+onboarding/onboarding_setup_pinned_console 7e08486aff2a
 
-onboarding/onboarding_setup_provider_shell_key 39f8843e335b
+onboarding/onboarding_setup_provider_choice bf759ebb67ec
+
+onboarding/onboarding_setup_provider_shell_key 8549649fbaa0
 
 onboarding/onboarding_setup_rejected 8b9e1d952a3e
 
-onboarding/onboarding_shell_key_override 3f089bed97b1
+onboarding/onboarding_shell_key_override 3bbccd8d5df9
 
 onboarding/onboarding_small_terminal 1920c6a1f11c
 
 onboarding/onboarding_text_selection 97ce96e01da4
 
-onboarding/onboarding_theme_mouse c759566927fb
+onboarding/onboarding_theme_mouse 85286b577cb7
 
-onboarding/onboarding_theme_nav 57ea2530032e
+onboarding/onboarding_theme_nav 0ee8442e196c
 
 onboarding/onboarding_theme_selection_copy aa68356c66c0
 
@@ -1536,6 +1616,8 @@ plugins/detail 71eb954ea8b7
 plugins/empty 5324117b3e50
 
 plugins/library_fixed f111ab093337
+
+plugins/list_scrollbar_drag 5d728781dca6
 
 plugins/mouse 5d728781dca6
 
@@ -1582,6 +1664,8 @@ proxy_setup/open 17c382f3b151
 proxy_setup/paste 17c382f3b151
 
 proxy_setup/prefilled 17c382f3b151
+
+proxy_setup/proxy_setup_scrollbar_drag 17c382f3b151
 
 proxy_setup/read_error 17c382f3b151
 
@@ -1685,17 +1769,25 @@ queue/two_queued_prompts eaf97265589a
 
 rail/agents_list c774d4977819
 
-rail/agents_list_expand 6c3b478eadbe
+rail/agents_list_expand 080a7d9f9d95
 
-rail/agents_list_open 1dd13d8f3334
+rail/agents_list_open 9d3f3ef4b54f
 
-rail/arrow_windows 087ce862938a
+rail/agents_list_scrollbar_drag c774d4977819
+
+rail/agents_stop f4b9dcd0026f
+
+rail/agents_stop_all 4aeca72b91b2
+
+rail/agents_stop_all_failed 96ab39b67b68
+
+rail/arrow_windows fed7a72ae2bc
 
 rail/child_view_esc c774d4977819
 
 rail/click_chip_closes c774d4977819
 
-rail/click_window d16b6972df67
+rail/click_window ef309618a841
 
 rail/copy_notice_above 2143064d6f3b
 
@@ -1807,7 +1899,11 @@ rail/tasks_output_selection_scroll 59d463ccab03
 
 rail/tasks_output_tall_command db6c631a3501
 
+rail/tasks_output_triple_click_wrapped c774d4977819
+
 rail/tasks_panel e691b7981217
+
+rail/tasks_panel_scrollbar_drag c774d4977819
 
 rail/tasks_scroll 94fd6c59409c
 
@@ -1823,7 +1919,7 @@ raw/raw_copy_wrapped c774d4977819
 
 raw/raw_off 93c5f871744d
 
-raw/raw_on ea92252726af
+raw/raw_on ceda22633d52
 
 raw/raw_streaming c774d4977819
 
@@ -1991,11 +2087,19 @@ sessions_page/gone_folders c929c78d9f66
 
 sessions_page/grouped 8dc4e706ad3c
 
+sessions_page/grouped_scrollbar_drag f017ea2887ed
+
+sessions_page/grouped_scrollbar_track f017ea2887ed
+
 sessions_page/help 8e308f91e4a6
 
 sessions_page/left_opens 57f7d6892e29
 
 sessions_page/left_with_text_moves_the_caret 4031ff42bc43
+
+sessions_page/list_scrollbar_after_folders_hover f017ea2887ed
+
+sessions_page/list_scrollbar_drag f017ea2887ed
 
 sessions_page/mark_unread f522ba7a5596
 
@@ -2003,9 +2107,9 @@ sessions_page/mark_unread_refused cb80f7f5e0fa
 
 sessions_page/narrow e1ada7a3185d
 
-sessions_page/open_long_history cd5e3d566aaa
+sessions_page/open_long_history 010dd990877e
 
-sessions_page/open_other_folder 816c66c666f1
+sessions_page/open_other_folder 83845483b1a9
 
 sessions_page/open_waiting_question f017ea2887ed
 
@@ -2023,7 +2127,9 @@ sessions_page/preview_select 25aa3a3f9e22
 
 sessions_page/rename 7bdbbbe4b510
 
-sessions_page/reopen_keeps_place 2cff4614f40f
+sessions_page/rename_blocks_scrollbar f017ea2887ed
+
+sessions_page/reopen_keeps_place f8f2972bf639
 
 sessions_page/saved_model 2ebbe64ed634
 
@@ -2035,7 +2141,7 @@ sessions_page/switch_drops_left_approval c774d4977819
 
 sessions_page/switch_drops_left_question c774d4977819
 
-sessions_page/three_columns 85f94f85f5f4
+sessions_page/three_columns afadbe4c41af
 
 sessions_page/unknown_model e5406fa5ca7d
 
@@ -2046,6 +2152,8 @@ skill_mention/invocation 2e8a85257b5a
 skill_mention/popup_accept f017ea2887ed
 
 skills/body_missing 0db292f71103
+
+skills/body_scrollbar_drag b93f0cd71514
 
 skills/body_text 45846b07ab6a
 
@@ -2067,6 +2175,8 @@ skills/failed_to_load 65770e809a63
 
 skills/install 0db292f71103
 
+skills/install_back 6f491ab87855
+
 skills/install_events d7b0ab324b0d
 
 skills/install_scopes 358b9cf78989
@@ -2076,6 +2186,8 @@ skills/install_scopes_error 988c353d97f0
 skills/install_shadowed 72088c938745
 
 skills/list_preview 513dca4712fd
+
+skills/list_scrollbar_drag 513dca4712fd
 
 skills/local c8bad83d44c7
 
@@ -2123,6 +2235,8 @@ skills/shadowed_pin b93f0cd71514
 
 skills/shift_scroll_body 513dca4712fd
 
+skills/short_terminal_intro 513dca4712fd
+
 skills/tab_bar 64b82704df15
 
 skills/tabs 513dca4712fd
@@ -2149,7 +2263,7 @@ slash_command/branch_malformed b811cad54169
 
 slash_command/branch_while_busy 4d687dddeb6b
 
-slash_command/clear_drops_todos c774d4977819
+slash_command/clear_drops_todos 095ffa6f33fc
 
 slash_command/clear_failed 0f5437645e5a
 
@@ -2172,6 +2286,8 @@ slash_command/compact_handoff 37f586351a5b
 slash_command/compact_manual_checkpoint 11a84d48dae3
 
 slash_command/compact_manual_handoff 72ec8e305e58
+
+slash_command/completion_scrollbar_drag f017ea2887ed
 
 slash_command/config_edit 661289367c83
 
@@ -2287,7 +2403,9 @@ slash_command/release_notes f017ea2887ed
 
 slash_command/release_notes_full_changelog f017ea2887ed
 
-slash_command/release_notes_link 807c792e5a90
+slash_command/release_notes_link 5500c71962c6
+
+slash_command/release_notes_scrollbar_drag f017ea2887ed
 
 slash_command/release_notes_search f017ea2887ed
 
@@ -2301,7 +2419,7 @@ slash_command/resume_archive_locked 793850d59c49
 
 slash_command/resume_busy e87b41ffe1a9
 
-slash_command/resume_click 482f089ec5ff
+slash_command/resume_click 97c7e0e210e3
 
 slash_command/resume_commit 115ecc0bd23a
 
@@ -2353,7 +2471,7 @@ slash_command/slash_command_caret_filter f9697c64eee0
 
 slash_command/slash_command_click f017ea2887ed
 
-slash_command/slash_command_menu 1b83274f1e89
+slash_command/slash_command_menu 7059421bb21b
 
 slash_command/slash_command_menu_closes_after_command f017ea2887ed
 
@@ -2367,9 +2485,9 @@ slash_command/slash_command_rank e12b0702dfe6
 
 slash_command/slash_command_retry_retro e5286ae166bc
 
-slash_command/slash_command_scroll 392cdc4a0642
+slash_command/slash_command_scroll 57bf3f89b620
 
-slash_command/slash_command_wheel 32f856569c34
+slash_command/slash_command_wheel bb46d727b660
 
 slash_command/slash_command_while_busy 5ce25d39a134
 
@@ -2401,7 +2519,7 @@ startup/continue_failed 7eeb858efb17
 
 startup/continue_no_previous_prompt ae65cf9ae06f
 
-startup/continue_unready_runtime cfa0e2622670
+startup/continue_unready_runtime ebf7f8e8adc5
 
 startup/continue_warm_up_kind 3787c7f0a3d6
 
@@ -2439,7 +2557,7 @@ startup/resume_picker_grace e87b41ffe1a9
 
 startup/resume_picker_prompt_cancel a0486a5d1f73
 
-startup/resume_picker_prompt_select a271979992b2
+startup/resume_picker_prompt_select 7dc6f9711bd2
 
 startup/resume_picker_start_kind 3d3508cb5efa
 
@@ -2455,7 +2573,7 @@ startup/session_id_taken f017ea2887ed
 
 startup/startup 707fbc9beab7
 
-startup/switch_api_key_offer 7a5cb8e0966a
+startup/switch_api_key_offer 5748fa64c570
 
 startup/switch_api_key_offer_model_switch a45fb51617e4
 
@@ -2465,17 +2583,17 @@ startup/untrusted_config_warning 4773d59a8b2c
 
 startup/vscode_promo 99237093c8d7
 
-startup/whats_new c7157ea2900e
+startup/whats_new 6f2e480b6652
 
 startup/whats_new_dismissed 590fceb5871b
 
 startup/whats_new_initial_prompt ca08ac385cfe
 
-startup/whats_new_plan_offer d9f3a8e5c16c
+startup/whats_new_plan_offer b279ea36aeb0
 
-startup/whats_new_plan_offer_model_switch 82ec5b5e59f4
+startup/whats_new_plan_offer_model_switch c7e4223f70f8
 
-startup/whats_new_since_last_visit 51b1075423bc
+startup/whats_new_since_last_visit e14dad26aa3c
 
 startup/workdir ecec46919bf9
 
@@ -2551,11 +2669,11 @@ storage/details_worktrees 77a17b4f9ed5
 
 storage/first_scan 57e70522acd2
 
-storage/flag_off 22089d88bca8
+storage/flag_off 0cd303ae1a4b
 
 storage/flag_off_low_disk d827e850754f
 
-storage/low_disk 15927c552eeb
+storage/low_disk 8114bd1835ce
 
 storage/old_archived_hint 77a17b4f9ed5
 
@@ -2569,7 +2687,7 @@ storage/review aed9967bb35c
 
 storage/review_toggle_sort 640cacb1cf47
 
-storage/startup_low_disk_notice 36e631a8b9eb
+storage/startup_low_disk_notice dd45aa513806
 
 storage/unarchive 6a4a19e93880
 
@@ -2632,6 +2750,8 @@ text_selection/chrome_selection fd999633b2cb
 text_selection/code_block_clipboard c774d4977819
 
 text_selection/code_block_triple_click c774d4977819
+
+text_selection/code_block_triple_click_bounds c774d4977819
 
 text_selection/combined_selection_scroll 3a0bfa6102a9
 
@@ -2709,6 +2829,8 @@ text_selection/question_app_other_wrapped_copy c774d4977819
 
 text_selection/question_app_transcript_selection c774d4977819
 
+text_selection/question_app_triple_click_wrapped c774d4977819
+
 text_selection/question_app_wrapped_copy c774d4977819
 
 text_selection/question_paste_drops_box_selection c774d4977819
@@ -2743,7 +2865,7 @@ text_selection/streaming_selection dd4e6281053f
 
 text_selection/subagent_list_collapses_composer_selection c774d4977819
 
-text_selection/subagent_list_press_keeps_hovered_row c1b9c4371a25
+text_selection/subagent_list_press_keeps_hovered_row 45f390f1d585
 
 text_selection/table_cell_autoscroll_boundary c774d4977819
 
@@ -2752,6 +2874,34 @@ text_selection/table_cell_drag c774d4977819
 text_selection/table_cell_partial_drag c774d4977819
 
 text_selection/table_cell_triple_click c774d4977819
+
+text_selection/table_cell_wide_glyph_double_click c774d4977819
+
+text_selection/table_cell_wide_glyph_drag c774d4977819
+
+text_selection/table_cell_wide_glyph_triple_click c774d4977819
+
+text_selection/table_cells_empty_anchor_autoscroll c774d4977819
+
+text_selection/table_cells_offscreen_drag c774d4977819
+
+text_selection/table_cells_offscreen_release c774d4977819
+
+text_selection/table_cells_rectangle 53c3bf095059
+
+text_selection/table_cells_rectangle_back c774d4977819
+
+text_selection/table_cells_rectangle_clamp c774d4977819
+
+text_selection/table_cells_rectangle_copy_key 9c3c8237372d
+
+text_selection/table_cells_rectangle_empty_anchor aeac6ff42ea7
+
+text_selection/table_cells_rectangle_header c774d4977819
+
+text_selection/table_cells_rectangle_tall_autoscroll c774d4977819
+
+text_selection/table_cells_rectangle_wrapped c774d4977819
 
 text_selection/text_selection d0798dc69bf6
 
@@ -2763,6 +2913,10 @@ text_selection/transcript_multi_click 765a25093024
 
 text_selection/transcript_multiline_selection 1e8a59acd37e
 
+text_selection/transcript_triple_click_drag_wrapped c774d4977819
+
+text_selection/transcript_triple_click_wrapped f17b22aa55cc
+
 text_selection/unicode_input_selection 87e15aa94ecc
 
 text_selection/user_message_copy c774d4977819
@@ -2771,13 +2925,13 @@ text_selection/wrapped_tool_output_copy c774d4977819
 
 text_selection/wrapped_transcript_copy c774d4977819
 
-theme/ansi_dark_subagent_hover c4ef6ee12a6b
+theme/ansi_dark_subagent_hover 40db11f38c1a
 
 theme/ansi_light_config_scrollbar 966d434865ed
 
 theme/ansi_light_copy_notice bb450e0e96eb
 
-theme/ansi_light_link_hover cbdedd132255
+theme/ansi_light_link_hover 8267f0f686fd
 
 theme/ansi_light_selection 57c313963e7e
 
@@ -2812,6 +2966,8 @@ theme/theme_diff_ansi d8ca968eb523
 theme/theme_jk a6f08391d43d
 
 theme/theme_preview_cancel d1061b77abb6
+
+theme/theme_scrollbar_drag f017ea2887ed
 
 theme/theme_select 0902fd73d13a
 
@@ -2851,9 +3007,9 @@ thinking/thinking_while_busy f64f746ceb02
 
 tmux_keys/both_hints_dismissed a154bd26637f
 
-tmux_keys/links_hint 941da8b9f9b9
+tmux_keys/links_hint a80d1af4b22a
 
-tmux_keys/shift_enter_hint 77e3090c7c2d
+tmux_keys/shift_enter_hint d10879f15a24
 
 tmux_keys/shift_enter_hint_dismissed f017ea2887ed
 
@@ -2876,6 +3032,8 @@ transcript_search/ctrl_x_slash_unfold 9f4f508215f3
 transcript_search/esc_cancels_and_restores 7e8d7d117d82
 
 transcript_search/find_and_navigate b99f211903a2
+
+transcript_search/results_scrollbar_drag c774d4977819
 
 transcript_search/short_terminal c92f3cff7307
 
@@ -2903,13 +3061,21 @@ trusted_folders/repo_gate c81d35d99a4a
 
 trusted_folders/repo_untrusted 4dc0f984a67b
 
+trusted_folders/scrolling_footer_triple_click f017ea2887ed
+
+trusted_folders/scrolling_triple_click f017ea2887ed
+
 trusted_folders/selection_autoscroll f017ea2887ed
 
 trusted_folders/small_terminal d25869583c13
 
+trusted_folders/trust_scrollbar_drag f017ea2887ed
+
 trusted_folders/wrapped_path_partial_selection f017ea2887ed
 
 trusted_folders/wrapped_path_selection f017ea2887ed
+
+trusted_folders/wrapped_path_triple_click f017ea2887ed
 
 trusted_folders_command/add cbcf9e58ce77
 
@@ -2925,9 +3091,13 @@ trusted_folders_command/add_scratch d13de9a605c1
 
 trusted_folders_command/browser 289ff3d49bf7
 
+trusted_folders_command/candidates_scrollbar_drag 2c3b0503aa95
+
 trusted_folders_command/close ba783814c2cc
 
 trusted_folders_command/empty ba783814c2cc
+
+trusted_folders_command/list_scrollbar_drag ba783814c2cc
 
 trusted_folders_command/search ba783814c2cc
 
@@ -2999,7 +3169,7 @@ update/progress 56219d50f2aa
 
 update/progress_success f017ea2887ed
 
-update/prompt 8a7092cd9457
+update/prompt 060b3e9633c9
 
 update/prompt_disabled f017ea2887ed
 
@@ -3017,13 +3187,15 @@ usage/usage_navigation 57ee74b26695
 
 usage/usage_payg f017ea2887ed
 
+usage/usage_windows 5740c9272b63
+
 user_hints/disabled_live c774d4977819
 
 user_hints/narrow_omitted c774d4977819
 
 user_hints/no_tip_after_short_turns 98965da523c6
 
-user_hints/preview_skips_new_tip 878e45e2ec78
+user_hints/preview_skips_new_tip 5cac8b6d84e9
 
 user_hints/select_copy c774d4977819
 
@@ -3031,7 +3203,7 @@ user_hints/select_copy_with_rail c774d4977819
 
 user_hints/select_reply_past_tip b0a71bc4f826
 
-user_hints/sporadic_working_tips f45a7e6e5d6c
+user_hints/sporadic_working_tips ae52072ffe94
 
 user_hints/working_tip 18611b10395d
 
@@ -3043,7 +3215,7 @@ user_hints/working_tip_hidden_when_transcript_full 1754feffd193
 
 user_hints/working_tip_typing_dismisses c774d4977819
 
-user_hints/working_tip_under_code_preview 6d64160331fe
+user_hints/working_tip_under_code_preview 1d93ad80e8ba
 
 user_hints/working_tip_under_reply 6e2947df17df
 

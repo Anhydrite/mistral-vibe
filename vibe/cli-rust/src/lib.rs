@@ -171,6 +171,7 @@ pub mod update_notifier;
 pub mod update_prompt;
 pub mod usage_app;
 pub mod usage_gauge;
+pub mod usage_limit;
 pub mod user_hints;
 pub mod utils;
 pub mod vim;

@@ -31,6 +31,7 @@ Before architecture-affecting changes, read [0002 Ownership Boundaries](docs/adr
 | Session history retention, releasing old tool output, or any per-session cache of conversation payloads | [0024 Session History Retention](docs/adr/0024-session-history-retention.md) |
 | Starting, finding or connecting to the shared app server, its socket or named pipe, the hello handshake, its access checks, which connection may write to a session, keeping a CLI session running in the background or taking it back, or which commands keep a private app server | [0023 Shared App Server](docs/adr/0023-shared-app-server.md) |
 | Sharing one app server across the sessions of a workspace, the `--shared-endpoint` registry, its token or its exit, or a client connecting to rather than spawning a server | [0023 Shared App-Server Endpoint](docs/adr/0023-shared-app-server-endpoint.md) |
+| The local OS sandbox: `[sandbox]` settings, filesystem or network rules, the Workspace base profile, escaping the sandbox, the sandbox network proxy, or wrapping a command or file tool in Seatbelt, bubblewrap or the Windows sandbox user | [0024 Local OS Sandbox](docs/adr/0024-local-os-sandbox.md) |
 
 Superseded records: [0003](docs/adr/0003-event-driven-agent-loop.md) → 0009; [0011](docs/adr/0011-unified-harness-backend.md) → 0002. Their paths remain for existing links.
 

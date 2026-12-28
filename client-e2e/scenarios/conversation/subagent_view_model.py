@@ -30,8 +30,8 @@ handshake = {
 
 request_methods = frozenset({"session/read"})
 
-# The child view's banner names the child's model; the footer still names the parent session's.
-screen_contains = ("Viewing Explore 1 read-only", "deepseek[off]")
+# The child view's banner names the model the child's agent type selects, not the session's.
+screen_contains = ("Viewing Explore 1", "deepseek[off]")
 
 timeline: Timeline = [
     f"{_PROMPT}\r",
@@ -45,5 +45,5 @@ timeline: Timeline = [
     "\x1b[B",  # Down — the rail's first chip, its agents item
     "\r",  # Enter — open the subagent list on the Main row
     "\x1b[B",  # Down — highlight the child row
-    "\r",  # Enter — open the read-only child view
+    "\r",  # Enter — open the child view
 ]

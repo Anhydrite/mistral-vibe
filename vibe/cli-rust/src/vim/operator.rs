@@ -5,23 +5,28 @@ mod lines;
 use super::edit::past_mention;
 use super::find::{self, Find};
 use super::motion::{
-    down, first_non_blank_caret, line_start, next_word_start, prev_word_start, repeat, right,
-    word_end, word_end_here,
+    down, first_non_blank_caret, left, left_on_line, line_start, next_word_start, prev_word_start,
+    repeat, right, right_on_line, word_end, word_end_here,
 };
 use super::plan::Land;
 use super::{insert, Plan, Vim};
 use crate::app::ChatInput;
 use crate::utils::input_edit::line_bounds;
-pub(super) use lines::{change_lines, delete_lines, lines, whole_lines};
+pub(super) use lines::{change_lines, delete_lines, lines, vertical, whole_lines};
 use lines::{toward_indent, yank};
+
+/// The motion Backspace stands for after `d`, `c` or `y`.
+pub(super) const BACKSPACE: char = '\u{8}';
 
 /// A Normal-mode command waiting for its next key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pending {
     /// A count, typed before its command.
     Count,
-    /// Motion-taking operator (`d`, `c`, `y`) or prefix (`g`).
+    /// Motion-taking operator (`d`, `c`, `y`) or the first `g` of `gg`.
     Operator(char),
+    /// `g` after the operator (`d`, `c`, `y`) it moves for, waiting for the second `g` of `gg`.
+    Prefix(char),
     /// Literal-character command (`r`).
     Char(char),
     /// `f`, `F`, `t` or `T` waiting for the character it finds, after the operator (`d`, `c`, `y`) it moves for.
@@ -58,6 +63,12 @@ pub(super) fn operator(
     match (op, motion) {
         ('g', 'g') => return Plan::caret(first_non_blank_caret(input, line_start(input, n))),
         ('d', 'd') | ('c', 'c') | ('y', 'y') => return lines(vim, op, chat, n),
+        ('c' | 'd' | 'y', 'j' | 'k' | 'G') => return vertical(vim, op, motion, chat, count),
+        ('c' | 'd' | 'y', 'g') => {
+            vim.pending = Some(Pending::Prefix(op));
+            vim.op_count = count;
+            return Plan::default();
+        }
         ('c' | 'd' | 'y', 'f' | 'F' | 't' | 'T') => {
             vim.pending = Some(Pending::Find(Some(op), motion));
             vim.op_count = count;
@@ -81,7 +92,21 @@ pub(super) fn operator(
     if motion == 'b' && stuck == 0 {
         return Plan::caret(0);
     }
+    let starts_line = |at: usize| line_bounds(input, at).0 == at;
     match span(op, motion, chat, n) {
+        // From a line start, `d`/`c` Backspace across lines still taking characters registers whole lines, as in Vim.
+        Some((from, to, false))
+            if motion == BACKSPACE && from < to && starts_line(from) && starts_line(to) =>
+        {
+            let plan = range(vim, op, from, to, false, input);
+            match plan.register {
+                Some((from, to, false)) => Plan {
+                    register: Some((from, to - 1, true)),
+                    ..plan
+                },
+                _ => plan,
+            }
+        }
         Some((from, to, exclusive)) => range(vim, op, from, to, exclusive, input),
         None => Plan::default(),
     }
@@ -194,8 +219,31 @@ fn span(op: char, motion: char, chat: &ChatInput, n: usize) -> Option<(usize, us
             line_bounds(input, down(input, cursor, n - 1)?).1,
             false,
         ),
+        // `l` may take the line's last character; with nothing to take, the operator still runs, as in Vim.
+        'l' => (cursor, right_on_line(input, cursor, n), true),
+        'h' => (left_on_line(input, cursor, n), cursor, true),
+        BACKSPACE => back_across_lines(op, input, cursor, n),
         _ => return None,
     })
+}
+
+/// `n` Backspaces back from `cursor`: across a line start `d`/`c` take the break, `y` lands on the char before.
+fn back_across_lines(op: char, input: &str, cursor: usize, n: usize) -> (usize, usize, bool) {
+    let (mut at, mut crossed) = (cursor, false);
+    for _ in 0..n {
+        if at == 0 {
+            break;
+        }
+        let prev = left(input, at);
+        // Vim treats only a break after a non-empty line as one to join.
+        let joins = input[prev..].starts_with('\n') && prev > 0 && !input[..prev].ends_with('\n');
+        crossed |= joins;
+        at = match joins && op == 'y' {
+            true => left(input, prev),
+            false => prev,
+        };
+    }
+    (at, cursor, !(crossed && op != 'y'))
 }
 
 /// Vim's operator rules: an exclusive span ending at a line start ends on the line before, and takes

@@ -141,7 +141,7 @@ mod tests {
         let timeout = BashTimeout::from_settings(Some(&HOST_TIMEOUT));
         let bash = ToolName::Bash
             .spec(
-                CommandEnvironment::Unix,
+                &CommandEnvironment::Unix,
                 timeout,
                 BashDescriptions::Disabled,
                 true,
@@ -149,7 +149,7 @@ mod tests {
             .expect("Unix exposes Bash");
         let foreground = ToolName::Bash
             .spec(
-                CommandEnvironment::Unix,
+                &CommandEnvironment::Unix,
                 timeout,
                 BashDescriptions::Disabled,
                 false,
@@ -191,7 +191,7 @@ mod tests {
         );
         let in_memory = ToolName::Bash
             .spec(
-                CommandEnvironment::InMemoryBash,
+                &CommandEnvironment::in_memory_bash(),
                 timeout,
                 BashDescriptions::Disabled,
                 true,
@@ -222,7 +222,7 @@ mod tests {
             CommandEnvironment::Unix,
             CommandEnvironment::GitBash,
             CommandEnvironment::PowerShell,
-            CommandEnvironment::InMemoryBash,
+            CommandEnvironment::in_memory_bash(),
         ] {
             for background in [false, true] {
                 // Prepare
@@ -230,7 +230,12 @@ mod tests {
 
                 // Do
                 let bash = ToolName::Bash
-                    .spec(environment, timeout, BashDescriptions::Disabled, background)
+                    .spec(
+                        &environment,
+                        timeout,
+                        BashDescriptions::Disabled,
+                        background,
+                    )
                     .expect("the shell exposes Bash");
                 let timeout_description =
                     bash.input_schema["properties"]["timeout_seconds"]["description"]
@@ -240,7 +245,8 @@ mod tests {
                 let advice = environment.background_advice(background);
 
                 // Assert
-                let advised = background && environment != CommandEnvironment::InMemoryBash;
+                let advised =
+                    background && !matches!(environment, CommandEnvironment::InMemoryBash { .. });
                 assert_eq!(
                     bash.description.contains("tools.process.start"),
                     advised,
@@ -295,7 +301,7 @@ mod tests {
         let schema = |timeout| {
             ToolName::Bash
                 .spec(
-                    CommandEnvironment::Unix,
+                    &CommandEnvironment::Unix,
                     timeout,
                     BashDescriptions::Disabled,
                     false,

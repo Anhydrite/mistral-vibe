@@ -385,13 +385,6 @@ VIBE_PROVIDED_TOOL_MODES: dict[str, ToolApprovalMode] = {
     WEB_FETCH_TOOL_NAME: "ask",
 }
 
-# Provided tools explicitly excluded from Smart Approve on the Session API path.
-# Kept narrowly scoped so other vibe.* tools continue using Smart Approve normally.
-VIBE_SMART_APPROVE_EXCLUDED_MODES: dict[str, ToolApprovalMode] = {
-    WEB_FETCH_TOOL_NAME: "ask",
-    WEB_SEARCH_TOOL_NAME: "ask",
-}
-
 
 def vibe_tool_groups(  # noqa: PLR0912, PLR0913 - independent optional client capabilities
     available_tools: Container[str],
@@ -1362,7 +1355,6 @@ __all__ = [
     "USER_QUESTION_GROUP",
     "VIBE_PROVIDED_TOOL_MODES",
     "VIBE_PROVIDED_TOOL_NAMES",
-    "VIBE_SMART_APPROVE_EXCLUDED_MODES",
     "VIBE_TOOL_GROUP",
     "WEB_FETCH_TOOL_NAME",
     "WEB_SEARCH_TOOL_NAME",

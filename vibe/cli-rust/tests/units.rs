@@ -20,6 +20,10 @@ mod app_server_crash;
 mod approval_keys;
 #[path = "units/approval_options.rs"]
 mod approval_options;
+#[path = "units/approval_outside_scope.rs"]
+mod approval_outside_scope;
+#[path = "units/approval_outside_scope_resize.rs"]
+mod approval_outside_scope_resize;
 #[path = "units/approval_resolved.rs"]
 mod approval_resolved;
 #[path = "units/argument_hint.rs"]
@@ -34,6 +38,8 @@ mod artifacts_dismissed;
 mod artifacts_guards;
 #[path = "units/artifacts_modal.rs"]
 mod artifacts_modal;
+#[path = "units/auth_app_small_terminal.rs"]
+mod auth_app_small_terminal;
 #[path = "units/banner.rs"]
 mod banner;
 #[path = "units/bash_file_completion.rs"]
@@ -160,6 +166,8 @@ mod crossterm_keys;
 mod cwd_follow;
 #[path = "units/debug_console.rs"]
 mod debug_console;
+#[path = "units/denied_tool_label.rs"]
+mod denied_tool_label;
 #[path = "units/departed_session_callbacks.rs"]
 mod departed_session_callbacks;
 #[path = "units/dir_complete.rs"]
@@ -404,6 +412,8 @@ mod observability_scrub;
 mod observability_sentry_filter;
 #[path = "units/oidc_device_fallback.rs"]
 mod oidc_device_fallback;
+#[path = "units/oidc_device_switch.rs"]
+mod oidc_device_switch;
 #[path = "units/oidc_migration.rs"]
 mod oidc_migration;
 #[path = "units/oidc_migration_forced.rs"]
@@ -454,6 +464,8 @@ mod option_hover;
 mod option_list;
 #[path = "units/org_picker.rs"]
 mod org_picker;
+#[path = "units/paragraph_lines.rs"]
+mod paragraph_lines;
 #[path = "units/paste_folds.rs"]
 mod paste_folds;
 #[path = "units/paste_image.rs"]
@@ -792,6 +804,10 @@ mod system_proxy;
 mod tab_bar;
 #[path = "units/tab_cells.rs"]
 mod tab_cells;
+#[path = "units/table_cell_glyphs.rs"]
+mod table_cell_glyphs;
+#[path = "units/table_cell_rectangle.rs"]
+mod table_cell_rectangle;
 #[path = "units/terminal_cwd.rs"]
 mod terminal_cwd;
 #[path = "units/terminal_notifier.rs"]
@@ -829,6 +845,8 @@ mod subagent_click;
 mod subagent_list;
 #[path = "units/subagent_sessions.rs"]
 mod subagent_sessions;
+#[path = "units/subagent_stop.rs"]
+mod subagent_stop;
 #[path = "units/subagent_transcript.rs"]
 mod subagent_transcript;
 #[path = "units/subagent_view_keys.rs"]
@@ -966,6 +984,8 @@ mod vim_find;
 mod vim_object;
 #[path = "units/vim_operator.rs"]
 mod vim_operator;
+#[path = "units/vim_parity.rs"]
+mod vim_parity;
 #[path = "units/vim_put.rs"]
 mod vim_put;
 #[path = "units/vim_render.rs"]

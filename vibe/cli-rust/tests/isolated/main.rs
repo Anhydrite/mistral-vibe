@@ -98,6 +98,8 @@ mod shared_server_force;
 #[cfg(unix)]
 mod shared_server_private_paths;
 #[cfg(unix)]
+mod shared_server_reparent;
+#[cfg(unix)]
 mod shared_server_waits;
 mod shutdown_signal;
 mod startup_banners;
@@ -110,6 +112,7 @@ mod startup_telemetry_ready;
 mod suspend_lifecycle;
 mod terminal_disconnect;
 mod terminal_init;
+mod terminal_size_error;
 mod theme_picker_state;
 mod tls_custom_roots;
 mod tmux_focus_poller;
