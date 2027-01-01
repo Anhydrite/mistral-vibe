@@ -140,11 +140,19 @@ def write_e2e_config(
 
     `settings` are extra top-level TOML lines; `model_settings` are extra lines
     of the `mock-model` table. Connectors stay off unless `enable_connectors`.
+    The empty `e2e-full` profile keeps the upstream tool surface and defaults.
     """
     vibe_home.mkdir(parents=True, exist_ok=True)
+    agents_dir = vibe_home / "agents"
+    agents_dir.mkdir(exist_ok=True)
+    (agents_dir / "e2e-full.toml").write_text(
+        'description = "Full agent for E2E tests"\n', encoding="utf-8"
+    )
     (vibe_home / "config.toml").write_text(
         "\n".join([
             'active_model = "mock-model"',
+            'default_agent = "e2e-full"',
+            'default_approval_policy = "accept-edits"',
             "enable_update_checks = false",
             "disable_welcome_banner_animation = true",
             # Keep runs offline: no experiments, connectors or managed config fetch.

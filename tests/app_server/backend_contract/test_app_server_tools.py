@@ -13,6 +13,7 @@ from collections.abc import AsyncIterator, Callable
 import contextlib
 import json
 from pathlib import Path
+import tomllib
 from typing import Any
 
 from git import Repo
@@ -20,6 +21,7 @@ import httpx
 from pydantic import JsonValue
 import pytest
 import respx
+import tomli_w
 
 from tests.app_server.backend_contract.conftest import connect_backend_contract_host
 from vibe.app_server._client_provided_tools import (
@@ -44,9 +46,34 @@ from vibe.core.tools.builtins.todo import Todo, TodoArgs
 pytestmark = pytest.mark.both_paths
 
 
+def _write_backend_contract_agent(agents_dir: Path) -> None:
+    agents_dir.mkdir(exist_ok=True)
+    (agents_dir / "backend-contract.toml").write_text(
+        'description = "Full agent for backend contract tests"\n'
+        "enable_subagents = true\n"
+        "enable_background_processes = true\n",
+        encoding="utf-8",
+    )
+
+
+@pytest.fixture(autouse=True)
+def backend_contract_agent(config_dir: Path) -> None:
+    _write_backend_contract_agent(config_dir / "agents")
+    config_file = config_dir / "config.toml"
+    config = tomllib.loads(config_file.read_text(encoding="utf-8"))
+    config["default_agent"] = "backend-contract"
+    config["default_approval_policy"] = "ask"
+    config_file.write_text(tomli_w.dumps(config), encoding="utf-8")
+
+
 @pytest.fixture
 def backend_contract_session_options() -> SessionOptions:
-    return SessionOptions(enabled_tools=["todo"])
+    return SessionOptions()
+
+
+@pytest.fixture
+def backend_contract_capabilities() -> ClientCapabilities:
+    return ClientCapabilities(todo_plan=True)
 
 
 def _tool_call(
@@ -386,7 +413,7 @@ async def test_the_model_is_offered_the_same_app_server_tools_on_both_paths(
     )
     connection = await connect_backend_contract_host(
         session_options=SessionOptions(enabled_tools=["todo"]),
-        capabilities=ClientCapabilities(),
+        capabilities=ClientCapabilities(todo_plan=True),
         process_services=process_services,
         process=HarnessProcess(
             services=process_services, client_tools=_echo_tools(_Runner())
@@ -578,6 +605,7 @@ async def test_a_subagent_of_a_declared_agent_type_is_not_offered_client_tools(
     agents = tmp_path / ".vibe" / "agents"
     agents.mkdir(parents=True)
     (agents / "reviewer.toml").write_text(_REVIEWER, encoding="utf-8")
+    _write_backend_contract_agent(agents)
     offered: dict[str, set[str]] = {}
 
     def respond(request: httpx.Request) -> httpx.Response:
@@ -611,7 +639,10 @@ async def test_a_subagent_of_a_declared_agent_type_is_not_offered_client_tools(
     backend_contract_mistral_api.mock(side_effect=respond)
     connection = await connect_backend_contract_host(
         session_options=SessionOptions(
-            cwd=str(tmp_path), auto_approve=True, trust_workspace=True
+            cwd=str(tmp_path),
+            agent="backend-contract",
+            auto_approve=True,
+            trust_workspace=True,
         ),
         capabilities=ClientCapabilities(),
         process_services=process_services,
@@ -697,7 +728,7 @@ async def test_the_app_server_tools_still_run_after_the_agent_enters_a_worktree(
             enabled_tools=["todo", "enter_worktree"],
             auto_approve=True,
         ),
-        capabilities=ClientCapabilities(agent_worktrees=True),
+        capabilities=ClientCapabilities(agent_worktrees=True, todo_plan=True),
         process_services=process_services,
         process=HarnessProcess(
             services=process_services, client_tools=_echo_tools(runner)
