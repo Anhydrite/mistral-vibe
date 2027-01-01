@@ -279,7 +279,7 @@ venvPath = "."
 venv = ".venv"
 
 [tool.ruff]
-include = ["build_backend/**/*.py", "vibe/**/*.py", "tests/**/*.py", "pyinstaller/unified_runtime.py"]
+include = ["build_backend/**/*.py", "vibe/**/*.py", "tests/**/*.py", "scripts/**/*.py", "pyinstaller/unified_runtime.py"]
 line-length = 88
 target-version = "py312"
 preview = true
