@@ -267,7 +267,7 @@ def _configure_process_limits() -> None:
     raise_open_file_limit()
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # noqa: PLR0915 - process startup steps
+def main(argv: Sequence[str] | None = None) -> None:
     started_at = time.monotonic()
     _scrub_internal_malloc_env()
     args = parse_arguments(argv)
