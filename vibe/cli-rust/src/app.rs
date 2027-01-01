@@ -256,6 +256,8 @@ pub struct Session {
     /// Artifacts whose status changed since the modal was last open; the bar marks them.
     pub artifacts_unseen: std::collections::HashSet<String>,
     pub stats: crate::server::SessionStats,
+    /// Last stats event carrying a positive rate; the composer hides it after 100 ms.
+    pub stats_rate_at: Option<UiInstant>,
     pub startup_config: StartupConfig,
     pub startup_error: Option<String>,
     /// The `--continue`/`--resume` intent, consumed once after `ready`.
@@ -320,6 +322,13 @@ pub struct Session {
     pub wait_target: Option<String>,
     /// The session's scheduled loops, soonest first, from its latest state and updates.
     pub loops: Vec<crate::server::ScheduledLoop>,
+}
+
+impl Session {
+    pub fn set_stats(&mut self, stats: crate::server::SessionStats) {
+        self.stats_rate_at = (stats.tokens_per_second > 0.0).then(crate::clock::now);
+        self.stats = stats;
+    }
 }
 
 /// Transcript rendering state: content, scroll, per-entry caches, and chrome.

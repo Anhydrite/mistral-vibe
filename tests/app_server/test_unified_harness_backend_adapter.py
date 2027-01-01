@@ -56734,7 +56734,7 @@ def test_a_held_notice_keeps_its_level(
 
 
 class TestStreamRate:
-    """The live and reconciled tokens-per-second shown by the composer."""
+    """The instantaneous tokens-per-second shown by the composer."""
 
     @staticmethod
     def _clock(monkeypatch: pytest.MonkeyPatch, now: list[float]) -> None:
@@ -56812,7 +56812,7 @@ class TestStreamRate:
             ),
         )
 
-    def test_the_rate_uses_a_one_second_sliding_window(
+    def test_the_rate_uses_a_hundred_millisecond_sliding_window(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from vibe.app_server._unified_harness_backend_adapter import _StreamRate
@@ -56820,15 +56820,18 @@ class TestStreamRate:
         now = [0.2]
         self._clock(monkeypatch, now)
         rate = _StreamRate()
-        assert rate.observe("") is None
+        assert rate.observe("") == 0.0
         assert rate.observe(self._tokens(10)) == pytest.approx(100.0)
 
-        now[0] = 0.4
-        assert rate.observe(self._tokens(20)) == pytest.approx(100.0)
-        assert rate.observe(self._tokens(20)) is None
+        now[0] = 0.26
+        assert rate.observe(self._tokens(20)) == pytest.approx(200.0)
+        assert rate.observe(self._tokens(20)) == pytest.approx(200.0)
 
-        now[0] = 1.4
-        assert rate.observe(self._tokens(30)) == pytest.approx(20.0)
+        now[0] = 0.31
+        assert rate.observe(self._tokens(20)) == pytest.approx(100.0)
+
+        now[0] = 0.37
+        assert rate.observe(self._tokens(20)) == 0.0
 
     def test_a_new_turn_resets_the_window(
         self, monkeypatch: pytest.MonkeyPatch
@@ -56840,10 +56843,11 @@ class TestStreamRate:
         rate = _StreamRate()
         rate.observe(self._tokens(10), turn_id="turn-1")
 
-        now[0] = 4.0
-        assert rate.observe(
-            self._tokens(10), turn_id="turn-2", output_baseline=40
-        ) == pytest.approx(100.0)
+        now[0] = 0.21
+        assert rate.observe("", turn_id="turn-2") == 0.0
+
+        now[0] = 0.22
+        assert rate.observe(self._tokens(10), turn_id="turn-2") == pytest.approx(100.0)
 
     def test_an_empty_stream_measures_nothing(
         self, monkeypatch: pytest.MonkeyPatch
@@ -56852,9 +56856,25 @@ class TestStreamRate:
 
         self._clock(monkeypatch, [5.0])
 
-        assert _StreamRate().observe("") is None
+        assert _StreamRate().observe("") == 0.0
 
-    def test_the_ended_turn_uses_its_exact_usage_and_average(
+    def test_inactivity_brings_the_rate_back_to_zero(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from vibe.app_server._unified_harness_backend_adapter import _StreamRate
+
+        now = [5.0]
+        self._clock(monkeypatch, now)
+        rate = _StreamRate()
+        assert rate.observe(self._tokens(10)) == pytest.approx(100.0)
+
+        now[0] = 5.05
+        assert rate.observe(self._tokens(10)) == pytest.approx(100.0)
+
+        now[0] = 5.11
+        assert rate.observe(self._tokens(10)) == 0.0
+
+    def test_the_ended_turn_does_not_replace_the_instant_rate_with_an_average(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from vibe.app_server._unified_harness_backend_adapter import _StreamRate
@@ -56866,10 +56886,10 @@ class TestStreamRate:
         current = self._state(PublicTurnStatus.COMPLETED, 250, completed_at=3000)
         rate.observe_state(previous, previous)
 
-        assert rate.observe_state(previous, current) == pytest.approx(75.0)
-        assert rate.observe_state(current, current) is None
+        assert rate.observe_state(previous, current) == 0.0
+        assert rate.observe_state(current, current) == 0.0
 
-    def test_the_final_average_excludes_tool_time(
+    def test_tool_time_does_not_create_a_final_average(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from vibe.app_server._unified_harness_backend_adapter import _StreamRate
@@ -56886,7 +56906,7 @@ class TestStreamRate:
         )
         rate.observe_state(previous, previous)
 
-        assert rate.observe_state(previous, current) == pytest.approx(150.0)
+        assert rate.observe_state(previous, current) == 0.0
 
 
 class TestInflightOutput:

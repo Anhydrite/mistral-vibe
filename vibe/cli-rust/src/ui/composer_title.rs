@@ -1,4 +1,6 @@
-//! The composer's top-border title: the active model, its thinking level muted, the last answer's rate, then the agent and approval policy.
+//! The composer's top-border title: the active model, its thinking level muted, the instant rate, then the agent and approval policy.
+
+use std::time::Duration;
 
 use ratatui::layout::Rect;
 use ratatui::style::Color;
@@ -13,6 +15,7 @@ use crate::server::AgentSafety;
 
 /// Between the model, the rate, the agent and the policy.
 const SEP: &str = " · ";
+const RATE_WINDOW: Duration = Duration::from_millis(100);
 
 /// The policy label's color per safety; the borders stay neutral.
 fn safety_color(safety: AgentSafety) -> Color {
@@ -24,7 +27,7 @@ fn safety_color(safety: AgentSafety) -> Color {
     }
 }
 
-/// The last turn's output tokens per second, e.g. `42 tok/s`; empty until a turn measured one.
+/// The instantaneous output tokens per second, e.g. `42 tok/s`; empty without recent tokens.
 pub fn rate(tokens_per_second: f64) -> String {
     match tokens_per_second {
         tps if tps <= 0.0 => String::new(),
@@ -58,7 +61,12 @@ pub fn title(app: &App, width: u16) -> Title {
     let mode_width = agent.width() + policy_width;
     let mode_style = theme::text(safety_color(agents::indicator_safety(policy, bypass)));
     let border = theme::border_style();
-    let rate = rate(app.session.stats.tokens_per_second);
+    let rate = app
+        .session
+        .stats_rate_at
+        .filter(|at| crate::clock::since(*at) < RATE_WINDOW)
+        .map(|_| rate(app.session.stats.tokens_per_second))
+        .unwrap_or_default();
     // The border keeps a corner of its own on each side of the title.
     let room = (width as usize).saturating_sub(2);
     let rate = match rate.width() + SEP.width() + mode_width <= room {

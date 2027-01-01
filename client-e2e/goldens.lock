@@ -129,6 +129,10 @@ cd/trust_cancel 537a46e11c52
 
 cd/trust_decline 537a46e11c52
 
+composer/instant_rate_expires c774d4977819
+
+composer/instant_rate_visible c774d4977819
+
 config/config 10e1b681734b
 
 config/config_details_keys f017ea2887ed

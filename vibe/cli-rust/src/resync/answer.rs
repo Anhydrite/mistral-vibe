@@ -48,14 +48,16 @@ fn apply_runtime(app: &mut App, runtime: &serde_json::Value, stats_fresh: bool) 
     let newer_meter = (!stats_fresh).then(|| {
         (
             app.session.stats.clone(),
+            app.session.stats_rate_at,
             app.session.tokens,
             app.subagents.main_tokens,
         )
     });
     crate::event_handler::apply_runtime_value(app, runtime);
     crate::notices::show_updated_config_warnings(app, runtime);
-    if let Some((stats, tokens, main_tokens)) = newer_meter {
+    if let Some((stats, rate_at, tokens, main_tokens)) = newer_meter {
         app.session.stats = stats;
+        app.session.stats_rate_at = rate_at;
         app.session.tokens = tokens;
         app.subagents.main_tokens = main_tokens;
         return;
