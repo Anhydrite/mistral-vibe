@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The composer shows the instantaneous output rate over the last 100 ms, hides it when tokens stop arriving, and resets it for each new turn
+
 ## [3.2.10] - 2026-12-30
 
 ### Added
@@ -119,7 +125,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prevent concurrent hook runs from stalling the shared app server
 - `vibe status` and `vibe stop` no longer print control characters from a session's title to the terminal
 - Connectors now warn when no provider uses the Mistral backend, instead of loading none in silence.
-
 ## [3.2.9] - 2026-12-23
 
 ### Added

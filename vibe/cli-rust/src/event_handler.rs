@@ -242,7 +242,8 @@ fn apply_ready(
     app.session.tokens = startup::read_tokens(&runtime);
     app.subagents.main_tokens = app.session.tokens;
     app.session.context_reading = app.session.tokens.0;
-    app.session.stats = crate::utils::json::read(&runtime["runtime"]["stats"]);
+    app.session
+        .set_stats(crate::utils::json::read(&runtime["runtime"]["stats"]));
     // This run's `--worktree` verdict (the announce), pinned apart from the
     // session's own tracking: a resumed session's restored effect carries the
     // original run's `created`, and reuse must stay non-cleaning.
@@ -418,7 +419,8 @@ pub fn apply_runtime_value(app: &mut App, runtime: &Value) {
     agents::apply_runtime(app, runtime);
     app.session.runtime = runtime.clone();
     sync_session_log(app, runtime);
-    app.session.stats = crate::utils::json::read(&runtime["runtime"]["stats"]);
+    app.session
+        .set_stats(crate::utils::json::read(&runtime["runtime"]["stats"]));
     completion_manager::refresh(app);
     mcp::apply_runtime(app, runtime);
 }
@@ -990,7 +992,7 @@ fn apply(app: &mut App, client: &Arc<Client>, event: &Notification, received: bo
                 app.session.tokens = (current, max);
             }
             crate::turn_tokens::on_stats(app, stats.session_completion_tokens);
-            app.session.stats = stats;
+            app.session.set_stats(stats);
             app.session.stats_generation = app.session.stats_generation.wrapping_add(1);
             // The `/context` app, when open, re-reads so its estimates follow the new reading.
             crate::context_app::refresh(app, client);

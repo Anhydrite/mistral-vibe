@@ -1,6 +1,9 @@
-//! The composer's top border: the last turn's rate, then the agent and approval policy.
+//! The composer's top border: the instant rate, then the agent and approval policy.
+
+use std::time::Duration;
 
 use vibe_rs::app::App;
+use vibe_rs::clock;
 use vibe_rs::ui::composer_title;
 
 #[test]
@@ -15,6 +18,7 @@ fn the_rate_reads_tokens_per_second() {
 fn the_border_leads_with_the_rate_then_the_mode() {
     let mut app = App::default();
     app.session.stats.tokens_per_second = 42.4;
+    app.session.stats_rate_at = Some(clock::now());
     app.agents.active_policy.display_name = "Auto Approve".into();
 
     assert_eq!(
@@ -35,9 +39,23 @@ fn a_border_without_a_measured_rate_names_the_mode_alone() {
 }
 
 #[test]
+fn the_rate_disappears_after_a_hundred_milliseconds_without_tokens() {
+    let mut app = App::default();
+    app.session.stats.tokens_per_second = 42.4;
+    app.session.stats_rate_at = clock::now().checked_sub(Duration::from_millis(101));
+    app.agents.active_policy.display_name = "Auto Approve".into();
+
+    assert_eq!(
+        composer_title::title(&app, 80).line.to_string(),
+        " auto approve ─"
+    );
+}
+
+#[test]
 fn a_narrow_border_drops_the_rate_but_keeps_the_mode() {
     let mut app = App::default();
     app.session.stats.tokens_per_second = 42.4;
+    app.session.stats_rate_at = Some(clock::now());
     app.agents.active_policy.display_name = "Accept Edits".into();
 
     assert_eq!(
