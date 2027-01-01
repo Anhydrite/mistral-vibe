@@ -539,6 +539,7 @@ async fn run(
                             crash_rx: conn.crash,
                             pre_initialized: None,
                             shared: None,
+                            mode: vibe_rs::shared_server::ServerMode::Shared,
                         }),
                         None => {
                             vibe_rs::shared_server::start_server(

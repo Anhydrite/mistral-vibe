@@ -129,7 +129,9 @@ fn the_model_is_neither_clickable_nor_hovered_while_the_session_starts() {
 #[test]
 fn the_model_is_neither_clickable_nor_hovered_while_a_shell_command_runs() {
     let (mut app, at) = footer();
-    app.session.shell_operation_id = Some("shell-1".into());
+    app.session
+        .shell_operations
+        .push(vibe_rs::commands::shell::ShellOperation::new("shell-1"));
 
     assert_inert(&mut app, at);
 }

@@ -249,7 +249,9 @@ fn enter_on_the_model_names_why_the_session_cannot_take_it() {
     let mut app = ready(App::default());
     app.session.startup_config.active_model = "mistral-medium-3.5".into();
     redraw(&mut app);
-    app.session.shell_operation_id = Some("shell".into());
+    app.session
+        .shell_operations
+        .push(vibe_rs::commands::shell::ShellOperation::new("shell"));
     crate::support::compacting(&mut app);
     send_key(&mut app, ctrl('x'));
     press(&mut app, KeyCode::Down);

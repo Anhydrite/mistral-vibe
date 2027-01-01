@@ -661,7 +661,8 @@ class RustBashSettings(RustProtocolModel):
         default_factory=RustDisabledRuntimeToolFeature
     )
     """``enabled`` offers the model an optional ``description`` on the bash
-    input, a short line a Host may show the user in place of the command."""
+    and ``process.start`` inputs, a short line a Host may show the user in place
+    of the command."""
 
 
 class RustToolSettings(RustProtocolModel):

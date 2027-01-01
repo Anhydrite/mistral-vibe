@@ -81,7 +81,6 @@ from vibe.app_server._history_retention import (
 )
 from vibe.app_server._message_source import (
     TurnOpener,
-    already_started_before,
     is_user_message,
     message_source,
     turn_opener,
@@ -91,10 +90,7 @@ from vibe.app_server._plugin_mention import is_plugin_hint_blocks
 from vibe.app_server._provided_tools import USER_QUESTION
 from vibe.app_server._skill_invocation import invoked_skill_from_blocks
 from vibe.app_server._target_display_content import display_from_blocks
-from vibe.app_server._unified_history_projection import (
-    approval_call_display,
-    project_raw_history_entry,
-)
+from vibe.app_server._unified_history_projection import project_raw_history_entry
 from vibe.app_server._unified_tool_projection import TARGET_FILE_CHANGE_ANNOTATION_KEYS
 from vibe.app_server._vibe_annotations import (
     CHECKPOINT_KIND,
@@ -117,6 +113,7 @@ from vibe.app_server.models import (
     UserInputCallbackOutput,
     UserQuestionRequest,
 )
+from vibe.utils.tool_presentation import EffectCallDisplay
 
 
 class EarlierInputsReader(Protocol):
@@ -642,9 +639,8 @@ class ApiHistoryProjection:
         as a placeholder also replaces it (for example, an entry at
         ``index - 1`` arriving right before a page that started at ``index``).
         """
-        if entry.turn_id is None:
+        if entry.turn_id is None or (opener := turn_opener(entry)) is None:
             return None
-        opener = turn_opener(entry) or already_started_before(entry.index)
         known = self._openers.get(entry.turn_id)
         if known is not None and (
             known.index < opener.index
@@ -1305,7 +1301,14 @@ def _raw_effect(
     detail.setdefault("input", call.arguments)
     # The target runtime sends no display: use Vibe's generic tool wording.
     if "display" not in detail:
-        detail["display"] = approval_call_display(name).model_dump(mode="json")
+        detail["display"] = EffectCallDisplay(
+            summary=name,
+            verb="Running",
+            message=name,
+            settled_verb="Ran",
+            settled_message=name,
+            status_text=f"Running {name}",
+        ).model_dump(mode="json")
     raw_state = display.get("state")
     state = (
         dict(raw_state)

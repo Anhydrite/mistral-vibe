@@ -80,7 +80,7 @@ pub fn opens_unfolded(entry: &HistoryEntry) -> bool {
 }
 
 /// A user's `!` command: the standalone `shell` tool, not an agent's bash call.
-fn is_manual_shell(entry: &HistoryEntry) -> bool {
+pub(crate) fn is_manual_shell(entry: &HistoryEntry) -> bool {
     let HistoryEntry::Effect(effect) = entry else {
         return false;
     };
