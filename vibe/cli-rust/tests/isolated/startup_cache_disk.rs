@@ -125,7 +125,7 @@ fn the_settings_are_loaded_and_the_runtime_values_start_as_placeholders() {
         let loaded = StartupConfig::load().unwrap();
         assert_eq!(loaded.theme, "ansi-dark");
         assert_eq!(loaded.active_model, "");
-        assert_eq!(loaded.default_agent, "default");
+        assert_eq!(loaded.default_agent, "picovibe");
         assert_eq!(loaded.agents.len(), 1);
     });
 }

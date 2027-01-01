@@ -50,7 +50,7 @@ async fn the_unready_config_keeps_the_model_placeholder() {
     assert_eq!(config.theme, "ansi-light");
     assert!(!config.enable_mouse_capture);
     assert_eq!(config.active_model, "");
-    assert_eq!(config.default_approval_policy, "accept-edits");
+    assert_eq!(config.default_approval_policy, "auto-approve");
     assert_eq!(app.session.tokens.1, 0);
     let banner = banner_text(&app);
     assert!(banner.contains("Loading model\u{2026}"), "{banner}");

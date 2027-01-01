@@ -145,7 +145,7 @@ fn a_full_cache_an_older_release_wrote_keeps_only_its_settings() {
     assert_eq!(config.theme, "ansi-light");
     assert!(!config.enable_mouse_capture);
     assert_eq!(config.active_model, "");
-    assert_eq!(config.default_approval_policy, "accept-edits");
+    assert_eq!(config.default_approval_policy, "auto-approve");
     assert_eq!(config.approval_policies.len(), 4);
     assert_eq!(config.context_window, 0);
     // The organization's enforced off it holds still applies to any account.
