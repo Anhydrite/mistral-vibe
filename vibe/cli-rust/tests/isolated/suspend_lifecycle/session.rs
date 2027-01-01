@@ -76,6 +76,8 @@ impl Session {
             .env_remove("NO_COLOR")
             .env_remove("SENTRY_DSN")
             .env_remove("TMUX")
+            .env_remove("TMUX_PANE")
+            .env_remove("TERM_PROGRAM")
             .env_remove("STY")
             .env_remove("ZELLIJ")
             .stdin(Stdio::from(slave.try_clone().expect("clone stdin")))
